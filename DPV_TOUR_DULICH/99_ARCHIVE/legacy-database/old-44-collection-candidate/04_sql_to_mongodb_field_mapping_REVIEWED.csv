@@ -1,0 +1,433 @@
+﻿SQL table,SQL column,SQL type,SQL nullable,SQL default,MongoDB collection,MongoDB field path,BSON type,Required in MongoDB,Mapping decision,Original mapping note
+TAI_KHOAN,id,BIGINT,NO,,accounts,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+TAI_KHOAN,ten_dang_nhap,VARCHAR(100),NO,,accounts,username,string,YES,root document field,root document field
+TAI_KHOAN,email,VARCHAR(255),NO,,accounts,email,string,YES,root document field,root document field
+TAI_KHOAN,password_hash,VARCHAR(255),NO,,accounts,passwordHash,string,YES,root document field,root document field
+TAI_KHOAN,trang_thai,VARCHAR(30),NO,'HOAT_DONG',accounts,status,string,YES,root document field,root document field
+TAI_KHOAN,lan_dang_nhap_cuoi,DATETIME,YES,,accounts,lastLoginAt,date,NO,root document field,root document field
+TAI_KHOAN,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,accounts,createdAt,date,YES,root document field,root document field
+TAI_KHOAN,ngay_cap_nhat,DATETIME,NO,CURRENT_TIMESTAMP,accounts,updatedAt,date,YES,root document field,root document field
+VAI_TRO,id,BIGINT,NO,,roles,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+VAI_TRO,ma_vai_tro,VARCHAR(50),NO,,roles,code,string,YES,root document field,root document field
+VAI_TRO,ten_vai_tro,VARCHAR(100),NO,,roles,name,string,YES,root document field,root document field
+VAI_TRO,mo_ta,TEXT,YES,,roles,description,string,NO,root document field,root document field
+QUYEN,id,BIGINT,NO,,permissions,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+QUYEN,ma_quyen,VARCHAR(100),NO,,permissions,code,string,YES,root document field,root document field
+QUYEN,ten_quyen,VARCHAR(150),NO,,permissions,name,string,YES,root document field,root document field
+QUYEN,nhom_quyen,VARCHAR(100),YES,,permissions,permissionGroup,string,NO,root document field,root document field
+QUYEN,mo_ta,TEXT,YES,,permissions,description,string,NO,root document field,root document field
+TAI_KHOAN_VAI_TRO,tai_khoan_id,BIGINT,NO,,accountRoles,accountId,objectId,YES,root document field,root document field
+TAI_KHOAN_VAI_TRO,vai_tro_id,BIGINT,NO,,accountRoles,roleId,objectId,YES,root document field,root document field
+TAI_KHOAN_VAI_TRO,ngay_gan,DATETIME,NO,CURRENT_TIMESTAMP,accountRoles,assignedAt,date,YES,root document field,root document field
+VAI_TRO_QUYEN,vai_tro_id,BIGINT,NO,,rolePermissions,roleId,objectId,YES,root document field,root document field
+VAI_TRO_QUYEN,quyen_id,BIGINT,NO,,rolePermissions,permissionId,objectId,YES,root document field,root document field
+NHAN_VIEN,id,BIGINT,NO,,employees,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+NHAN_VIEN,tai_khoan_id,BIGINT,NO,,employees,accountId,objectId,YES,root document field,root document field
+NHAN_VIEN,ma_nhan_vien,VARCHAR(50),NO,,employees,employeeCode,string,YES,root document field,root document field
+NHAN_VIEN,ho_ten,VARCHAR(150),NO,,employees,fullName,string,YES,root document field,root document field
+NHAN_VIEN,ngay_sinh,DATE,YES,,employees,dateOfBirth,date,NO,root document field,root document field
+NHAN_VIEN,gioi_tinh,VARCHAR(20),YES,,employees,gender,string,NO,root document field,root document field
+NHAN_VIEN,so_dien_thoai,VARCHAR(20),YES,,employees,phone,string,NO,root document field,root document field
+NHAN_VIEN,dia_chi,VARCHAR(500),YES,,employees,address,string,NO,root document field,root document field
+NHAN_VIEN,ngay_vao_lam,DATE,YES,,employees,hiredAt,date,NO,root document field,root document field
+NHAN_VIEN,trang_thai,VARCHAR(30),NO,'DANG_LAM_VIEC',employees,status,string,YES,root document field,root document field
+NHAN_VIEN,ghi_chu,TEXT,YES,,employees,note,string,NO,root document field,root document field
+BAN,id,BIGINT,NO,,departments,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+BAN,ma_ban,VARCHAR(50),NO,,departments,code,string,YES,root document field,root document field
+BAN,ten_ban,VARCHAR(255),NO,,departments,name,string,YES,root document field,root document field
+BAN,mo_ta,TEXT,YES,,departments,description,string,NO,root document field,root document field
+BAN,linh_vuc_phu_trach,VARCHAR(255),YES,,departments,responsibilityArea,string,NO,root document field,root document field
+BAN,trang_thai,VARCHAR(30),NO,'HOAT_DONG',departments,status,string,YES,root document field,root document field
+BAN,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,departments,createdAt,date,YES,root document field,root document field
+NHAN_VIEN_BAN,id,BIGINT,NO,,employeeDepartments,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+NHAN_VIEN_BAN,nhan_vien_id,BIGINT,NO,,employeeDepartments,employeeId,objectId,YES,root document field,root document field
+NHAN_VIEN_BAN,ban_id,BIGINT,NO,,employeeDepartments,departmentId,objectId,YES,root document field,root document field
+NHAN_VIEN_BAN,vai_tro_trong_ban,VARCHAR(30),NO,'NHAN_VIEN',employeeDepartments,departmentRole,string,YES,root document field,root document field
+NHAN_VIEN_BAN,ngay_bat_dau,DATE,NO,,employeeDepartments,startDate,date,YES,root document field,root document field
+NHAN_VIEN_BAN,ngay_ket_thuc,DATE,YES,,employeeDepartments,endDate,date,NO,root document field,root document field
+NHAN_VIEN_BAN,trang_thai,VARCHAR(30),NO,'DANG_THAM_GIA',employeeDepartments,status,string,YES,root document field,root document field
+CHUYEN_MON_HDV,id,BIGINT,NO,,guideSpecialties,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+CHUYEN_MON_HDV,nhan_vien_id,BIGINT,NO,,guideSpecialties,employeeId,objectId,YES,root document field,root document field
+CHUYEN_MON_HDV,ten_chuyen_mon,VARCHAR(255),NO,,guideSpecialties,specialtyName,string,YES,root document field,root document field
+CHUYEN_MON_HDV,cap_do,VARCHAR(50),YES,,guideSpecialties,level,string,NO,root document field,root document field
+CHUYEN_MON_HDV,ghi_chu,TEXT,YES,,guideSpecialties,note,string,NO,root document field,root document field
+NGON_NGU,id,BIGINT,NO,,languages,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+NGON_NGU,ma_ngon_ngu,VARCHAR(20),NO,,languages,code,string,YES,root document field,root document field
+NGON_NGU,ten_ngon_ngu,VARCHAR(100),NO,,languages,name,string,YES,root document field,root document field
+NGON_NGU,trang_thai,VARCHAR(30),NO,'HOAT_DONG',languages,status,string,YES,root document field,root document field
+NHAN_VIEN_NGON_NGU,nhan_vien_id,BIGINT,NO,,employeeLanguages,employeeId,objectId,YES,root document field,root document field
+NHAN_VIEN_NGON_NGU,ngon_ngu_id,BIGINT,NO,,employeeLanguages,languageId,objectId,YES,root document field,root document field
+NHAN_VIEN_NGON_NGU,trinh_do,VARCHAR(50),YES,,employeeLanguages,proficiencyLevel,string,NO,root document field,root document field
+KHACH_HANG,id,BIGINT,NO,,customers,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+KHACH_HANG,tai_khoan_id,BIGINT,NO,,customers,accountId,objectId,YES,root document field,root document field
+KHACH_HANG,ma_khach_hang,VARCHAR(50),NO,,customers,customerCode,string,YES,root document field,root document field
+KHACH_HANG,ho_ten,VARCHAR(150),NO,,customers,fullName,string,YES,root document field,root document field
+KHACH_HANG,ngay_sinh,DATE,YES,,customers,dateOfBirth,date,NO,root document field,root document field
+KHACH_HANG,gioi_tinh,VARCHAR(20),YES,,customers,gender,string,NO,root document field,root document field
+KHACH_HANG,so_dien_thoai,VARCHAR(20),YES,,customers,phone,string,NO,root document field,root document field
+KHACH_HANG,dia_chi,VARCHAR(500),YES,,customers,address,string,NO,root document field,root document field
+KHACH_HANG,quoc_tich,VARCHAR(100),YES,,customers,nationality,string,NO,root document field,root document field
+KHACH_HANG,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,customers,createdAt,date,YES,root document field,root document field
+QUOC_GIA,id,BIGINT,NO,,countries,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+QUOC_GIA,ma_quoc_gia,VARCHAR(10),NO,,countries,code,string,YES,root document field,root document field
+QUOC_GIA,ten_quoc_gia,VARCHAR(150),NO,,countries,name,string,YES,root document field,root document field
+QUOC_GIA,trang_thai,VARCHAR(30),NO,'HOAT_DONG',countries,status,string,YES,root document field,root document field
+TINH_THANH,id,BIGINT,NO,,provinces,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+TINH_THANH,quoc_gia_id,BIGINT,NO,,provinces,countryId,objectId,YES,root document field,root document field
+TINH_THANH,ma_tinh_thanh,VARCHAR(30),YES,,provinces,code,string,NO,root document field,root document field
+TINH_THANH,ten_tinh_thanh,VARCHAR(150),NO,,provinces,name,string,YES,root document field,root document field
+TINH_THANH,trang_thai,VARCHAR(30),NO,'HOAT_DONG',provinces,status,string,YES,root document field,root document field
+DIA_DIEM,id,BIGINT,NO,,locations,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+DIA_DIEM,tinh_thanh_id,BIGINT,NO,,locations,provinceId,objectId,YES,root document field,root document field
+DIA_DIEM,ma_dia_diem,VARCHAR(50),YES,,locations,code,string,NO,root document field,root document field
+DIA_DIEM,ten_dia_diem,VARCHAR(255),NO,,locations,name,string,YES,root document field,root document field
+DIA_DIEM,dia_chi,VARCHAR(500),YES,,locations,address,string,NO,root document field,root document field
+DIA_DIEM,mo_ta,TEXT,YES,,locations,description,string,NO,root document field,root document field
+DIA_DIEM,loai_dia_diem,VARCHAR(100),YES,,locations,locationType,string,NO,root document field,root document field
+DIA_DIEM,trang_thai,VARCHAR(30),NO,'HOAT_DONG',locations,status,string,YES,root document field,root document field
+LOAI_TOUR,id,BIGINT,NO,,tourTypes,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+LOAI_TOUR,ma_loai_tour,VARCHAR(50),NO,,tourTypes,code,string,YES,root document field,root document field
+LOAI_TOUR,ten_loai_tour,VARCHAR(150),NO,,tourTypes,name,string,YES,root document field,root document field
+LOAI_TOUR,mo_ta,TEXT,YES,,tourTypes,description,string,NO,root document field,root document field
+LOAI_TOUR,trang_thai,VARCHAR(30),NO,'HOAT_DONG',tourTypes,status,string,YES,root document field,root document field
+LOAI_TOUR,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,tourTypes,createdAt,date,YES,root document field,root document field
+LOAI_TOUR,ngay_cap_nhat,DATETIME,NO,CURRENT_TIMESTAMP,tourTypes,updatedAt,date,YES,root document field,root document field
+TOUR,id,BIGINT,NO,,tours,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+TOUR,ma_tour,VARCHAR(50),NO,,tours,code,string,YES,root document field,root document field
+TOUR,ten_tour,VARCHAR(255),NO,,tours,name,string,YES,root document field,root document field
+TOUR,mo_ta_ngan,VARCHAR(500),YES,,tours,shortDescription,string,NO,root document field,root document field
+TOUR,mo_ta,TEXT,YES,,tours,description,string,NO,root document field,root document field
+TOUR,so_ngay,INT,NO,,tours,durationDays,int,YES,root document field,root document field
+TOUR,so_dem,INT,NO,0,tours,durationNights,int,YES,root document field,root document field
+TOUR,gia_nguoi_lon,"DECIMAL(15,2)",NO,,tours,adultPrice,decimal,YES,root document field,root document field
+TOUR,gia_tre_em,"DECIMAL(15,2)",YES,,tours,childPrice,decimal,NO,root document field,root document field
+TOUR,gia_em_be,"DECIMAL(15,2)",YES,,tours,infantPrice,decimal,NO,root document field,root document field
+TOUR,so_nguoi_toi_thieu,INT,NO,1,tours,minGroupSize,int,YES,root document field,root document field
+TOUR,so_nguoi_toi_da,INT,YES,,tours,maxGroupSize,int,NO,root document field,root document field
+TOUR,loai_tour_id,BIGINT,NO,,tours,tourTypeId,objectId,YES,root document field,root document field
+TOUR,trang_thai,VARCHAR(30),NO,'NHAP',tours,status,string,YES,root document field,root document field
+TOUR,nguoi_tao_id,BIGINT,NO,,tours,createdByEmployeeId,objectId,YES,root document field,root document field
+TOUR,nguoi_duyet_id,BIGINT,YES,,tours,approvedByEmployeeId,objectId,NO,root document field,root document field
+TOUR,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,tours,createdAt,date,YES,root document field,root document field
+TOUR,ngay_duyet,DATETIME,YES,,tours,approvedAt,date,NO,root document field,root document field
+TOUR_DIA_DIEM,id,BIGINT,NO,,tours,destinations._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+TOUR_DIA_DIEM,tour_id,BIGINT,NO,,tours,,objectId,YES,parent ownership represented by tours._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+TOUR_DIA_DIEM,dia_diem_id,BIGINT,NO,,tours,destinations.locationId,objectId,YES,embedded subdocument field,embedded subdocument
+TOUR_DIA_DIEM,thu_tu,INT,NO,,tours,destinations.order,int,YES,embedded subdocument field,embedded subdocument
+TOUR_DIA_DIEM,ghi_chu,TEXT,YES,,tours,destinations.note,string,NO,embedded subdocument field,embedded subdocument
+DOT_KHOI_HANH,id,BIGINT,NO,,departures,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+DOT_KHOI_HANH,tour_id,BIGINT,NO,,departures,tourId,objectId,YES,root document field,root document field
+DOT_KHOI_HANH,ma_dot,VARCHAR(50),NO,,departures,code,string,YES,root document field,root document field
+DOT_KHOI_HANH,ngay_khoi_hanh,DATETIME,NO,,departures,startDate,date,YES,root document field,root document field
+DOT_KHOI_HANH,ngay_ket_thuc,DATETIME,NO,,departures,endDate,date,YES,root document field,root document field
+DOT_KHOI_HANH,so_cho_toi_da,INT,NO,,departures,capacity,int,YES,root document field,root document field
+DOT_KHOI_HANH,so_cho_da_dat,INT,NO,0,departures,bookedSeats,int,YES,root document field,root document field
+DOT_KHOI_HANH,gia_nguoi_lon,"DECIMAL(15,2)",NO,,departures,adultPrice,decimal,YES,root document field,root document field
+DOT_KHOI_HANH,gia_tre_em,"DECIMAL(15,2)",YES,,departures,childPrice,decimal,NO,root document field,root document field
+DOT_KHOI_HANH,gia_em_be,"DECIMAL(15,2)",YES,,departures,infantPrice,decimal,NO,root document field,root document field
+DOT_KHOI_HANH,trang_thai,VARCHAR(30),NO,'MO_DANG_KY',departures,status,string,YES,root document field,root document field
+DOT_KHOI_HANH,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,departures,createdAt,date,YES,root document field,root document field
+LICH_TRINH,id,BIGINT,NO,,departures,itinerary._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+LICH_TRINH,dot_khoi_hanh_id,BIGINT,NO,,departures,,objectId,YES,parent ownership represented by departures._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+LICH_TRINH,ngay_thu,INT,NO,,departures,itinerary.day,int,YES,embedded subdocument field,embedded subdocument
+LICH_TRINH,tieu_de,VARCHAR(255),NO,,departures,itinerary.title,string,YES,embedded subdocument field,embedded subdocument
+LICH_TRINH,noi_dung,TEXT,YES,,departures,itinerary.content,string,NO,embedded subdocument field,embedded subdocument
+LICH_TRINH,dia_diem_id,BIGINT,YES,,departures,itinerary.locationId,objectId,NO,embedded subdocument field,embedded subdocument
+LICH_TRINH,gio_bat_dau,TIME,YES,,departures,itinerary.startTime,string,NO,embedded subdocument field,embedded subdocument
+LICH_TRINH,gio_ket_thuc,TIME,YES,,departures,itinerary.endTime,string,NO,embedded subdocument field,embedded subdocument
+LICH_TRINH,thu_tu,INT,NO,1,departures,itinerary.order,int,YES,embedded subdocument field,embedded subdocument
+PHAN_CONG_HDV,id,BIGINT,NO,,guideAssignments,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+PHAN_CONG_HDV,dot_khoi_hanh_id,BIGINT,NO,,guideAssignments,departureId,objectId,YES,root document field,root document field
+PHAN_CONG_HDV,nhan_vien_id,BIGINT,NO,,guideAssignments,employeeId,objectId,YES,root document field,root document field
+PHAN_CONG_HDV,vai_tro,VARCHAR(50),NO,'HDV',guideAssignments,role,string,YES,root document field,root document field
+PHAN_CONG_HDV,ngay_phan_cong,DATETIME,NO,CURRENT_TIMESTAMP,guideAssignments,assignedAt,date,YES,root document field,root document field
+PHAN_CONG_HDV,trang_thai,VARCHAR(30),NO,'DA_PHAN_CONG',guideAssignments,status,string,YES,root document field,root document field
+PHAN_CONG_HDV,ghi_chu,TEXT,YES,,guideAssignments,note,string,NO,root document field,root document field
+TIEN_TRINH_TOUR,id,BIGINT,NO,,tourProgress,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+TIEN_TRINH_TOUR,dot_khoi_hanh_id,BIGINT,NO,,tourProgress,departureId,objectId,YES,root document field,root document field
+TIEN_TRINH_TOUR,nhan_vien_id,BIGINT,NO,,tourProgress,employeeId,objectId,YES,root document field,root document field
+TIEN_TRINH_TOUR,lich_trinh_id,BIGINT,YES,,tourProgress,itineraryItemId,objectId,NO,root document field,root document field
+TIEN_TRINH_TOUR,noi_dung,TEXT,NO,,tourProgress,content,string,YES,root document field,root document field
+TIEN_TRINH_TOUR,thoi_gian_cap_nhat,DATETIME,NO,CURRENT_TIMESTAMP,tourProgress,updatedAt,date,YES,root document field,root document field
+HINH_ANH_TIEN_TRINH,id,BIGINT,NO,,tourProgress,attachments._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+HINH_ANH_TIEN_TRINH,tien_trinh_id,BIGINT,NO,,tourProgress,,objectId,YES,parent ownership represented by tourProgress._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+HINH_ANH_TIEN_TRINH,duong_dan,VARCHAR(500),NO,,tourProgress,attachments.fileUrl,string,YES,embedded subdocument field,embedded subdocument
+HINH_ANH_TIEN_TRINH,mo_ta,VARCHAR(255),YES,,tourProgress,attachments.description,string,NO,embedded subdocument field,embedded subdocument
+CHINH_SACH_HUY,id,BIGINT,NO,,cancellationPolicies,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+CHINH_SACH_HUY,ten_chinh_sach,VARCHAR(255),NO,,cancellationPolicies,name,string,YES,root document field,root document field
+CHINH_SACH_HUY,mo_ta,TEXT,YES,,cancellationPolicies,description,string,NO,root document field,root document field
+CHINH_SACH_HUY,trang_thai,VARCHAR(30),NO,'HOAT_DONG',cancellationPolicies,status,string,YES,root document field,root document field
+CHINH_SACH_HUY,ngay_ap_dung,DATETIME,NO,,cancellationPolicies,effectiveFrom,date,YES,root document field,root document field
+CHINH_SACH_HUY,ngay_ket_thuc,DATETIME,YES,,cancellationPolicies,endDate,date,NO,root document field,root document field
+QUY_TAC_HUY,id,BIGINT,NO,,cancellationPolicies,rules._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+QUY_TAC_HUY,chinh_sach_huy_id,BIGINT,NO,,cancellationPolicies,,objectId,YES,parent ownership represented by cancellationPolicies._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+QUY_TAC_HUY,tu_so_ngay,INT,NO,,cancellationPolicies,rules.fromDays,int,YES,embedded subdocument field,embedded subdocument
+QUY_TAC_HUY,den_so_ngay,INT,YES,,cancellationPolicies,rules.toDays,int,NO,embedded subdocument field,embedded subdocument
+QUY_TAC_HUY,phan_tram_hoan,"DECIMAL(5,2)",NO,,cancellationPolicies,rules.refundPercentage,decimal,YES,embedded subdocument field,embedded subdocument
+QUY_TAC_HUY,ghi_chu,TEXT,YES,,cancellationPolicies,rules.note,string,NO,embedded subdocument field,embedded subdocument
+BOOKING,id,BIGINT,NO,,bookings,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+BOOKING,ma_booking,VARCHAR(50),NO,,bookings,code,string,YES,root document field,root document field
+BOOKING,khach_hang_id,BIGINT,NO,,bookings,customerId,objectId,YES,root document field,root document field
+BOOKING,dot_khoi_hanh_id,BIGINT,NO,,bookings,departureId,objectId,YES,root document field,root document field
+BOOKING,chinh_sach_huy_id,BIGINT,YES,,bookings,cancellationPolicyId,objectId,NO,root document field,root document field
+BOOKING,thoi_gian_dat,DATETIME,NO,CURRENT_TIMESTAMP,bookings,bookedAt,date,YES,root document field,root document field
+BOOKING,thoi_gian_het_han_giu_cho,DATETIME,YES,,bookings,holdExpiresAt,date,NO,root document field,root document field
+BOOKING,so_nguoi_lon,INT,NO,0,bookings,adultCount,int,YES,root document field,root document field
+BOOKING,so_tre_em,INT,NO,0,bookings,childCount,int,YES,root document field,root document field
+BOOKING,so_em_be,INT,NO,0,bookings,infantCount,int,YES,root document field,root document field
+BOOKING,tong_so_nguoi,INT,NO,,bookings,totalPassengers,int,YES,root document field,root document field
+BOOKING,gia_nguoi_lon,"DECIMAL(15,2)",NO,,bookings,adultPrice,decimal,YES,root document field,root document field
+BOOKING,gia_tre_em,"DECIMAL(15,2)",YES,,bookings,childPrice,decimal,NO,root document field,root document field
+BOOKING,gia_em_be,"DECIMAL(15,2)",YES,,bookings,infantPrice,decimal,NO,root document field,root document field
+BOOKING,tong_tien,"DECIMAL(15,2)",NO,,bookings,totalAmount,decimal,YES,root document field,root document field
+BOOKING,trang_thai,VARCHAR(30),NO,'CHO_THANH_TOAN',bookings,status,string,YES,root document field,root document field
+BOOKING,ghi_chu,TEXT,YES,,bookings,note,string,NO,root document field,root document field
+HANH_KHACH,id,BIGINT,NO,,bookings,passengers._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+HANH_KHACH,booking_id,BIGINT,NO,,bookings,,objectId,YES,parent ownership represented by bookings._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+HANH_KHACH,ho_ten,VARCHAR(150),NO,,bookings,passengers.fullName,string,YES,embedded subdocument field,embedded subdocument
+HANH_KHACH,ngay_sinh,DATE,YES,,bookings,passengers.dateOfBirth,date,NO,embedded subdocument field,embedded subdocument
+HANH_KHACH,gioi_tinh,VARCHAR(20),YES,,bookings,passengers.gender,string,NO,embedded subdocument field,embedded subdocument
+HANH_KHACH,loai_hanh_khach,VARCHAR(30),NO,,bookings,passengers.passengerType,string,YES,embedded subdocument field,embedded subdocument
+HANH_KHACH,so_giay_to,VARCHAR(100),YES,,bookings,passengers.identityNumber,string,NO,embedded subdocument field,embedded subdocument
+HANH_KHACH,quoc_tich,VARCHAR(100),YES,,bookings,passengers.nationality,string,NO,embedded subdocument field,embedded subdocument
+HANH_KHACH,so_dien_thoai,VARCHAR(20),YES,,bookings,passengers.phone,string,NO,embedded subdocument field,embedded subdocument
+HANH_KHACH,email,VARCHAR(255),YES,,bookings,passengers.email,string,NO,embedded subdocument field,embedded subdocument
+HANH_KHACH,la_nguoi_lien_he,BOOLEAN,NO,FALSE,bookings,passengers.isContactPerson,bool,YES,embedded subdocument field,embedded subdocument
+HANH_KHACH,ghi_chu,TEXT,YES,,bookings,passengers.note,string,NO,embedded subdocument field,embedded subdocument
+THANH_TOAN,id,BIGINT,NO,,payments,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+THANH_TOAN,booking_id,BIGINT,NO,,payments,bookingId,objectId,YES,root document field,root document field
+THANH_TOAN,ma_giao_dich,VARCHAR(100),NO,,payments,transactionCode,string,YES,root document field,root document field
+THANH_TOAN,so_tien,"DECIMAL(15,2)",NO,,payments,amount,decimal,YES,root document field,root document field
+THANH_TOAN,phuong_thuc,VARCHAR(50),NO,,payments,paymentMethod,string,YES,root document field,root document field
+THANH_TOAN,loai_thanh_toan,VARCHAR(30),NO,,payments,paymentType,string,YES,root document field,root document field
+THANH_TOAN,trang_thai,VARCHAR(30),NO,'CHO_THANH_TOAN',payments,status,string,YES,root document field,root document field
+THANH_TOAN,thoi_gian_thanh_toan,DATETIME,YES,,payments,paidAt,date,NO,root document field,root document field
+THANH_TOAN,du_lieu_giao_dich,JSON,YES,,payments,providerPayload,"['object', 'array']",NO,root document field,root document field
+THANH_TOAN,ghi_chu,TEXT,YES,,payments,note,string,NO,root document field,root document field
+DOI_SOAT_GIAO_DICH,id,BIGINT,NO,,paymentReconciliations,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+DOI_SOAT_GIAO_DICH,thanh_toan_id,BIGINT,NO,,paymentReconciliations,paymentId,objectId,YES,root document field,root document field
+DOI_SOAT_GIAO_DICH,nguoi_doi_soat_id,BIGINT,NO,,paymentReconciliations,reconciledByEmployeeId,objectId,YES,root document field,root document field
+DOI_SOAT_GIAO_DICH,trang_thai,VARCHAR(30),NO,,paymentReconciliations,status,string,YES,root document field,root document field
+DOI_SOAT_GIAO_DICH,ghi_chu,TEXT,YES,,paymentReconciliations,note,string,NO,root document field,root document field
+DOI_SOAT_GIAO_DICH,thoi_gian_doi_soat,DATETIME,NO,CURRENT_TIMESTAMP,paymentReconciliations,reconciledAt,date,YES,root document field,root document field
+HUY_BOOKING,id,BIGINT,NO,,bookingCancellations,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+HUY_BOOKING,booking_id,BIGINT,NO,,bookingCancellations,bookingId,objectId,YES,root document field,root document field
+HUY_BOOKING,nguoi_huy_id,BIGINT,YES,,bookingCancellations,cancelledById,objectId,NO,root document field,root document field
+HUY_BOOKING,loai_nguoi_huy,VARCHAR(30),NO,,bookingCancellations,cancelledByType,string,YES,root document field,root document field
+HUY_BOOKING,ly_do,TEXT,NO,,bookingCancellations,reason,string,YES,root document field,root document field
+HUY_BOOKING,thoi_gian_huy,DATETIME,NO,CURRENT_TIMESTAMP,bookingCancellations,cancelledAt,date,YES,root document field,root document field
+HUY_BOOKING,phan_tram_hoan,"DECIMAL(5,2)",NO,0,bookingCancellations,refundPercentage,decimal,YES,root document field,root document field
+HUY_BOOKING,so_tien_hoan_du_kien,"DECIMAL(15,2)",NO,0,bookingCancellations,expectedRefundAmount,decimal,YES,root document field,root document field
+HUY_BOOKING,trang_thai,VARCHAR(30),NO,'CHO_XU_LY',bookingCancellations,status,string,YES,root document field,root document field
+HOAN_TIEN,id,BIGINT,NO,,refunds,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+HOAN_TIEN,booking_id,BIGINT,NO,,refunds,bookingId,objectId,YES,root document field,root document field
+HOAN_TIEN,huy_booking_id,BIGINT,YES,,refunds,bookingCancellationId,objectId,NO,root document field,root document field
+HOAN_TIEN,so_tien,"DECIMAL(15,2)",NO,,refunds,amount,decimal,YES,root document field,root document field
+HOAN_TIEN,ly_do,TEXT,YES,,refunds,reason,string,NO,root document field,root document field
+HOAN_TIEN,trang_thai,VARCHAR(30),NO,'CHO_XU_LY',refunds,status,string,YES,root document field,root document field
+HOAN_TIEN,nguoi_xu_ly_id,BIGINT,YES,,refunds,processedByEmployeeId,objectId,NO,root document field,root document field
+HOAN_TIEN,thoi_gian_tao,DATETIME,NO,CURRENT_TIMESTAMP,refunds,createdAt,date,YES,root document field,root document field
+HOAN_TIEN,thoi_gian_hoan,DATETIME,YES,,refunds,refundedAt,date,NO,root document field,root document field
+HOAN_TIEN,ma_giao_dich_hoan,VARCHAR(100),YES,,refunds,refundTransactionCode,string,NO,root document field,root document field
+HOAN_TIEN,ghi_chu,TEXT,YES,,refunds,note,string,NO,root document field,root document field
+YEU_CAU_TOUR_RIENG,id,BIGINT,NO,,customTourRequests,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+YEU_CAU_TOUR_RIENG,ma_yeu_cau,VARCHAR(50),NO,,customTourRequests,code,string,YES,root document field,root document field
+YEU_CAU_TOUR_RIENG,khach_hang_id,BIGINT,NO,,customTourRequests,customerId,objectId,YES,root document field,root document field
+YEU_CAU_TOUR_RIENG,ten_yeu_cau,VARCHAR(255),NO,,customTourRequests,name,string,YES,root document field,root document field
+YEU_CAU_TOUR_RIENG,ngay_khoi_hanh_du_kien,DATE,YES,,customTourRequests,preferredStartDate,date,NO,root document field,root document field
+YEU_CAU_TOUR_RIENG,ngay_ket_thuc_du_kien,DATE,YES,,customTourRequests,preferredEndDate,date,NO,root document field,root document field
+YEU_CAU_TOUR_RIENG,so_nguoi_lon,INT,NO,1,customTourRequests,adultCount,int,YES,root document field,root document field
+YEU_CAU_TOUR_RIENG,so_tre_em,INT,NO,0,customTourRequests,childCount,int,YES,root document field,root document field
+YEU_CAU_TOUR_RIENG,so_em_be,INT,NO,0,customTourRequests,infantCount,int,YES,root document field,root document field
+YEU_CAU_TOUR_RIENG,ngan_sach_du_kien,"DECIMAL(15,2)",YES,,customTourRequests,estimatedBudget,decimal,NO,root document field,root document field
+YEU_CAU_TOUR_RIENG,yeu_cau_dac_biet,TEXT,YES,,customTourRequests,specialRequirements,string,NO,root document field,root document field
+YEU_CAU_TOUR_RIENG,trang_thai,VARCHAR(30),NO,'MOI_TAO',customTourRequests,status,string,YES,root document field,root document field
+YEU_CAU_TOUR_RIENG,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,customTourRequests,createdAt,date,YES,root document field,root document field
+YEU_CAU_TOUR_RIENG,ngay_cap_nhat,DATETIME,NO,CURRENT_TIMESTAMP,customTourRequests,updatedAt,date,YES,root document field,root document field
+YEU_CAU_TOUR_DIA_DIEM,id,BIGINT,NO,,customTourRequests,requestedLocations._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+YEU_CAU_TOUR_DIA_DIEM,yeu_cau_tour_id,BIGINT,NO,,customTourRequests,,objectId,YES,parent ownership represented by customTourRequests._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+YEU_CAU_TOUR_DIA_DIEM,dia_diem_id,BIGINT,NO,,customTourRequests,requestedLocations.locationId,objectId,YES,embedded subdocument field,embedded subdocument
+YEU_CAU_TOUR_DIA_DIEM,thu_tu,INT,NO,,customTourRequests,requestedLocations.order,int,YES,embedded subdocument field,embedded subdocument
+YEU_CAU_TOUR_DIA_DIEM,so_ngay_du_kien,INT,YES,,customTourRequests,requestedLocations.expectedDays,int,NO,embedded subdocument field,embedded subdocument
+YEU_CAU_TOUR_DIA_DIEM,ghi_chu,TEXT,YES,,customTourRequests,requestedLocations.note,string,NO,embedded subdocument field,embedded subdocument
+PHAN_CONG_YEU_CAU_TOUR,id,BIGINT,NO,,customTourAssignments,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+PHAN_CONG_YEU_CAU_TOUR,yeu_cau_tour_id,BIGINT,NO,,customTourAssignments,requestId,objectId,YES,root document field,root document field
+PHAN_CONG_YEU_CAU_TOUR,ban_id,BIGINT,NO,,customTourAssignments,departmentId,objectId,YES,root document field,root document field
+PHAN_CONG_YEU_CAU_TOUR,nguoi_phan_cong_id,BIGINT,NO,,customTourAssignments,assignedByEmployeeId,objectId,YES,root document field,root document field
+PHAN_CONG_YEU_CAU_TOUR,nguoi_tiep_nhan_id,BIGINT,YES,,customTourAssignments,receivedByEmployeeId,objectId,NO,root document field,root document field
+PHAN_CONG_YEU_CAU_TOUR,trang_thai,VARCHAR(30),NO,'CHO_TIEP_NHAN',customTourAssignments,status,string,YES,root document field,root document field
+PHAN_CONG_YEU_CAU_TOUR,ngay_phan_cong,DATETIME,NO,CURRENT_TIMESTAMP,customTourAssignments,assignedAt,date,YES,root document field,root document field
+PHAN_CONG_YEU_CAU_TOUR,ngay_phan_hoi,DATETIME,YES,,customTourAssignments,respondedAt,date,NO,root document field,root document field
+PHAN_CONG_YEU_CAU_TOUR,ghi_chu,TEXT,YES,,customTourAssignments,note,string,NO,root document field,root document field
+BAO_GIA_TOUR_RIENG,id,BIGINT,NO,,customTourQuotations,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+BAO_GIA_TOUR_RIENG,yeu_cau_tour_id,BIGINT,NO,,customTourQuotations,requestId,objectId,YES,root document field,root document field
+BAO_GIA_TOUR_RIENG,ma_bao_gia,VARCHAR(50),NO,,customTourQuotations,code,string,YES,root document field,root document field
+BAO_GIA_TOUR_RIENG,phien_ban,INT,NO,,customTourQuotations,version,int,YES,root document field,root document field
+BAO_GIA_TOUR_RIENG,tong_so_tien,"DECIMAL(15,2)",NO,,customTourQuotations,totalAmount,decimal,YES,root document field,root document field
+BAO_GIA_TOUR_RIENG,thoi_gian_hieu_luc_den,DATETIME,YES,,customTourQuotations,validUntil,date,NO,root document field,root document field
+BAO_GIA_TOUR_RIENG,trang_thai,VARCHAR(30),NO,'NHAP',customTourQuotations,status,string,YES,root document field,root document field
+BAO_GIA_TOUR_RIENG,nguoi_lap_id,BIGINT,NO,,customTourQuotations,preparedByEmployeeId,objectId,YES,root document field,root document field
+BAO_GIA_TOUR_RIENG,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,customTourQuotations,createdAt,date,YES,root document field,root document field
+BAO_GIA_TOUR_RIENG,ghi_chu,TEXT,YES,,customTourQuotations,note,string,NO,root document field,root document field
+CHI_TIET_BAO_GIA,id,BIGINT,NO,,customTourQuotations,items._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+CHI_TIET_BAO_GIA,bao_gia_id,BIGINT,NO,,customTourQuotations,,objectId,YES,parent ownership represented by customTourQuotations._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+CHI_TIET_BAO_GIA,ten_hang_muc,VARCHAR(255),NO,,customTourQuotations,items.itemName,string,YES,embedded subdocument field,embedded subdocument
+CHI_TIET_BAO_GIA,so_luong,"DECIMAL(10,2)",NO,1,customTourQuotations,items.quantity,decimal,YES,embedded subdocument field,embedded subdocument
+CHI_TIET_BAO_GIA,don_gia,"DECIMAL(15,2)",NO,,customTourQuotations,items.unitPrice,decimal,YES,embedded subdocument field,embedded subdocument
+CHI_TIET_BAO_GIA,thanh_tien,"DECIMAL(15,2)",NO,,customTourQuotations,items.lineTotal,decimal,YES,embedded subdocument field,embedded subdocument
+CHI_TIET_BAO_GIA,ghi_chu,TEXT,YES,,customTourQuotations,items.note,string,NO,embedded subdocument field,embedded subdocument
+TOUR_TU_YEU_CAU,id,BIGINT,NO,,customTours,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+TOUR_TU_YEU_CAU,yeu_cau_tour_id,BIGINT,NO,,customTours,requestId,objectId,YES,root document field,root document field
+TOUR_TU_YEU_CAU,bao_gia_id,BIGINT,NO,,customTours,quotationId,objectId,YES,root document field,root document field
+TOUR_TU_YEU_CAU,tour_id,BIGINT,NO,,customTours,tourId,objectId,YES,root document field,root document field
+TOUR_TU_YEU_CAU,nguoi_tao_id,BIGINT,NO,,customTours,createdByEmployeeId,objectId,YES,root document field,root document field
+TOUR_TU_YEU_CAU,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,customTours,createdAt,date,YES,root document field,root document field
+NGAN_SACH_DOT,id,BIGINT,NO,,departureBudgets,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+NGAN_SACH_DOT,dot_khoi_hanh_id,BIGINT,NO,,departureBudgets,departureId,objectId,YES,root document field,root document field
+NGAN_SACH_DOT,tong_ngan_sach,"DECIMAL(15,2)",NO,,departureBudgets,totalBudget,decimal,YES,root document field,root document field
+NGAN_SACH_DOT,nguoi_lap_id,BIGINT,NO,,departureBudgets,preparedByEmployeeId,objectId,YES,root document field,root document field
+NGAN_SACH_DOT,ngay_lap,DATETIME,NO,CURRENT_TIMESTAMP,departureBudgets,preparedAt,date,YES,root document field,root document field
+NGAN_SACH_DOT,ghi_chu,TEXT,YES,,departureBudgets,note,string,NO,root document field,root document field
+CHI_TIET_NGAN_SACH,id,BIGINT,NO,,departureBudgets,items._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+CHI_TIET_NGAN_SACH,ngan_sach_id,BIGINT,NO,,departureBudgets,,objectId,YES,parent ownership represented by departureBudgets._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+CHI_TIET_NGAN_SACH,ten_hang_muc,VARCHAR(255),NO,,departureBudgets,items.itemName,string,YES,embedded subdocument field,embedded subdocument
+CHI_TIET_NGAN_SACH,so_tien_du_kien,"DECIMAL(15,2)",NO,,departureBudgets,items.plannedAmount,decimal,YES,embedded subdocument field,embedded subdocument
+CHI_TIET_NGAN_SACH,ghi_chu,TEXT,YES,,departureBudgets,items.note,string,NO,embedded subdocument field,embedded subdocument
+CHI_PHI,id,BIGINT,NO,,expenses,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+CHI_PHI,dot_khoi_hanh_id,BIGINT,NO,,expenses,departureId,objectId,YES,root document field,root document field
+CHI_PHI,nguoi_tao_id,BIGINT,NO,,expenses,createdByEmployeeId,objectId,YES,root document field,root document field
+CHI_PHI,ten_chi_phi,VARCHAR(255),NO,,expenses,expenseName,string,YES,root document field,root document field
+CHI_PHI,so_tien,"DECIMAL(15,2)",NO,,expenses,amount,decimal,YES,root document field,root document field
+CHI_PHI,loai_chi_phi,VARCHAR(50),NO,,expenses,expenseType,string,YES,root document field,root document field
+CHI_PHI,la_phat_sinh,BOOLEAN,NO,FALSE,expenses,isAdditional,bool,YES,root document field,root document field
+CHI_PHI,thoi_gian_chi,DATETIME,NO,,expenses,spentAt,date,YES,root document field,root document field
+CHI_PHI,trang_thai,VARCHAR(30),NO,'CHO_DUYET',expenses,status,string,YES,root document field,root document field
+CHI_PHI,ghi_chu,TEXT,YES,,expenses,note,string,NO,root document field,root document field
+CHI_PHI,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,expenses,createdAt,date,YES,root document field,root document field
+CHUNG_TU_CHI_PHI,id,BIGINT,NO,,expenses,attachments._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+CHUNG_TU_CHI_PHI,chi_phi_id,BIGINT,NO,,expenses,,objectId,YES,parent ownership represented by expenses._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+CHUNG_TU_CHI_PHI,loai_chung_tu,VARCHAR(50),NO,,expenses,attachments.documentType,string,YES,embedded subdocument field,embedded subdocument
+CHUNG_TU_CHI_PHI,duong_dan,VARCHAR(500),NO,,expenses,attachments.fileUrl,string,YES,embedded subdocument field,embedded subdocument
+CHUNG_TU_CHI_PHI,mo_ta,VARCHAR(255),YES,,expenses,attachments.description,string,NO,embedded subdocument field,embedded subdocument
+CHUNG_TU_CHI_PHI,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,expenses,attachments.createdAt,date,YES,embedded subdocument field,embedded subdocument
+DUYET_CHI_PHI,id,BIGINT,NO,,expenses,approvals._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+DUYET_CHI_PHI,chi_phi_id,BIGINT,NO,,expenses,,objectId,YES,parent ownership represented by expenses._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+DUYET_CHI_PHI,nguoi_duyet_id,BIGINT,NO,,expenses,approvals.approvedByEmployeeId,objectId,YES,embedded subdocument field,embedded subdocument
+DUYET_CHI_PHI,hanh_dong,VARCHAR(30),NO,,expenses,approvals.action,string,YES,embedded subdocument field,embedded subdocument
+DUYET_CHI_PHI,ghi_chu,TEXT,YES,,expenses,approvals.note,string,NO,embedded subdocument field,embedded subdocument
+DUYET_CHI_PHI,thoi_gian,DATETIME,NO,CURRENT_TIMESTAMP,expenses,approvals.occurredAt,date,YES,embedded subdocument field,embedded subdocument
+SU_CO_TOUR,id,BIGINT,NO,,tourIncidents,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+SU_CO_TOUR,dot_khoi_hanh_id,BIGINT,NO,,tourIncidents,departureId,objectId,YES,root document field,root document field
+SU_CO_TOUR,nguoi_bao_cao_id,BIGINT,NO,,tourIncidents,reportedByEmployeeId,objectId,YES,root document field,root document field
+SU_CO_TOUR,tieu_de,VARCHAR(255),NO,,tourIncidents,title,string,YES,root document field,root document field
+SU_CO_TOUR,mo_ta,TEXT,NO,,tourIncidents,description,string,YES,root document field,root document field
+SU_CO_TOUR,loai_su_co,VARCHAR(50),NO,,tourIncidents,incidentType,string,YES,root document field,root document field
+SU_CO_TOUR,muc_do,VARCHAR(30),NO,,tourIncidents,severity,string,YES,root document field,root document field
+SU_CO_TOUR,thoi_gian_xay_ra,DATETIME,NO,,tourIncidents,occurredAt,date,YES,root document field,root document field
+SU_CO_TOUR,trang_thai,VARCHAR(30),NO,'MOI',tourIncidents,status,string,YES,root document field,root document field
+SU_CO_TOUR,phuong_an_xu_ly,TEXT,YES,,tourIncidents,resolutionPlan,string,NO,root document field,root document field
+SU_CO_TOUR,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,tourIncidents,createdAt,date,YES,root document field,root document field
+CHUNG_TU_SU_CO,id,BIGINT,NO,,tourIncidents,attachments._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+CHUNG_TU_SU_CO,su_co_id,BIGINT,NO,,tourIncidents,,objectId,YES,parent ownership represented by tourIncidents._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+CHUNG_TU_SU_CO,loai_chung_tu,VARCHAR(50),NO,,tourIncidents,attachments.documentType,string,YES,embedded subdocument field,embedded subdocument
+CHUNG_TU_SU_CO,duong_dan,VARCHAR(500),NO,,tourIncidents,attachments.fileUrl,string,YES,embedded subdocument field,embedded subdocument
+CHUNG_TU_SU_CO,mo_ta,VARCHAR(255),YES,,tourIncidents,attachments.description,string,NO,embedded subdocument field,embedded subdocument
+CHUNG_TU_SU_CO,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,tourIncidents,attachments.createdAt,date,YES,embedded subdocument field,embedded subdocument
+THAY_DOI_LICH_TRINH,id,BIGINT,NO,,scheduleChangeRequests,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+THAY_DOI_LICH_TRINH,dot_khoi_hanh_id,BIGINT,NO,,scheduleChangeRequests,departureId,objectId,YES,root document field,root document field
+THAY_DOI_LICH_TRINH,su_co_id,BIGINT,YES,,scheduleChangeRequests,incidentId,objectId,NO,root document field,root document field
+THAY_DOI_LICH_TRINH,nguoi_de_xuat_id,BIGINT,NO,,scheduleChangeRequests,proposedByEmployeeId,objectId,YES,root document field,root document field
+THAY_DOI_LICH_TRINH,noi_dung_cu,TEXT,YES,,scheduleChangeRequests,oldContent,string,NO,root document field,root document field
+THAY_DOI_LICH_TRINH,noi_dung_moi,TEXT,NO,,scheduleChangeRequests,newContent,string,YES,root document field,root document field
+THAY_DOI_LICH_TRINH,ly_do,TEXT,NO,,scheduleChangeRequests,reason,string,YES,root document field,root document field
+THAY_DOI_LICH_TRINH,trang_thai,VARCHAR(30),NO,'CHO_DUYET',scheduleChangeRequests,status,string,YES,root document field,root document field
+THAY_DOI_LICH_TRINH,ngay_de_xuat,DATETIME,NO,CURRENT_TIMESTAMP,scheduleChangeRequests,proposedAt,date,YES,root document field,root document field
+THAY_DOI_LICH_TRINH,ngay_xu_ly,DATETIME,YES,,scheduleChangeRequests,processedAt,date,NO,root document field,root document field
+PHAN_HOI_THAY_DOI,id,BIGINT,NO,,scheduleChangeRequests,responses._id,objectId,NO,embedded subdocument identity; ObjectId replaces SQL child PK,SQL primary key replaced by ObjectId
+PHAN_HOI_THAY_DOI,thay_doi_id,BIGINT,NO,,scheduleChangeRequests,,objectId,YES,parent ownership represented by scheduleChangeRequests._id containment; do not duplicate parent FK,parent reference represented by nesting; omitted from child
+PHAN_HOI_THAY_DOI,booking_id,BIGINT,NO,,scheduleChangeRequests,responses.bookingId,objectId,YES,cross-reference to BOOKING retained inside embedded response; required ObjectId,parent reference represented by nesting; omitted from child
+PHAN_HOI_THAY_DOI,trang_thai,VARCHAR(30),NO,'CHO_PHAN_HOI',scheduleChangeRequests,responses.status,string,YES,embedded subdocument field,embedded subdocument
+PHAN_HOI_THAY_DOI,thoi_gian_phan_hoi,DATETIME,YES,,scheduleChangeRequests,responses.respondedAt,date,NO,embedded subdocument field,embedded subdocument
+PHAN_HOI_THAY_DOI,ghi_chu,TEXT,YES,,scheduleChangeRequests,responses.note,string,NO,embedded subdocument field,embedded subdocument
+HUY_DOT_KHOI_HANH,id,BIGINT,NO,,departureCancellations,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+HUY_DOT_KHOI_HANH,dot_khoi_hanh_id,BIGINT,NO,,departureCancellations,departureId,objectId,YES,root document field,root document field
+HUY_DOT_KHOI_HANH,su_co_id,BIGINT,YES,,departureCancellations,incidentId,objectId,NO,root document field,root document field
+HUY_DOT_KHOI_HANH,nguoi_huy_id,BIGINT,NO,,departureCancellations,cancelledById,objectId,YES,root document field,root document field
+HUY_DOT_KHOI_HANH,ly_do,TEXT,NO,,departureCancellations,reason,string,YES,root document field,root document field
+HUY_DOT_KHOI_HANH,thoi_gian_huy,DATETIME,NO,CURRENT_TIMESTAMP,departureCancellations,cancelledAt,date,YES,root document field,root document field
+HUY_DOT_KHOI_HANH,trang_thai,VARCHAR(30),NO,'DA_HUY',departureCancellations,status,string,YES,root document field,root document field
+HUY_DOT_KHOI_HANH,phuong_an_xu_ly,VARCHAR(50),NO,,departureCancellations,resolutionPlan,string,YES,root document field,root document field
+HUY_DOT_KHOI_HANH,ghi_chu,TEXT,YES,,departureCancellations,note,string,NO,root document field,root document field
+CHUYEN_BOOKING,id,BIGINT,NO,,bookingTransfers,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+CHUYEN_BOOKING,booking_id,BIGINT,NO,,bookingTransfers,bookingId,objectId,YES,root document field,root document field
+CHUYEN_BOOKING,dot_khoi_hanh_cu_id,BIGINT,NO,,bookingTransfers,oldDepartureId,objectId,YES,root document field,root document field
+CHUYEN_BOOKING,dot_khoi_hanh_moi_id,BIGINT,NO,,bookingTransfers,newDepartureId,objectId,YES,root document field,root document field
+CHUYEN_BOOKING,ly_do,TEXT,NO,,bookingTransfers,reason,string,YES,root document field,root document field
+CHUYEN_BOOKING,nguoi_xu_ly_id,BIGINT,NO,,bookingTransfers,processedByEmployeeId,objectId,YES,root document field,root document field
+CHUYEN_BOOKING,thoi_gian_chuyen,DATETIME,NO,CURRENT_TIMESTAMP,bookingTransfers,transferredAt,date,YES,root document field,root document field
+CHUYEN_BOOKING,trang_thai,VARCHAR(30),NO,'CHO_XAC_NHAN',bookingTransfers,status,string,YES,root document field,root document field
+CHUYEN_BOOKING,ghi_chu,TEXT,YES,,bookingTransfers,note,string,NO,root document field,root document field
+DANH_GIA_TOUR,id,BIGINT,NO,,tourReviews,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+DANH_GIA_TOUR,booking_id,BIGINT,NO,,tourReviews,bookingId,objectId,YES,root document field,root document field
+DANH_GIA_TOUR,khach_hang_id,BIGINT,NO,,tourReviews,customerId,objectId,YES,root document field,root document field
+DANH_GIA_TOUR,so_sao,INT,NO,,tourReviews,rating,int,YES,root document field,root document field
+DANH_GIA_TOUR,noi_dung,TEXT,YES,,tourReviews,content,string,NO,root document field,root document field
+DANH_GIA_TOUR,ngay_danh_gia,DATETIME,NO,CURRENT_TIMESTAMP,tourReviews,reviewedAt,date,YES,root document field,root document field
+DANH_GIA_TOUR,trang_thai,VARCHAR(30),NO,'HIEN_THI',tourReviews,status,string,YES,root document field,root document field
+TOUR_YEU_THICH,id,BIGINT,NO,,favoriteTours,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+TOUR_YEU_THICH,khach_hang_id,BIGINT,NO,,favoriteTours,customerId,objectId,YES,root document field,root document field
+TOUR_YEU_THICH,tour_id,BIGINT,NO,,favoriteTours,tourId,objectId,YES,root document field,root document field
+TOUR_YEU_THICH,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,favoriteTours,createdAt,date,YES,root document field,root document field
+THONG_BAO,id,BIGINT,NO,,notifications,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+THONG_BAO,nguoi_nhan_id,BIGINT,NO,,notifications,recipientAccountId,objectId,YES,root document field,root document field
+THONG_BAO,tieu_de,VARCHAR(255),NO,,notifications,title,string,YES,root document field,root document field
+THONG_BAO,noi_dung,TEXT,NO,,notifications,content,string,YES,root document field,root document field
+THONG_BAO,loai_thong_bao,VARCHAR(50),NO,,notifications,notificationType,string,YES,root document field,root document field
+THONG_BAO,da_doc,BOOLEAN,NO,FALSE,notifications,isRead,bool,YES,root document field,root document field
+THONG_BAO,duong_dan,VARCHAR(500),YES,,notifications,fileUrl,string,NO,root document field,root document field
+THONG_BAO,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,notifications,createdAt,date,YES,root document field,root document field
+NHAT_KY_HE_THONG,id,BIGINT,NO,,systemLogs,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+NHAT_KY_HE_THONG,tai_khoan_id,BIGINT,YES,,systemLogs,accountId,objectId,NO,root document field,root document field
+NHAT_KY_HE_THONG,hanh_dong,VARCHAR(255),NO,,systemLogs,action,string,YES,root document field,root document field
+NHAT_KY_HE_THONG,ten_bang,VARCHAR(100),YES,,systemLogs,entityName,string,NO,root document field,root document field
+NHAT_KY_HE_THONG,id_ban_ghi,BIGINT,YES,,systemLogs,recordId,long,NO,root document field,root document field
+NHAT_KY_HE_THONG,du_lieu_cu,JSON,YES,,systemLogs,oldData,"['object', 'array']",NO,root document field,root document field
+NHAT_KY_HE_THONG,du_lieu_moi,JSON,YES,,systemLogs,newData,"['object', 'array']",NO,root document field,root document field
+NHAT_KY_HE_THONG,dia_chi_ip,VARCHAR(50),YES,,systemLogs,ipAddress,string,NO,root document field,root document field
+NHAT_KY_HE_THONG,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,systemLogs,createdAt,date,YES,root document field,root document field
+LIEN_HE,id,BIGINT,NO,,contactMessages,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+LIEN_HE,khach_hang_id,BIGINT,YES,,contactMessages,customerId,objectId,NO,root document field,root document field
+LIEN_HE,ho_ten,VARCHAR(150),NO,,contactMessages,fullName,string,YES,root document field,root document field
+LIEN_HE,email,VARCHAR(255),YES,,contactMessages,email,string,NO,root document field,root document field
+LIEN_HE,so_dien_thoai,VARCHAR(20),YES,,contactMessages,phone,string,NO,root document field,root document field
+LIEN_HE,chu_de,VARCHAR(255),NO,,contactMessages,subject,string,YES,root document field,root document field
+LIEN_HE,noi_dung,TEXT,NO,,contactMessages,content,string,YES,root document field,root document field
+LIEN_HE,trang_thai,VARCHAR(30),NO,'MOI',contactMessages,status,string,YES,root document field,root document field
+LIEN_HE,nguoi_xu_ly_id,BIGINT,YES,,contactMessages,assignedToEmployeeId,objectId,NO,root document field,root document field
+LIEN_HE,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,contactMessages,createdAt,date,YES,root document field,root document field
+LIEN_HE,ngay_xu_ly,DATETIME,YES,,contactMessages,processedAt,date,NO,root document field,root document field
+PHIEN_DANG_NHAP,id,BIGINT,NO,,loginSessions,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+PHIEN_DANG_NHAP,tai_khoan_id,BIGINT,NO,,loginSessions,accountId,objectId,YES,root document field,root document field
+PHIEN_DANG_NHAP,refresh_token_hash,VARCHAR(255),NO,,loginSessions,refreshTokenHash,string,YES,root document field,root document field
+PHIEN_DANG_NHAP,thoi_gian_tao,DATETIME,NO,CURRENT_TIMESTAMP,loginSessions,createdAt,date,YES,root document field,root document field
+PHIEN_DANG_NHAP,thoi_gian_het_han,DATETIME,NO,,loginSessions,expiresAt,date,YES,root document field,root document field
+PHIEN_DANG_NHAP,thoi_gian_dang_xuat,DATETIME,YES,,loginSessions,loggedOutAt,date,NO,root document field,root document field
+PHIEN_DANG_NHAP,trang_thai,VARCHAR(30),NO,'DANG_HOAT_DONG',loginSessions,status,string,YES,root document field,root document field
+PHIEN_DANG_NHAP,dia_chi_ip,VARCHAR(50),YES,,loginSessions,ipAddress,string,NO,root document field,root document field
+PHIEN_DANG_NHAP,user_agent,VARCHAR(500),YES,,loginSessions,userAgent,string,NO,root document field,root document field
+DAT_LAI_MAT_KHAU,id,BIGINT,NO,,passwordResetTokens,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+DAT_LAI_MAT_KHAU,tai_khoan_id,BIGINT,NO,,passwordResetTokens,accountId,objectId,YES,root document field,root document field
+DAT_LAI_MAT_KHAU,token_hash,VARCHAR(255),NO,,passwordResetTokens,tokenHash,string,YES,root document field,root document field
+DAT_LAI_MAT_KHAU,thoi_gian_tao,DATETIME,NO,CURRENT_TIMESTAMP,passwordResetTokens,createdAt,date,YES,root document field,root document field
+DAT_LAI_MAT_KHAU,thoi_gian_het_han,DATETIME,NO,,passwordResetTokens,expiresAt,date,YES,root document field,root document field
+DAT_LAI_MAT_KHAU,thoi_gian_su_dung,DATETIME,YES,,passwordResetTokens,usedAt,date,NO,root document field,root document field
+DAT_LAI_MAT_KHAU,trang_thai,VARCHAR(30),NO,'CHUA_SU_DUNG',passwordResetTokens,status,string,YES,root document field,root document field
+LICH_SU_VAI_TRO,id,BIGINT,NO,,roleHistory,_id,objectId,NO,root document _id; ObjectId replaces SQL PK,SQL primary key replaced by ObjectId
+LICH_SU_VAI_TRO,tai_khoan_id,BIGINT,NO,,roleHistory,accountId,objectId,YES,root document field,root document field
+LICH_SU_VAI_TRO,vai_tro_id,BIGINT,NO,,roleHistory,roleId,objectId,YES,root document field,root document field
+LICH_SU_VAI_TRO,hanh_dong,VARCHAR(30),NO,,roleHistory,action,string,YES,root document field,root document field
+LICH_SU_VAI_TRO,thoi_gian_bat_dau,DATETIME,YES,,roleHistory,startedAt,date,NO,root document field,root document field
+LICH_SU_VAI_TRO,thoi_gian_ket_thuc,DATETIME,YES,,roleHistory,endedAt,date,NO,root document field,root document field
+LICH_SU_VAI_TRO,nguoi_thuc_hien_id,BIGINT,YES,,roleHistory,performedByEmployeeId,objectId,NO,root document field,root document field
+LICH_SU_VAI_TRO,ly_do,TEXT,YES,,roleHistory,reason,string,NO,root document field,root document field
+LICH_SU_VAI_TRO,ngay_tao,DATETIME,NO,CURRENT_TIMESTAMP,roleHistory,createdAt,date,YES,root document field,root document field

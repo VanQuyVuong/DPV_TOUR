@@ -1,0 +1,6 @@
+@DPV_BACKEND_HostAddress = http://localhost:5078
+
+GET {{DPV_BACKEND_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,105 @@
+# ==============================================================================
+# DPV Tour Du Lich — Repository Root .gitignore
+# ==============================================================================
+
+# --- Visual Studio / .NET (Backend & Desktop WPF) ---
+.vs/
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+publish/
+
+# --- Node.js / Next.js / TypeScript (Web) ---
+node_modules/
+.next/
+out/
+.vercel/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# --- Flutter / Dart / Mobile ---
+.dart_tool/
+.pub-cache/
+.pub/
+.flutter-plugins-dependencies
+.widget_preview/
+**/build/
+**/android/.gradle/
+**/android/local.properties
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+**/ios/Pods/
+**/ios/Flutter/.last_build_id
+**/ios/.symlinks/
+**/doc/api/
+app.*.symbols
+app.*.map.json
+
+# --- IDE & OS ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+
+# --- Secrets, Local Configs & Certificates ---
+.env*
+!.env.example
+appsettings.local.json
+appsettings.Local.json
+appsettings.*.local.json
+appsettings.*.Local.json
+secrets.json
+local.settings.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+
+# --- Logs & Temp ---
+*.log
+*.tmp
+*.temp
+*.bak

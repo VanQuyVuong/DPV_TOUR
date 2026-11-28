@@ -1,0 +1,5 @@
+---
+description: DPV global project context and safety rules
+alwaysApply: true
+---
+Follow `/AGENTS.md` as the single source of agent rules. Read `/00_PROJECT_CONTROL/PROJECT_STATUS.md`, the assigned Task, and platform rules in `/10_AI_WORKFLOW/rules/` before editing. Respect `DRAFT`/`CANDIDATE` labels, layer reference boundaries, and naming conventions. Report missing folders/interfaces to the reviewer and provide real build/test evidence.

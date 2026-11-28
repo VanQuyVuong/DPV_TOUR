@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/DPV.Desktop.UnitTests/DPV.Desktop.UnitTests.csproj" />
+  </Folder>
+  <Project Path="DPV_DESKTOP/DPV_DESKTOP.csproj" />
+</Solution>

@@ -1,0 +1,770 @@
+{
+  "pack": "DPV_TOUR_DULICH",
+  "version": "1.0.0",
+  "created": "2026-11-24",
+  "scope": "documentation-and-folder-foundation-only",
+  "application_solution_code_created": false,
+  "file_count": 152,
+  "files": [
+    {
+      "path": ".cursor/rules/00-project.mdc",
+      "size_bytes": 431,
+      "sha256": "6be42e41fa50b2e95853cfbc2d273f4620fdcc699c9540d80c6eb8bc005103df"
+    },
+    {
+      "path": ".github/copilot-instructions.md",
+      "size_bytes": 425,
+      "sha256": "f98e0a5175540e34684e2957b63db774c12919631153eacd5be1cc39ebd586a5"
+    },
+    {
+      "path": "00_PROJECT_CONTROL/CHANGELOG.md",
+      "size_bytes": 598,
+      "sha256": "2b76c9737fadc271f1453f1fcffeb4f945b07a34defb3dac34e4cbe222df48b6"
+    },
+    {
+      "path": "00_PROJECT_CONTROL/FILE_REGISTER.md",
+      "size_bytes": 946,
+      "sha256": "2452ebc8ceffc17a85f2c4dcda028f7afea039d82b94bc5c28b27f075e64c5d1"
+    },
+    {
+      "path": "00_PROJECT_CONTROL/PROJECT_GLOSSARY.md",
+      "size_bytes": 1725,
+      "sha256": "ce33850542e087d77140d641dfe1c9fe315d08443b472fc433f183b2199f9e67"
+    },
+    {
+      "path": "00_PROJECT_CONTROL/PROJECT_OVERVIEW.md",
+      "size_bytes": 2116,
+      "sha256": "4c1e2454909bd1ceebe140841ac0cac4e074d908ba444f0c8b9287c658ce451f"
+    },
+    {
+      "path": "00_PROJECT_CONTROL/PROJECT_STATUS.md",
+      "size_bytes": 2732,
+      "sha256": "c29685179b7b442e7f3b95a345cf9be0fe20e8ca3fe26c082b4e38b78aafe8ce"
+    },
+    {
+      "path": "00_PROJECT_CONTROL/REPOSITORY_POLICY.md",
+      "size_bytes": 843,
+      "sha256": "bf89e8f3c76d08a7a141232f136937611301e599301ea4ed12b0a4c30bd5cf00"
+    },
+    {
+      "path": "00_PROJECT_CONTROL/ROADMAP.md",
+      "size_bytes": 1095,
+      "sha256": "e098a55fc8d74ff7b98b1915491c09e2e6c2aea8f52f3c466dfed7115f0944d3"
+    },
+    {
+      "path": "00_PROJECT_CONTROL/SOURCE_OF_TRUTH.md",
+      "size_bytes": 1814,
+      "sha256": "d90c261fa123bf18c81093679aa1afc5856fcb354fad872f85c342c6e45121cc"
+    },
+    {
+      "path": "00_PROJECT_CONTROL/START_HERE.md",
+      "size_bytes": 1252,
+      "sha256": "c7a3bcd7f51f6c983a41659c4b4433399bd873d5cb33f089af6fe8e1c2962ffb"
+    },
+    {
+      "path": "01_PROJECT_DOCUMENTATION/FEATURE_CATALOG.md",
+      "size_bytes": 1323,
+      "sha256": "e268a99775fd0484208cc903511a8f38d252070cf087086f2dac3efcb2eb4c7f"
+    },
+    {
+      "path": "01_PROJECT_DOCUMENTATION/NON_FUNCTIONAL_REQUIREMENTS.md",
+      "size_bytes": 950,
+      "sha256": "d1fea9ac7a0a47aac9acb04af2b64960a9b86c31446f03627eeeaec9b6b774a0"
+    },
+    {
+      "path": "01_PROJECT_DOCUMENTATION/README.md",
+      "size_bytes": 353,
+      "sha256": "8330e550f32bb5eb665273c1f0402af9543d9e014f21a1a49390e761469b15a1"
+    },
+    {
+      "path": "01_PROJECT_DOCUMENTATION/REQUIREMENTS_REGISTER.md",
+      "size_bytes": 517,
+      "sha256": "863d8936b741afc43c9cff74b6dd43ccd1105a10b737541424c7a70265073e18"
+    },
+    {
+      "path": "01_PROJECT_DOCUMENTATION/STAKEHOLDERS_AND_ACCEPTANCE.md",
+      "size_bytes": 685,
+      "sha256": "2fdbf23feff4a215a62fdb710178213469284ea8ac8123f0351a7da073a68dcd"
+    },
+    {
+      "path": "02_ARCHITECTURE/ARCHITECTURE_OVERVIEW.md",
+      "size_bytes": 1973,
+      "sha256": "fea409265bdb82a63deaed7977c7cf65b70d255aba22f81d44fc9be959930413"
+    },
+    {
+      "path": "02_ARCHITECTURE/BACKEND_MODULAR_MONOLITH.md",
+      "size_bytes": 1042,
+      "sha256": "607d8fc85557e13255ce076961893d4e3d4292d87154ba538eb3428ce0246a94"
+    },
+    {
+      "path": "02_ARCHITECTURE/MEDIA_STORAGE.md",
+      "size_bytes": 986,
+      "sha256": "72a48efc3361a8fd665e0fd52107d7547d671460d286c64423b7f124dea932f5"
+    },
+    {
+      "path": "02_ARCHITECTURE/PLATFORM_DECISIONS.md",
+      "size_bytes": 710,
+      "sha256": "6b89085488cb1eae1c656bd140370ec5df852a92f6763d1dce3ef9784de3ba0f"
+    },
+    {
+      "path": "02_ARCHITECTURE/REQUEST_FLOW_AND_EDGE.md",
+      "size_bytes": 922,
+      "sha256": "4164cce06ec8b61a22466b7e22d91d2a188a4fd3839fcb6f4e4b91667c453cc7"
+    },
+    {
+      "path": "02_ARCHITECTURE/SECURITY_ARCHITECTURE.md",
+      "size_bytes": 946,
+      "sha256": "f263a43aea2d39f2fa25d6651e5c54638271d9031bd01803fd885cc7e7bf8685"
+    },
+    {
+      "path": "02_BUSINESS/BUSINESS_RULES_REGISTER.md",
+      "size_bytes": 370,
+      "sha256": "1e53a742b0b62aea66a11567cf438fd1a7c5795f501cf03f31f134de530df138"
+    },
+    {
+      "path": "02_BUSINESS/README.md",
+      "size_bytes": 119,
+      "sha256": "8a9a4405b9b177adb0e00ed6cb1443feb15d3e7c9b8c890322f99a368beab9c7"
+    },
+    {
+      "path": "02_BUSINESS/ROLE_PERMISSION_MATRIX.md",
+      "size_bytes": 1082,
+      "sha256": "32bb62c2ad758a049c7b6f2f2a5ae904d0a408568e9f7b13b49ee640b9494611"
+    },
+    {
+      "path": "02_BUSINESS/STATE_TRANSITION_CATALOG.md",
+      "size_bytes": 873,
+      "sha256": "0dc0cc5c76705393bfec2bdd7e8705844218fc0c7421c3fa0837d8fd37413b1a"
+    },
+    {
+      "path": "02_BUSINESS/USER_FUNCTION_SPEC.md",
+      "size_bytes": 764,
+      "sha256": "65d2ca2404dd8cea30b3483a14d077d3be17053b5ee86fb859f4578060105656"
+    },
+    {
+      "path": "02_BUSINESS/USE_CASE_TEMPLATE.md",
+      "size_bytes": 398,
+      "sha256": "64d62dae42c0cbeafe91908eb7ed234301db0fd397e0776c542e01489668a4f1"
+    },
+    {
+      "path": "03_SOURCE_CODE/DPV.Backend/README.md",
+      "size_bytes": 354,
+      "sha256": "31f0495d0a8966a4f12ae5b5b7c898dd0c6d7bc973cb8e82cb0e06093659f204"
+    },
+    {
+      "path": "03_SOURCE_CODE/DPV.Desktop/README.md",
+      "size_bytes": 346,
+      "sha256": "b6438e1cc1c639482da58e15a43f442a33c0d9c7416197e91f5721929769273e"
+    },
+    {
+      "path": "03_SOURCE_CODE/DPV.Mobile/README.md",
+      "size_bytes": 339,
+      "sha256": "718e8dfe1b6855a7ac8085c0c2a40f3877b31d3b4de3fa8c8cb54a39111e27e6"
+    },
+    {
+      "path": "03_SOURCE_CODE/DPV.Web/README.md",
+      "size_bytes": 439,
+      "sha256": "a2f9665d109ea485b4709254135c33f151fca0078d7fbba2d8c00bb3a5f9485e"
+    },
+    {
+      "path": "03_SOURCE_CODE/README_SOURCE_POLICY.md",
+      "size_bytes": 814,
+      "sha256": "7ebc0cb515ee688822463e6796dfe6734500e0f2069757d81f14a8fe89b8358e"
+    },
+    {
+      "path": "03_SOURCE_CODE/Shared/README.md",
+      "size_bytes": 274,
+      "sha256": "03837a657b2f36117e7ec58b6aab0a22d2025e6cffe208c698ef4643ad43554e"
+    },
+    {
+      "path": "04_DATABASE/DATABASE_DECISIONS_REGISTER.md",
+      "size_bytes": 735,
+      "sha256": "657a1e4e48e8931d4992d6c857a8b22301654db002fbf515f027332a4040ecbf"
+    },
+    {
+      "path": "04_DATABASE/DATABASE_REDESIGN_METHOD.md",
+      "size_bytes": 2550,
+      "sha256": "4e2d53538416ef23275162fe83dcc7f029ccb5c4f45acf5cef27db8f7d2d15b4"
+    },
+    {
+      "path": "04_DATABASE/DATA_DICTIONARY_TEMPLATE.md",
+      "size_bytes": 513,
+      "sha256": "3a7e468cc4e12e45e54e917c28db100a9ae7f2e9c5899b39fd0d302c602237f2"
+    },
+    {
+      "path": "04_DATABASE/INDEX_DESIGN_TEMPLATE.md",
+      "size_bytes": 385,
+      "sha256": "c326892824af994afff2688c9d7feae822af21e620715a8a307c4856b8a9876b"
+    },
+    {
+      "path": "04_DATABASE/MIGRATION_POLICY.md",
+      "size_bytes": 638,
+      "sha256": "3f0222c15061ce5c600d255d948fac7b381f9927e3059422e178b5b914af7df6"
+    },
+    {
+      "path": "04_DATABASE/MONGODB_COMPASS_GUIDE.md",
+      "size_bytes": 698,
+      "sha256": "777a5cdabb6527873147687034436d848ad3d0f93495e1dffcbd4759f7e95508"
+    },
+    {
+      "path": "04_DATABASE/MONGODB_LOCAL_DEVELOPMENT.md",
+      "size_bytes": 2056,
+      "sha256": "35eb8bd214acfbafb78e9935b62b3d687249998e9a128b0f954497390ab2d684"
+    },
+    {
+      "path": "04_DATABASE/MONGODB_SETUP_GUIDE.md",
+      "size_bytes": 2832,
+      "sha256": "6d8ea9e76208f6e46e7817ff080d562ae6ee5bb7103994297ab094babdbab9e7"
+    },
+    {
+      "path": "04_DATABASE/README.md",
+      "size_bytes": 839,
+      "sha256": "a05762f1c35ad08dd81e209d58996d2e0f1d6022f72b0cae6f9d117860313c81"
+    },
+    {
+      "path": "04_DATABASE/local-dev/.env.example",
+      "size_bytes": 245,
+      "sha256": "9d55368891b7caf8c935c1baa94863618e6b2998664fdeb7e6e78e8fbd55af0d"
+    },
+    {
+      "path": "04_DATABASE/local-dev/.gitignore",
+      "size_bytes": 11,
+      "sha256": "55311a99f8280d89946ebca753c44bf5aa524b2f405347d000d8c2a4adf9e00d"
+    },
+    {
+      "path": "04_DATABASE/local-dev/README.md",
+      "size_bytes": 231,
+      "sha256": "35f9aeb89e368eea15619e45273e938bb91d4a2e956876a02ca743a321af2960"
+    },
+    {
+      "path": "04_DATABASE/local-dev/compose.yaml",
+      "size_bytes": 451,
+      "sha256": "468985346cdc9d1cd7bbb23af0bfc63d64c2f7508d292a22ec8eb77fedb80d40"
+    },
+    {
+      "path": "04_DATABASE/scripts/README.md",
+      "size_bytes": 387,
+      "sha256": "199bc1f2029e3274ac6ca860282354d110f8d2b8f653d4c775eaddd6f2f98c81"
+    },
+    {
+      "path": "04_DATABASE/scripts/verify-local.js",
+      "size_bytes": 488,
+      "sha256": "ab0e972afec3fc7bd7bae2f949f81a867d24eedd913f877333caead04506e104"
+    },
+    {
+      "path": "05_API/API_GOVERNANCE.md",
+      "size_bytes": 692,
+      "sha256": "08341bd99799c158b32191c5b8052b627a66b70d604bfdee703a774c91ae022f"
+    },
+    {
+      "path": "05_API/API_MASTER_CONTRACT.md",
+      "size_bytes": 792,
+      "sha256": "e37ac3a826b2a81433986d8590d31609aa03a315517df56faa38a84e4a26a8a1"
+    },
+    {
+      "path": "05_API/API_SECURITY_CHECKLIST.md",
+      "size_bytes": 563,
+      "sha256": "15e1b05655ff4a9a5617154c553faf93ca0fcdbbad8a0d254bb7bfc4114de218"
+    },
+    {
+      "path": "05_API/ERROR_RESPONSE_CONVENTION.md",
+      "size_bytes": 616,
+      "sha256": "c9317ce8664d8f2c3363ef936e93c4e33c6a0a00e9a94adb5bfdc80212ff0829"
+    },
+    {
+      "path": "06_SECURITY/ROLE_PERMISSION_MATRIX.md",
+      "size_bytes": 488,
+      "sha256": "1fadc5abd7df08a9154fe4d80cd8ee348b5710a3508aa0116e2d430a87f41b8f"
+    },
+    {
+      "path": "06_SECURITY/SECURITY_BASELINE.md",
+      "size_bytes": 1242,
+      "sha256": "21602e2dfea8be2dbfd57e2d0beb02e01271913986c31e313dc8b379b015c671"
+    },
+    {
+      "path": "06_SECURITY/THREAT_MODEL_TEMPLATE.md",
+      "size_bytes": 339,
+      "sha256": "0ab91a12c7181061cde12097055567699a332d0d58e57b40684a4b76714dcb60"
+    },
+    {
+      "path": "07_UI_UX/DESIGN_HANDOFF_CHECKLIST.md",
+      "size_bytes": 556,
+      "sha256": "cf73a66e5ee7469dbe695517af9ffc18cdb78c9e23c2af47804bf3c563991e64"
+    },
+    {
+      "path": "07_UI_UX/README.md",
+      "size_bytes": 289,
+      "sha256": "5c6c08c6bdeb6055e81522cb3bad0eb8bc08b0a02d6485d6d5df3b8d95090a9a"
+    },
+    {
+      "path": "07_UI_UX/SCREEN_INVENTORY.md",
+      "size_bytes": 378,
+      "sha256": "60f8f875606ff73d905313ce4adf92b97f1aec26d5b399713d6a9858ba1573fd"
+    },
+    {
+      "path": "08_TESTING_QA/BUG_REPORT_TEMPLATE.md",
+      "size_bytes": 354,
+      "sha256": "de38d4e9b2e63fa13d04d2cd5f6ba318e190dad1aa7e0a86e9a3f6c12a7cacc5"
+    },
+    {
+      "path": "08_TESTING_QA/TEST_CASE_TEMPLATE.md",
+      "size_bytes": 375,
+      "sha256": "2b20d6fce22c3770e8193fe0ef3057eebbdb2a4b2a2f5053c8891b9fd8ace2fc"
+    },
+    {
+      "path": "08_TESTING_QA/TEST_DATA_POLICY.md",
+      "size_bytes": 450,
+      "sha256": "5d6fa40ea21d7838fb3ca1252611654e90b7063b776d706b224cd786235592d6"
+    },
+    {
+      "path": "08_TESTING_QA/TEST_EVIDENCE_POLICY.md",
+      "size_bytes": 418,
+      "sha256": "fec052807805e2ed2736a44b6e2c1f0ebaa69391a0bc4b66ada1c919aa1147cc"
+    },
+    {
+      "path": "08_TESTING_QA/TEST_STRATEGY.md",
+      "size_bytes": 1297,
+      "sha256": "307f05f47c1749a28867ceb1bca720befeaa890297bc101bc2f8887a869b6cf8"
+    },
+    {
+      "path": "08_TESTING_QA/automation/README.md",
+      "size_bytes": 148,
+      "sha256": "06f2f3d30c35607b5acc65db9e194910e43361fafb2d24e43028a731e7eb882e"
+    },
+    {
+      "path": "08_TESTING_QA/evidence/README.md",
+      "size_bytes": 158,
+      "sha256": "9e0b7ce18ddbd3fdf9f5d17177bd6bb2178bc7689962ed7fe100b70d56ac5f98"
+    },
+    {
+      "path": "08_TESTING_QA/test-cases/README.md",
+      "size_bytes": 143,
+      "sha256": "8d4071c528872294ceb70c89a5e8635298e4d947a46e3199324cd8613a923eae"
+    },
+    {
+      "path": "08_TESTING_QA/test-runs/README.md",
+      "size_bytes": 158,
+      "sha256": "a977b30a62d17d3d09c27af08626f9e3e73c9745d890a6b3f46e557237d443e2"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/RESPONSIBILITY_MATRIX.md",
+      "size_bytes": 644,
+      "sha256": "1abbc704f68293cad3a6b6f6dd8b3a6cd2e27bd8d07c1cd3705a882d8061dcad"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/TASKS/BACKLOG/README.md",
+      "size_bytes": 151,
+      "sha256": "d9266bccda13d7d0d9f3a32adaaec82b6271dc51c81c3023af41fa140eda78ac"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/TASKS/DONE/README.md",
+      "size_bytes": 126,
+      "sha256": "9fd6073917cb439e7d0da695caa230a2589497c86fec2d3e112d7bcdef164568"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/TASKS/IN_PROGRESS/README.md",
+      "size_bytes": 135,
+      "sha256": "a33cbc405019e28d2b8d4b9d428aecb7c70dcb368b35cd0b0fb66ad1673fd9c1"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/TASKS/IN_REVIEW/README.md",
+      "size_bytes": 126,
+      "sha256": "fdd5038ce8d5cc990e6a150eba78b8046f14fd43967855e12e6318e259875294"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/TASKS/READY/README.md",
+      "size_bytes": 137,
+      "sha256": "f5f9cfe22c083339b852021359d98fefcbabc91b26dbacd4b16562bc15077b72"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/TASKS/TESTING/README.md",
+      "size_bytes": 130,
+      "sha256": "5533e6b9df6dd4a62453c90fbfff1c13ac498f5d55ff307e7dab3d51892cbd08"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/TASK_LIFECYCLE.md",
+      "size_bytes": 595,
+      "sha256": "cb50ee2eca55caac33758b5a915448c3acbe5b4c1cafac0b1f28ffe66af7d0e6"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/TEAM_WORKFLOW.md",
+      "size_bytes": 875,
+      "sha256": "329ca52f190d7bf7c5740381ec3022a5187727aac0dd44b1ab39a2acdf50aca2"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/WORKLOGS/README.md",
+      "size_bytes": 154,
+      "sha256": "a380f13d3c99fb4b20b610c3d5223d58cb671a8f723a39db76e321dbb21fa2ff"
+    },
+    {
+      "path": "09_TEAM_MANAGEMENT/WORKLOG_POLICY.md",
+      "size_bytes": 400,
+      "sha256": "3b46287cec29f2ed83cfd28da873c08ed838b04d1cdf40384f5fa15a4aea9c44"
+    },
+    {
+      "path": "10_AI_WORKFLOW/AI_AGENT_ROLES.md",
+      "size_bytes": 745,
+      "sha256": "f09311738782fb72d6b22d065fe6b9f68944b19d6a2faa19764e4e0151f9c042"
+    },
+    {
+      "path": "10_AI_WORKFLOW/AI_CONTEXT_MAP.md",
+      "size_bytes": 2306,
+      "sha256": "ae46b9dcaf5267cd267501106d63c72108e9e65a606c4b1d0b7e7fc361bc93ba"
+    },
+    {
+      "path": "10_AI_WORKFLOW/AI_PERMISSION_LEVELS.md",
+      "size_bytes": 638,
+      "sha256": "3e0c422a12b566a7047509a46ffe19aa9c7df66eb25f9a842fc0e33ff04bbe7d"
+    },
+    {
+      "path": "10_AI_WORKFLOW/PROMPT_WRITING_GUIDE.md",
+      "size_bytes": 457,
+      "sha256": "cd31ea679906b67bfcb4423ade637526c087606e12598c69d9a7db253e85767a"
+    },
+    {
+      "path": "10_AI_WORKFLOW/README.md",
+      "size_bytes": 256,
+      "sha256": "40afb66d559114d439701b03ac3a35a07a91d59153ac2f52df635251ec2b1b87"
+    },
+    {
+      "path": "10_AI_WORKFLOW/SESSION_NAMING_AND_RETENTION.md",
+      "size_bytes": 406,
+      "sha256": "a0ad5b52df88159b0dfd6bed4ba921c854ec9627ba37aaf0e9fbaf9c1589b59e"
+    },
+    {
+      "path": "10_AI_WORKFLOW/handoffs/README.md",
+      "size_bytes": 153,
+      "sha256": "4523be1ad060be6d6b4d80f3437fb011734c22bcc2428f49a95e3dd80da71a36"
+    },
+    {
+      "path": "10_AI_WORKFLOW/logs/README.md",
+      "size_bytes": 149,
+      "sha256": "1c42817da450ca8b618ca7c9c4983d953bd9b0126c174b3bfa51136b066496d6"
+    },
+    {
+      "path": "10_AI_WORKFLOW/prompts/README.md",
+      "size_bytes": 132,
+      "sha256": "0ee9e65b3c8baefe6ce4cb43a24479ed2baf3db596f1844a824d7c97740487a0"
+    },
+    {
+      "path": "10_AI_WORKFLOW/reviews/README.md",
+      "size_bytes": 139,
+      "sha256": "8a8deca22a53b3e2348cd35378cb1cfaa17c9754eb426d3ecdead1d1daae9618"
+    },
+    {
+      "path": "10_AI_WORKFLOW/rules/BACKEND_RULES.md",
+      "size_bytes": 228,
+      "sha256": "a3f5de56f376a79ee3fdf5f4063b3f747da283a4275a8177317162ea463d025a"
+    },
+    {
+      "path": "10_AI_WORKFLOW/rules/DATABASE_RULES.md",
+      "size_bytes": 210,
+      "sha256": "79c974a3cee681a3dc4bda47de29979f1d93b948d580520063e15976614f718b"
+    },
+    {
+      "path": "10_AI_WORKFLOW/rules/DESKTOP_RULES.md",
+      "size_bytes": 217,
+      "sha256": "9ae71c85efb43d8a6e105446bd94fd9478dbb97e28c0316ff9747a3b945216d6"
+    },
+    {
+      "path": "10_AI_WORKFLOW/rules/DOCUMENTATION_RULES.md",
+      "size_bytes": 202,
+      "sha256": "d6b6863ff1cea5e03f6b640041d3f0f47cea9e916fa738512d31f20239085562"
+    },
+    {
+      "path": "10_AI_WORKFLOW/rules/GLOBAL_RULES.md",
+      "size_bytes": 168,
+      "sha256": "7378237d51b3ed6f48c63ab6a2109e2c038108697bc1c9a36cc14a0ade476e5b"
+    },
+    {
+      "path": "10_AI_WORKFLOW/rules/MOBILE_RULES.md",
+      "size_bytes": 244,
+      "sha256": "7f3a87081549f26fb769fb4d8befce7a1361969984819bcc891a8afdeabc4588"
+    },
+    {
+      "path": "10_AI_WORKFLOW/rules/QA_RULES.md",
+      "size_bytes": 181,
+      "sha256": "d8ff4516d5f9e1402077db1f6f3987551b0bd2d3761386ebda68c7a75e34b688"
+    },
+    {
+      "path": "10_AI_WORKFLOW/rules/WEB_RULES.md",
+      "size_bytes": 244,
+      "sha256": "be25e6111d43a0d3ec8abc4ea3459f670868d08923a9acca075626769b5611fe"
+    },
+    {
+      "path": "10_AI_WORKFLOW/sessions/README.md",
+      "size_bytes": 169,
+      "sha256": "dd68a38534db1021b8ab3ef5813502e288b06b4f953f676eab784fce7b42df07"
+    },
+    {
+      "path": "11_DEVOPS_DEPLOYMENT/CI_CD_BLUEPRINT.md",
+      "size_bytes": 472,
+      "sha256": "20a80f224ba0daa336a9201a45cb8cd43e027820ba6e1be7c8177a1aa788f9be"
+    },
+    {
+      "path": "11_DEVOPS_DEPLOYMENT/ENVIRONMENT_STRATEGY.md",
+      "size_bytes": 589,
+      "sha256": "5c61038db7c4a3d865d4e1ef1fcfce5df67cff2978ce9e224a7fd5edb5a9096c"
+    },
+    {
+      "path": "11_DEVOPS_DEPLOYMENT/RELEASE_CHECKLIST.md",
+      "size_bytes": 577,
+      "sha256": "905228a5c23b4bab7ddf25319858715e26bf73394d4b84c8d7971ad068dee889"
+    },
+    {
+      "path": "11_DEVOPS_DEPLOYMENT/environments/README.md",
+      "size_bytes": 148,
+      "sha256": "c72437d185b1372338acf13b88d25bbe9707265b978d5c7db462c4e483f64740"
+    },
+    {
+      "path": "12_OPERATIONS_MAINTENANCE/BACKUP_RESTORE_POLICY.md",
+      "size_bytes": 499,
+      "sha256": "77176b2777160d57173fdd4ca44c391cf657f08017336e63331f593a1e52305f"
+    },
+    {
+      "path": "12_OPERATIONS_MAINTENANCE/CUSTOMER_HANDOVER_CHECKLIST.md",
+      "size_bytes": 587,
+      "sha256": "541c012ae9629cfa0e49bc31d044848c24bb17ae30d403615f31525cba69424e"
+    },
+    {
+      "path": "12_OPERATIONS_MAINTENANCE/INCIDENT_RESPONSE.md",
+      "size_bytes": 501,
+      "sha256": "5e83bd19820df24e742c85cddb196b745f723cf62791335627f11bc8401f4cfa"
+    },
+    {
+      "path": "12_OPERATIONS_MAINTENANCE/OPERATIONS_OVERVIEW.md",
+      "size_bytes": 455,
+      "sha256": "0972344504075343fe97d6e504c385cf8878f5ffbff6d6384608ad9d0beb1f00"
+    },
+    {
+      "path": "12_OPERATIONS_MAINTENANCE/runbooks/README.md",
+      "size_bytes": 128,
+      "sha256": "aefb842503b30ad07beb9b9e3e52a802e82ee08d3b12d7bea8acce9ece098a66"
+    },
+    {
+      "path": "13_DECISIONS/DECISION_LOG.md",
+      "size_bytes": 1691,
+      "sha256": "614bdf7bbf4ab9cc9cfb6fc95074784da658aba01448094e76be486b88218900"
+    },
+    {
+      "path": "13_DECISIONS/adr/README.md",
+      "size_bytes": 132,
+      "sha256": "1122f658e8e52b2ea86afbc7c1627dd6c94b3d0773f3eeb263fe43e93fa7a4b0"
+    },
+    {
+      "path": "13_TEMPLATES/AI_SESSION_TEMPLATE.md",
+      "size_bytes": 390,
+      "sha256": "66cfa2150e52600c9fc424d7eb7331db08aea6de6157b9f6fa1be580ab5864f6"
+    },
+    {
+      "path": "13_TEMPLATES/AI_TASK_PROMPT_TEMPLATE.md",
+      "size_bytes": 736,
+      "sha256": "21fb56223c09c2f20aeb60053388f29d701796fd39bb7a3d4becc969b9a766bf"
+    },
+    {
+      "path": "13_TEMPLATES/BUG_REPORT_TEMPLATE.md",
+      "size_bytes": 354,
+      "sha256": "de38d4e9b2e63fa13d04d2cd5f6ba318e190dad1aa7e0a86e9a3f6c12a7cacc5"
+    },
+    {
+      "path": "13_TEMPLATES/DECISION_RECORD_TEMPLATE.md",
+      "size_bytes": 294,
+      "sha256": "e563ef026f4e5faf297f685725e0613e964ef5f95cb23c9cbe0ec53575b2edce"
+    },
+    {
+      "path": "13_TEMPLATES/PULL_REQUEST_TEMPLATE.md",
+      "size_bytes": 394,
+      "sha256": "069c348498d247ecabf3342b4a798c74596cf008d0edc73897ce88aef4a44802"
+    },
+    {
+      "path": "13_TEMPLATES/README.md",
+      "size_bytes": 91,
+      "sha256": "760784ca69ac3137abe3e2cf5547996a1caf3428c7ec9c3f917166e4849204e9"
+    },
+    {
+      "path": "13_TEMPLATES/RELEASE_RECORD_TEMPLATE.md",
+      "size_bytes": 301,
+      "sha256": "34d9258fb04123b10343f1ec2930d7b45d900b68d45adfc3d903fba6c8e503ec"
+    },
+    {
+      "path": "13_TEMPLATES/TASK_TEMPLATE.md",
+      "size_bytes": 621,
+      "sha256": "aa63904f518b7ff076e398ba86cd5aff8bc7f4daeb9cda37dc86a940c4baf96f"
+    },
+    {
+      "path": "13_TEMPLATES/TEST_CASE_TEMPLATE.md",
+      "size_bytes": 375,
+      "sha256": "2b20d6fce22c3770e8193fe0ef3057eebbdb2a4b2a2f5053c8891b9fd8ace2fc"
+    },
+    {
+      "path": "13_TEMPLATES/WORKLOG_TEMPLATE.md",
+      "size_bytes": 320,
+      "sha256": "d5720632964ec8c8d3496907fe9d365f79ffdd6f57f411ccc62f0e593786fbf9"
+    },
+    {
+      "path": "14_TRAINING_GUIDES/AI_AGENT_FOR_BEGINNERS.md",
+      "size_bytes": 714,
+      "sha256": "4c32a38db4d04541b8e972e172e38c12d99c5de096ea2100fb4ad45ab237fe7c"
+    },
+    {
+      "path": "14_TRAINING_GUIDES/AUTHENTICATION_AUTHORIZATION.md",
+      "size_bytes": 480,
+      "sha256": "7df4f4376c92acf97fca374c3014651ed8d97df32006139b439e55cd9cc4f20b"
+    },
+    {
+      "path": "14_TRAINING_GUIDES/GIT_TEAM_WORKFLOW.md",
+      "size_bytes": 640,
+      "sha256": "cf7e4e5c7375e3723c2625cf2f638377d1063530be479460226d6bd23e993804"
+    },
+    {
+      "path": "14_TRAINING_GUIDES/HTTP_METHODS_AND_API.md",
+      "size_bytes": 842,
+      "sha256": "e8658897c38c735b6345e23702d6781692d9d5956d42141bcc2f4a08b6305641"
+    },
+    {
+      "path": "14_TRAINING_GUIDES/MONGODB_EMBED_REFERENCE.md",
+      "size_bytes": 689,
+      "sha256": "70725e9cc4b39acac8e4b7416cd3bda2fa3bc855d501b4936181be76e32cbd3d"
+    },
+    {
+      "path": "14_TRAINING_GUIDES/PROJECT_ENGINEERING_PRINCIPLES.md",
+      "size_bytes": 4470,
+      "sha256": "ad6b4a6f7e7f271b3bb0df09350f165fed531ab3520480c2447152e587fd1ab3"
+    },
+    {
+      "path": "14_TRAINING_GUIDES/TEST_CASE_DESIGN_BASICS.md",
+      "size_bytes": 746,
+      "sha256": "14aef4829605e9f7e204eb3a40ead9dad0e5e8a65684444bf83584962361d361"
+    },
+    {
+      "path": "14_TRAINING_GUIDES/WEB_BACKEND_DATABASE_FLOW.md",
+      "size_bytes": 681,
+      "sha256": "33e2981c6ac919c8ac6a90b61566250d27d2f22bc56326b2b2f641e31d7dc2fe"
+    },
+    {
+      "path": "99_ARCHIVE/README.md",
+      "size_bytes": 316,
+      "sha256": "90ceb964e6b45050a9f278268ff3eb0facab8efd8a2854d65f4e8be3057de921"
+    },
+    {
+      "path": "99_ARCHIVE/external-project-quarantine/README.md",
+      "size_bytes": 174,
+      "sha256": "a9d4f71bf85b804a14cb7b1b733943784a3e21815a55653afd7adf065bce3b70"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-database/README.md",
+      "size_bytes": 741,
+      "sha256": "5c765ce1242bc496c1c0dda1bfd10b25d521e2f414f939410e341e0c7f6071d9"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-database/old-44-collection-candidate/01_init_test_database.js",
+      "size_bytes": 62499,
+      "sha256": "9220122d8b318d03dcbdcb0608c7bc95d40ad8288f6d35665a59a03d0bc137ae"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-database/old-44-collection-candidate/02_verify_test_database.js",
+      "size_bytes": 8131,
+      "sha256": "d0a6b0965aaff99a73a865398810dba782da1d0f018d9effb12ad8993356abb4"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-database/old-44-collection-candidate/03_validator_smoke_tests.js",
+      "size_bytes": 3419,
+      "sha256": "ef409efb5c67c785a2202905b09fd8ad8c6134f6398c610c6d40d7935c5cb24e"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-database/old-44-collection-candidate/04_sql_to_mongodb_field_mapping_REVIEWED.csv",
+      "size_bytes": 54565,
+      "sha256": "6d2e2902641886a999d0dc68bc5dd4405c7192c8b0e3a04b291d2c5899edcf23"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-database/old-44-collection-candidate/05_MONGODB_DATA_DICTIONARY_CANDIDATE.md",
+      "size_bytes": 20031,
+      "sha256": "36aa01a3b27a6a10235410d59de66adf8c6a3e2b76f457ba962451b40fc73484"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-database/old-44-collection-candidate/06_RELATIONSHIPS_AND_EMBEDDING_CANDIDATE.md",
+      "size_bytes": 3738,
+      "sha256": "0b0465fe3f0bcc01126373186b8b9c2ae66e3681d4d73acebdaaa0d430bb517d"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-database/old-44-collection-candidate/07_READINESS_AND_REMEDIATION.md",
+      "size_bytes": 5261,
+      "sha256": "c5b6a084d215130256750de88abd2b1b52be582373a661f33540c0e959041f32"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-database/old-44-collection-candidate/README_REVIEW_ONLY.md",
+      "size_bytes": 2199,
+      "sha256": "09dda0b000bc11925c5fb9f16e5ca2c90f6495d461aed57c20a212c119040eca"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-database/old-44-collection-candidate/run_test_database.bat",
+      "size_bytes": 515,
+      "sha256": "2e94c488117a42ae207e1280d984044ffaeb026b48d7b1d9fcc8029210ee3ed0"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-source-docs/04_DPV_TourDuLich_USER_FUNCTION_SPEC_FINAL.md",
+      "size_bytes": 36367,
+      "sha256": "917a2698f5337e68c4ea80a405d9110e9a82560b6934a5d9115fae4052d5b05c"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-source-docs/05_DPV_TourDuLich_FLOW_STATE_SPEC_FINAL.md",
+      "size_bytes": 36601,
+      "sha256": "35c1e3110c334b76776dc59b3db17920f612a9b23107088f51ec2ca8441000a1"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-source-docs/06_DPV_TourDuLich_QA_PERMISSION_API_CONTRACT_FINAL.md",
+      "size_bytes": 36210,
+      "sha256": "34ce19f03b383f615adbe5a9e9b435c97204408bd8f20e8e6efcf2069cf57ab8"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-source-docs/DPV_TourDuLich_CROSS_FILE_AUDIT_3.md",
+      "size_bytes": 5703,
+      "sha256": "c207b6b8c446b664a58ff46f060bba0c005a5afc15c0886d223ecda0705c30e2"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-source-docs/DPV_TourDuLich_DEVELOPER_HANDOFF_FINAL.md",
+      "size_bytes": 28585,
+      "sha256": "385cc9c39a0789c86838f8066add6f6e68b8beb86eb37e9a56dbf408fdf07e14"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-source-docs/DPV_TourDuLich_UX_UI_MASTER_SPEC_FINAL.md",
+      "size_bytes": 36182,
+      "sha256": "3e6060289123b5aaca69a0d595fe2b8f35829ba7ff6a6c3c41e639655076b00c"
+    },
+    {
+      "path": "99_ARCHIVE/legacy-source-docs/README.md",
+      "size_bytes": 163,
+      "sha256": "13fca974e188271970e3c90b1334be21d7398ed397276b94c0adb4af876a2dbd"
+    },
+    {
+      "path": "99_ARCHIVE/superseded-docs/README.md",
+      "size_bytes": 170,
+      "sha256": "a5b42abc722f82c6693e7d004e84e77e2ede7f9a1fe88cc30f5c20aec611e1e7"
+    },
+    {
+      "path": "AGENTS.md",
+      "size_bytes": 3221,
+      "sha256": "ad5cc616a9494be4e1bd4da15455030ed11bd45ac5ecbc7d988217a3bddcaa1a"
+    },
+    {
+      "path": "CLAUDE.md",
+      "size_bytes": 569,
+      "sha256": "dc574e63b02739b0701847875078247ea938cb302caa74eb75e01d29614abace"
+    },
+    {
+      "path": "GEMINI.md",
+      "size_bytes": 481,
+      "sha256": "94e9c0a4ef085bc37d2cb2e9459583c45e7d6bed67c8653af41349b6dcefecbb"
+    },
+    {
+      "path": "PACK_MANIFEST.json",
+      "size_bytes": 25403,
+      "sha256": "0150c47e78c1b0d263377b381e1f5e38c72ebf8b984610b381824754582d473c"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 2413,
+      "sha256": "edeaaa434d455eb599f190a2760f8fae4db31004852dd8ede87a6b37662de241"
+    }
+  ]
+}

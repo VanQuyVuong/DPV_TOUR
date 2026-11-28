@@ -1,0 +1,16 @@
+# Kế thừa quy tắc chung từ .gitignore ở thư mục gốc repository (../../.gitignore).
+# Giữ bản tối thiểu cho Visual Studio / .NET nếu mở riêng thư mục Backend.
+
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+TestResults/
+*.trx
+*.coverage
+.env*
+!.env.example
+appsettings.*.local.json
+appsettings.*.Local.json
+*.pfx

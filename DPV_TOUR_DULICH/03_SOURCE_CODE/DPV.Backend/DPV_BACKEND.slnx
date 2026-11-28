@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/DPV.ArchitectureTests/DPV.ArchitectureTests.csproj" />
+    <Project Path="tests/DPV.IntegrationTests/DPV.IntegrationTests.csproj" />
+    <Project Path="tests/DPV.UnitTests/DPV.UnitTests.csproj" />
+  </Folder>
+  <Project Path="DPV.Application/DPV.Application.csproj" />
+  <Project Path="DPV.Domain/DPV.Domain.csproj" />
+  <Project Path="DPV.Infrastructure/DPV.Infrastructure.csproj" />
+  <Project Path="DPV_BACKEND/DPV_BACKEND.csproj" />
+</Solution>

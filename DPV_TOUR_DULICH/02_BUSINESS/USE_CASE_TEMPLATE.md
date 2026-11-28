@@ -1,0 +1,22 @@
+# Use Case Template
+
+- Use Case ID:
+- Name:
+- Goal:
+- Primary Actor:
+- Supporting Actors:
+- Trigger:
+- Preconditions:
+- Main Success Flow:
+- Alternate Flows:
+- Exception Flows:
+- Business Rules:
+- Permissions / Ownership / Scope:
+- State Before / After:
+- Data read/written:
+- API candidates:
+- UI surfaces:
+- Audit events:
+- Acceptance Criteria:
+- Related Test Cases:
+- Open Questions / Approver:

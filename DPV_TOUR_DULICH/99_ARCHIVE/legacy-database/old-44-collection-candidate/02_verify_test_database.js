@@ -1,0 +1,40 @@
+// Read-only verification for the isolated DPV_TourDuLich_Mongo_SCHEMA_TEST database.
+const DB_NAME = "DPV_TourDuLich_Mongo_SCHEMA_TEST";
+const d = db.getSiblingDB(DB_NAME);
+const EXPECTED = ["accounts", "roles", "permissions", "accountRoles", "rolePermissions", "employees", "departments", "employeeDepartments", "guideSpecialties", "languages", "employeeLanguages", "customers", "countries", "provinces", "locations", "tourTypes", "tours", "departures", "guideAssignments", "tourProgress", "cancellationPolicies", "bookings", "payments", "paymentReconciliations", "bookingCancellations", "refunds", "customTourRequests", "customTourAssignments", "customTourQuotations", "customTours", "departureBudgets", "expenses", "tourIncidents", "scheduleChangeRequests", "departureCancellations", "bookingTransfers", "tourReviews", "favoriteTours", "notifications", "systemLogs", "contactMessages", "loginSessions", "passwordResetTokens", "roleHistory"];
+const EXPECTED_INDEXES = {"accounts": [{"name": "uq_accounts_username", "unique": true}, {"name": "uq_accounts_email", "unique": true}], "roles": [{"name": "uq_roles_code", "unique": true}], "permissions": [{"name": "uq_permissions_code", "unique": true}], "accountRoles": [{"name": "uq_accountRoles_account_role", "unique": true}], "rolePermissions": [{"name": "uq_rolePermissions_role_permission", "unique": true}], "employees": [{"name": "uq_employees_account", "unique": true}, {"name": "uq_employees_code", "unique": true}], "departments": [{"name": "uq_departments_code", "unique": true}], "employeeDepartments": [{"name": "ix_employeeDepartments_employee_department_start", "unique": false}], "guideSpecialties": [{"name": "ix_guideSpecialties_employee", "unique": false}], "languages": [{"name": "uq_languages_code", "unique": true}], "employeeLanguages": [{"name": "uq_employeeLanguages_employee_language", "unique": true}], "customers": [{"name": "uq_customers_account", "unique": true}, {"name": "uq_customers_code", "unique": true}], "countries": [{"name": "uq_countries_code", "unique": true}, {"name": "uq_countries_name", "unique": true}], "provinces": [{"name": "uq_provinces_country_name", "unique": true}], "locations": [{"name": "uq_locations_province_name", "unique": true}], "tourTypes": [{"name": "uq_tourTypes_code", "unique": true}, {"name": "uq_tourTypes_name", "unique": true}], "tours": [{"name": "uq_tours_code", "unique": true}, {"name": "ix_tours_status_type", "unique": false}, {"name": "ix_tours_createdBy", "unique": false}], "departures": [{"name": "uq_departures_code", "unique": true}, {"name": "ix_departures_tour_start", "unique": false}, {"name": "ix_departures_status_start", "unique": false}], "guideAssignments": [{"name": "ix_guideAssignments_departure_employee_role", "unique": false}], "tourProgress": [{"name": "ix_tourProgress_departure_updated", "unique": false}], "cancellationPolicies": [{"name": "ix_cancellationPolicies_status_effective", "unique": false}], "bookings": [{"name": "uq_bookings_code", "unique": true}, {"name": "ix_bookings_customer_booked", "unique": false}, {"name": "ix_bookings_departure_status", "unique": false}, {"name": "ix_bookings_cancellation_policy", "unique": false}, {"name": "ix_bookings_status_hold", "unique": false}], "payments": [{"name": "uq_payments_transaction_code", "unique": true}, {"name": "ix_payments_booking_paid", "unique": false}], "paymentReconciliations": [{"name": "ix_paymentReconciliations_payment_time", "unique": false}], "bookingCancellations": [{"name": "ix_bookingCancellations_booking_time", "unique": false}], "refunds": [{"name": "ix_refunds_booking_created", "unique": false}, {"name": "ix_refunds_cancellation", "unique": false}, {"name": "ix_refunds_transaction_code", "unique": false}], "customTourRequests": [{"name": "uq_customTourRequests_code", "unique": true}, {"name": "ix_customTourRequests_customer_created", "unique": false}, {"name": "ix_customTourRequests_status_created", "unique": false}], "customTourAssignments": [{"name": "ix_customTourAssignments_request_department", "unique": false}, {"name": "ix_customTourAssignments_receiver", "unique": false}], "customTourQuotations": [{"name": "uq_customTourQuotations_code", "unique": true}, {"name": "uq_customTourQuotations_request_version", "unique": true}, {"name": "ix_customTourQuotations_request_created", "unique": false}], "customTours": [{"name": "ix_customTours_request", "unique": false}, {"name": "ix_customTours_quotation", "unique": false}, {"name": "ix_customTours_tour", "unique": false}], "departureBudgets": [{"name": "ix_departureBudgets_departure", "unique": false}], "expenses": [{"name": "ix_expenses_departure_status", "unique": false}], "tourIncidents": [{"name": "ix_tourIncidents_departure_created", "unique": false}], "scheduleChangeRequests": [{"name": "ix_scheduleChangeRequests_departure_status", "unique": false}], "departureCancellations": [{"name": "ix_departureCancellations_departure_cancelled", "unique": false}], "bookingTransfers": [{"name": "ix_bookingTransfers_booking_time", "unique": false}], "tourReviews": [{"name": "uq_tourReviews_booking_customer", "unique": true}], "favoriteTours": [{"name": "uq_favoriteTours_customer_tour", "unique": true}], "notifications": [{"name": "ix_notifications_recipient_read_created", "unique": false}], "systemLogs": [{"name": "ix_systemLogs_created_action", "unique": false}, {"name": "ix_systemLogs_account_created", "unique": false}], "contactMessages": [{"name": "ix_contactMessages_status_created", "unique": false}], "loginSessions": [{"name": "uq_loginSessions_refresh_hash", "unique": true}, {"name": "ix_loginSessions_account_status", "unique": false}], "passwordResetTokens": [{"name": "uq_passwordResetTokens_hash", "unique": true}, {"name": "ix_passwordResetTokens_account_expiry", "unique": false}], "roleHistory": [{"name": "ix_roleHistory_account_created", "unique": false}]};
+const ROLE_CODES = ["ADMIN", "QUAN_LY_TONG", "TRUONG_BAN", "HDV", "NHAN_VIEN", "KHACH_HANG"];
+let failed = 0;
+function containsExpr(value) {
+  if (!value || typeof value !== "object") return false;
+  if (Object.prototype.hasOwnProperty.call(value, "$expr")) return true;
+  return Object.values(value).some(containsExpr);
+}
+const actual = d.getCollectionNames().filter(n => !n.startsWith("system.")).sort();
+const expectedSorted = [...EXPECTED].sort();
+const extras = actual.filter(n => !expectedSorted.includes(n));
+const missingCollections = expectedSorted.filter(n => !actual.includes(n));
+if (missingCollections.length || extras.length) {
+  print(`[FAIL] Collection set mismatch. Missing=${missingCollections.join(",")}; Extra=${extras.join(",")}`); failed++;
+} else print(`[PASS] Exact business collection set: ${EXPECTED.length}`);
+for (const name of EXPECTED) {
+  const info = d.getCollectionInfos({ name })[0];
+  const validator = info?.options?.validator;
+  const indexes = info ? d.getCollection(name).getIndexes() : [];
+  const defs = EXPECTED_INDEXES[name] || [];
+  const missing = defs.filter(e => !indexes.some(x => x.name === e.name && Boolean(x.unique) === e.unique));
+  const validatorOk = !!validator && info.options.validationAction === "error" && info.options.validationLevel === "strict";
+  const exprRequired = ["tours", "departures", "customTourRequests", "scheduleChangeRequests"].includes(name);
+  const exprOk = !exprRequired || containsExpr(validator);
+  const ok = !!info && validatorOk && missing.length === 0 && exprOk;
+  print(`${ok ? "[PASS]" : "[FAIL]"} ${name} | validator=${validatorOk} | expr=${exprOk} | indexes=${indexes.length} | missingOrWrong=${missing.map(x=>x.name).join(",") || "none"}`);
+  if (!ok) failed++;
+}
+for (const code of ROLE_CODES) {
+  if (!d.roles.findOne({ code })) { print(`[FAIL] Missing role seed: ${code}`); failed++; }
+}
+const tourTypeCount = d.tourTypes.countDocuments({});
+print(`[INFO] tourTypes seed count=${tourTypeCount} (candidate intentionally leaves catalog empty pending approval)`);
+print(`\nExpected collections=${EXPECTED.length}; Failed checks=${failed}`);
+if (failed) quit(2);
+print("STRUCTURE, STRICT VALIDATORS, INDEX NAMES/UNIQUENESS AND ROLE SEEDS VERIFIED");
