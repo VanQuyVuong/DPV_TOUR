@@ -17,11 +17,12 @@
 - [x] **D7 (`ADR-009`):** Đã xóa 5 folder rỗng ở gốc `DPV.Application/` (`Commands`, `Queries`, `DTOs`, `Validators`, `Interfaces`) và xóa `WeatherForecast.cs`, `Controllers/WeatherForecastController.cs`.
 - [x] **D8 (`ADR-009`):** Đã di chuyển `DPV.Infrastructure/Repositories/` vào `DPV.Infrastructure/Persistence/MongoDB/Repositories/`.
 - [x] **D9 (`ADR-009`):** Tiếp tục giữ nguyên tên các project hiện có.
+- [x] **ADR-010:** Tạo `DPV_BACKEND/Contracts/<Module>/{Requests,Responses}/` cho toàn bộ 16 module (tách biệt với `DPV.Application`), tạo `DPV_BACKEND/Common/` và `DPV.Application/Common/{Models,Mappings}/`.
 - [x] **ADR-003:** Thiết kế lại MongoDB từ nghiệp vụ; **MongoDB chưa được khởi chạy, chưa tạo DB/collection/seed/migration**.
 
 ## Phase 2 Module Scaffolding Completed (2026-11-28)
 
-- [x] **Backend:** 16 module trong `DPV.Application/Features/` đều có `Commands/`, `Queries/`, `DTOs/`, `Validators/` (kèm `.gitkeep`).
+- [x] **Backend:** 16 module trong `DPV.Application/Features/` có `Commands/`, `Queries/`, `DTOs/`, `Validators/`; 16 module tương ứng trong `DPV_BACKEND/Contracts/` có `Requests/`, `Responses/`; bổ sung `DPV_BACKEND/Common/` và `DPV.Application/Common/{Models,Mappings}/`.
 - [x] **Web:** 8 feature chuẩn trong `DPV.Web/features/` (`auth`, `tours`, `bookings`, `payments`, `custom-tours`, `profile`, `guide`, `manager`), mỗi feature có `components/`, `hooks/`, `services/`, `types/`.
 - [x] **Mobile:** 8 feature chuẩn đồng bộ trong `dpv_mobile/lib/features/` (`auth`, `tours`, `bookings`, `payments`, `custom_tours`, `profile`, `guide`, `manager`), mỗi feature có `data/`, `domain/`, `presentation/`.
 - [x] **Desktop:** Cập nhật `DPV.Desktop/README.md` với quy ước phân nhóm `Views/` & `ViewModels/` theo vai trò (`admin`, `department-manager`, `manager`, `guide`) và nguyên tắc chỉ gọi Backend API.
