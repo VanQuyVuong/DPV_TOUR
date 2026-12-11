@@ -3,7 +3,12 @@
                     xmlns:vm="clr-namespace:DPV_DESKTOP.ViewModels.DepartmentHead"
                     xmlns:dashViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Dashboard"
                     xmlns:deptViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Department"
-                    xmlns:staffViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Staff">
+                    xmlns:staffViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Staff"
+                    xmlns:guideViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Guides">
+
+    <DataTemplate DataType="{x:Type vm:DepartmentHeadHuongDanVienViewModel}">
+        <guideViews:DPVDESKDepartmentHeadHuongDanVienView />
+    </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:DepartmentHeadNhanSuViewModel}">
         <staffViews:DPVDESKDepartmentHeadNhanSuView />
