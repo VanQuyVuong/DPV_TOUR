@@ -10,6 +10,7 @@
                 <ResourceDictionary Source="Resources/Controls.xaml" />
                 <ResourceDictionary Source="Resources/DataTemplates.xaml" />
                 <ResourceDictionary Source="Resources/ManagerDataTemplates.xaml" />
+                <ResourceDictionary Source="Resources/DepartmentHeadDataTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
