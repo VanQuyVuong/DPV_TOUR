@@ -8,16 +8,6 @@ using DPV_DESKTOP.Services.Manager;
 
 namespace DPV_DESKTOP.ViewModels.Manager;
 
-public sealed class ManagerPendingScreenViewModel : ViewModelBase
-{
-    public ManagerPendingScreenViewModel(string title, string subtitle, IReadOnlyList<string> breadcrumbs)
-    {
-        PageTitle = title;
-        PageSubtitle = subtitle;
-        Breadcrumbs = breadcrumbs;
-    }
-}
-
 public sealed class ManagerMainViewModel : ObservableObject
 {
     private readonly IManagerDemoDataService _dataService;
@@ -136,10 +126,8 @@ public sealed class ManagerMainViewModel : ObservableObject
         ManagerRouteKey.GuideAssignment => new ManagerPhanCongHDVViewModel(_dataService, _notificationService, _dialogService, NavigateTo, parameter as string),
         ManagerRouteKey.CustomTourRequests => new ManagerQuanLyYeuCauTourRiengViewModel(_dataService, _notificationService, _dialogService, NavigateTo),
         ManagerRouteKey.CustomTourRequestDetail => new ManagerChiTietYeuCauTourRiengViewModel(_dataService, _notificationService, _dialogService, NavigateTo, GoBack, parameter as string),
-        _ => new ManagerPendingScreenViewModel(
-            $"Màn hình {route}",
-            "Đang xây dựng giao diện màn hình Quản lý tổng.",
-            ["Điều hành Tour", route.ToString()])
+        ManagerRouteKey.IncidentManagement => new ManagerXuLySuCoViewModel(_dataService, _notificationService, _dialogService, NavigateTo, parameter as string),
+        _ => new ManagerTongQuanViewModel(_dataService, _notificationService, NavigateTo)
     };
 
     private IReadOnlyList<ManagerNavigationGroup> BuildNavigationGroups()

@@ -5,7 +5,8 @@
                     xmlns:tourViews="clr-namespace:DPV_DESKTOP.Views.Manager.Tours"
                     xmlns:depViews="clr-namespace:DPV_DESKTOP.Views.Manager.Departures"
                     xmlns:guideViews="clr-namespace:DPV_DESKTOP.Views.Manager.GuideAssignment"
-                    xmlns:customViews="clr-namespace:DPV_DESKTOP.Views.Manager.CustomTourRequests">
+                    xmlns:customViews="clr-namespace:DPV_DESKTOP.Views.Manager.CustomTourRequests"
+                    xmlns:incViews="clr-namespace:DPV_DESKTOP.Views.Manager.Incidents">
 
     <!-- Manager ViewModel-to-View DataTemplates -->
     <DataTemplate DataType="{x:Type vm:ManagerTongQuanViewModel}">
@@ -48,13 +49,8 @@
         <customViews:DPVDESKManagerChiTietYeuCauTourRiengView />
     </DataTemplate>
 
-    <DataTemplate DataType="{x:Type vm:ManagerPendingScreenViewModel}">
-        <Border Style="{StaticResource DpvCardStyle}" MaxWidth="540" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
-            <StackPanel>
-                <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitleStyle}" />
-                <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource PageSubtitleStyle}" Margin="0,6,0,0" />
-            </StackPanel>
-        </Border>
+    <DataTemplate DataType="{x:Type vm:ManagerXuLySuCoViewModel}">
+        <incViews:DPVDESKManagerXuLySuCoView />
     </DataTemplate>
 
 </ResourceDictionary>
