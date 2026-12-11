@@ -2,7 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:DPV_DESKTOP.ViewModels.DepartmentHead"
                     xmlns:dashViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Dashboard"
-                    xmlns:deptViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Department">
+                    xmlns:deptViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Department"
+                    xmlns:staffViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Staff">
+
+    <DataTemplate DataType="{x:Type vm:DepartmentHeadNhanSuViewModel}">
+        <staffViews:DPVDESKDepartmentHeadNhanSuView />
+    </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:DepartmentHeadPhongBanViewModel}">
         <deptViews:DPVDESKDepartmentHeadPhongBanView />
