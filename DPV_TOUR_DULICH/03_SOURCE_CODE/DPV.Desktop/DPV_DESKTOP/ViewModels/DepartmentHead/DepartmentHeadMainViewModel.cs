@@ -124,11 +124,16 @@ public sealed class DepartmentHeadMainViewModel : ObservableObject
 
     private ViewModelBase? CreateViewModel(DepartmentHeadRouteKey route) => route switch
     {
+        DepartmentHeadRouteKey.Dashboard => new DepartmentHeadTongQuanViewModel(_dataService, _notificationService, _dialogService, NavigateTo),
         _ => null
     };
 
+    private static DepartmentHeadNavigationItem Nav(DepartmentHeadRouteKey route, string title, string iconKey) =>
+        new() { RouteKey = route, Title = title, IconKey = iconKey };
+
     private IReadOnlyList<DepartmentHeadNavigationGroup> BuildNavigationGroups() =>
     [
+        new() { Header = "ĐIỀU HÀNH", Items = [Nav(DepartmentHeadRouteKey.Dashboard, "Tổng quan ban", "IconDashboard")] },
     ];
 
     private void ShowNotificationsSummary()
