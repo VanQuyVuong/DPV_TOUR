@@ -2,7 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:DPV_DESKTOP.ViewModels.Manager"
                     xmlns:dashViews="clr-namespace:DPV_DESKTOP.Views.Manager.Dashboard"
-                    xmlns:tourViews="clr-namespace:DPV_DESKTOP.Views.Manager.Tours">
+                    xmlns:tourViews="clr-namespace:DPV_DESKTOP.Views.Manager.Tours"
+                    xmlns:depViews="clr-namespace:DPV_DESKTOP.Views.Manager.Departures">
 
     <!-- Manager ViewModel-to-View DataTemplates -->
     <DataTemplate DataType="{x:Type vm:ManagerTongQuanViewModel}">
@@ -19,6 +20,10 @@
 
     <DataTemplate DataType="{x:Type vm:ManagerChiTietTourViewModel}">
         <tourViews:DPVDESKManagerChiTietTourView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:ManagerQuanLyDotKhoiHanhViewModel}">
+        <depViews:DPVDESKManagerQuanLyDotKhoiHanhView />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:ManagerPendingScreenViewModel}">
