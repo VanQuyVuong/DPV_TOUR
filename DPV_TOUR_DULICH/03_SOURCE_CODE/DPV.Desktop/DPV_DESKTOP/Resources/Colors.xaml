@@ -1,0 +1,81 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- DPV Brand Palette (UX/UI Master Spec + ADMIN DESK Prototypes) -->
+    <Color x:Key="BrandPrimaryColor">#0050CC</Color>
+    <Color x:Key="BrandPrimaryBrightColor">#0066FF</Color>
+    <Color x:Key="BrandPrimaryDarkColor">#003FA4</Color>
+    <Color x:Key="BrandPrimaryLightColor">#EAF3FF</Color>
+    <Color x:Key="BrandTealColor">#006879</Color>
+    <Color x:Key="BrandCyanAccentColor">#00C7E6</Color>
+    <Color x:Key="BrandCyanLightColor">#E0F7FA</Color>
+
+    <!-- Surfaces & Neutrals -->
+    <Color x:Key="AppBackgroundColor">#F5F7FB</Color>
+    <Color x:Key="SurfaceCardColor">#FFFFFF</Color>
+    <Color x:Key="SurfaceSubtleColor">#F1F4FA</Color>
+    <Color x:Key="SurfaceHoverColor">#E9EEFA</Color>
+    <Color x:Key="BorderDefaultColor">#E4E9F2</Color>
+    <Color x:Key="BorderStrongColor">#CBD5E1</Color>
+
+    <!-- Text Colors -->
+    <Color x:Key="TextPrimaryColor">#121B2E</Color>
+    <Color x:Key="TextSecondaryColor">#4A5568</Color>
+    <Color x:Key="TextMutedColor">#7B8798</Color>
+    <Color x:Key="TextOnPrimaryColor">#FFFFFF</Color>
+
+    <!-- Semantic Status -->
+    <Color x:Key="SuccessColor">#16A34A</Color>
+    <Color x:Key="SuccessBgColor">#E7F8EE</Color>
+    <Color x:Key="WarningColor">#D97706</Color>
+    <Color x:Key="WarningBgColor">#FEF3C7</Color>
+    <Color x:Key="ErrorColor">#DC2626</Color>
+    <Color x:Key="ErrorBgColor">#FEE2E2</Color>
+    <Color x:Key="InfoColor">#0066FF</Color>
+    <Color x:Key="InfoBgColor">#EAF3FF</Color>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="BrandPrimaryBrush" Color="{StaticResource BrandPrimaryColor}" />
+    <SolidColorBrush x:Key="BrandPrimaryBrightBrush" Color="{StaticResource BrandPrimaryBrightColor}" />
+    <SolidColorBrush x:Key="BrandPrimaryDarkBrush" Color="{StaticResource BrandPrimaryDarkColor}" />
+    <SolidColorBrush x:Key="BrandPrimaryLightBrush" Color="{StaticResource BrandPrimaryLightColor}" />
+    <SolidColorBrush x:Key="BrandTealBrush" Color="{StaticResource BrandTealColor}" />
+    <SolidColorBrush x:Key="BrandCyanAccentBrush" Color="{StaticResource BrandCyanAccentColor}" />
+    <SolidColorBrush x:Key="BrandCyanLightBrush" Color="{StaticResource BrandCyanLightColor}" />
+
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="{StaticResource AppBackgroundColor}" />
+    <SolidColorBrush x:Key="SurfaceCardBrush" Color="{StaticResource SurfaceCardColor}" />
+    <SolidColorBrush x:Key="SurfaceSubtleBrush" Color="{StaticResource SurfaceSubtleColor}" />
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="{StaticResource SurfaceHoverColor}" />
+    <SolidColorBrush x:Key="BorderDefaultBrush" Color="{StaticResource BorderDefaultColor}" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrongColor}" />
+
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}" />
+    <SolidColorBrush x:Key="TextOnPrimaryBrush" Color="{StaticResource TextOnPrimaryColor}" />
+
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="SuccessBgBrush" Color="{StaticResource SuccessBgColor}" />
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+    <SolidColorBrush x:Key="WarningBgBrush" Color="{StaticResource WarningBgColor}" />
+    <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}" />
+    <SolidColorBrush x:Key="ErrorBgBrush" Color="{StaticResource ErrorBgColor}" />
+    <SolidColorBrush x:Key="InfoBrush" Color="{StaticResource InfoColor}" />
+    <SolidColorBrush x:Key="InfoBgBrush" Color="{StaticResource InfoBgColor}" />
+
+    <!-- Subtle Elevation Shadow -->
+    <DropShadowEffect x:Key="CardShadowEffect"
+                      BlurRadius="12"
+                      Direction="270"
+                      ShadowDepth="2"
+                      Opacity="0.06"
+                      Color="#121B2E" />
+
+    <DropShadowEffect x:Key="ModalShadowEffect"
+                      BlurRadius="28"
+                      Direction="270"
+                      ShadowDepth="8"
+                      Opacity="0.18"
+                      Color="#121B2E" />
+</ResourceDictionary>

@@ -1,0 +1,344 @@
+<UserControl x:Class="DPV_DESKTOP.Views.Admin.DPVDESKAdminTongQuanView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DPV_DESKTOP.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="22,18,22,26">
+            <!-- Page Action Header -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource PageSubtitleStyle}" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Period Pills -->
+                    <Border Background="{StaticResource SurfaceCardBrush}"
+                            BorderBrush="{StaticResource BorderDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="3"
+                            Margin="0,0,10,0">
+                        <ItemsControl ItemsSource="{Binding Periods}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding}"
+                                            Command="{Binding DataContext.SelectPeriodCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Padding="11,6"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Cursor="Hand"
+                                            Background="Transparent"
+                                            Foreground="{StaticResource TextSecondaryBrush}"
+                                            BorderThickness="0">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+
+                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding ExportDemoCommand}"
+                            Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconDownload}" Fill="{StaticResource BrandPrimaryBrush}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                            <TextBlock Text="Xuất báo cáo" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding SyncDemoCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconRefresh}" Fill="{StaticResource TextOnPrimaryBrush}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                            <TextBlock Text="Làm mới (Demo)" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- 4 KPI Stat Cards -->
+            <ItemsControl ItemsSource="{Binding Kpis}" Margin="0,0,0,16">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <controls:KpiStatCard Margin="0,0,12,0"
+                                              Title="{Binding Title}"
+                                              Value="{Binding Value}"
+                                              Unit="{Binding Unit}"
+                                              DeltaText="{Binding DeltaText}"
+                                              Subtitle="{Binding Subtitle}"
+                                              IconKey="{Binding IconKey}"
+                                              AccentTone="{Binding AccentTone}"
+                                              HasProgress="True"
+                                              ProgressPercent="{Binding ProgressPercent, TargetNullValue=0}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Main 2-Column Dashboard Grid -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Column: Weekly Chart + Pending Tour Approvals -->
+                <StackPanel Grid.Column="0">
+                    <!-- Weekly Trend Bar Chart Card -->
+                    <Border Style="{StaticResource DpvCardStyle}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="Xu Hướng Doanh Thu &amp; Số Lượng Booking (Demo)" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock Text="{Binding SelectedPeriod, StringFormat='Kỳ đang xem: {0} • Biểu đồ minh họa bằng WPF Vector'}" Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
+                                        <Border Width="10" Height="10" CornerRadius="3" Background="{StaticResource BrandPrimaryBrush}" Margin="0,0,5,0" />
+                                        <TextBlock Text="Doanh thu (Tỷ đ)" Style="{StaticResource CaptionTextStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="10" Height="10" CornerRadius="3" Background="{StaticResource BrandCyanAccentBrush}" Margin="0,0,5,0" />
+                                        <TextBlock Text="Lượng Booking" Style="{StaticResource CaptionTextStyle}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Background="{StaticResource SurfaceSubtleBrush}" CornerRadius="10" Padding="16,18,16,12">
+                                <ItemsControl ItemsSource="{Binding WeeklyTrend}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Rows="1" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" ToolTip="{Binding TooltipText}">
+                                                <Grid Height="172" VerticalAlignment="Bottom">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+                                                        <Border Width="22"
+                                                                Height="{Binding PrimaryHeight}"
+                                                                CornerRadius="6,6,2,2"
+                                                                Background="{StaticResource BrandPrimaryBrush}"
+                                                                VerticalAlignment="Bottom"
+                                                                Margin="0,0,5,0" />
+                                                        <Border Width="16"
+                                                                Height="{Binding SecondaryHeight}"
+                                                                CornerRadius="6,6,2,2"
+                                                                Background="{StaticResource BrandCyanAccentBrush}"
+                                                                VerticalAlignment="Bottom" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Label}"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                                           HorizontalAlignment="Center"
+                                                           Margin="0,8,0,0" />
+                                                <TextBlock Text="{Binding SubLabel}"
+                                                           Style="{StaticResource CaptionTextStyle}"
+                                                           FontSize="10.5"
+                                                           HorizontalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Pending Approvals Queue -->
+                    <Border Style="{StaticResource DpvCardStyle}" Padding="0">
+                        <StackPanel>
+                            <Grid Margin="18,16,18,12">
+                                <StackPanel>
+                                    <TextBlock Text="Hàng Đợi Phê Duyệt Sản Phẩm TOUR Mới" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock Text="Các đề xuất từ QUAN_LY_TONG chờ ADMIN xem xét phê duyệt (tách biệt với Đợt khởi hành)." Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <Button Content="Mở mục Phê duyệt →"
+                                        Style="{StaticResource SmallActionButtonStyle}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Command="{Binding OpenApprovalsCommand}" />
+                            </Grid>
+
+                            <DataGrid Style="{StaticResource DpvDataGridStyle}"
+                                      ItemsSource="{Binding PendingTours}">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="THÔNG TIN TOUR" Width="2.1*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding TourName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Code}" Style="{StaticResource CaptionTextStyle}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="GIÁ NIÊM YẾT" Binding="{Binding ListedPriceText}" Width="1.1*" />
+                                    <DataGridTemplateColumn Header="NGƯỜI ĐỀ XUẤT / BAN" Width="1.6*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding CreatedByName}" FontWeight="Medium" />
+                                                    <TextBlock Text="{Binding DepartmentName}" Style="{StaticResource CaptionTextStyle}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="TRẠNG THÁI" Width="1.0*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <controls:StatusBadge Text="{Binding StatusLabel}" Tone="{Binding StatusCode}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="THAO TÁC" Width="1.35*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Content="Duyệt mẫu"
+                                                            Style="{StaticResource SmallActionButtonStyle}"
+                                                            Margin="0,0,6,0"
+                                                            Command="{Binding DataContext.ApproveTourDemoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Style="{StaticResource GhostIconButtonStyle}"
+                                                            Padding="6"
+                                                            ToolTip="Xem chi tiết TOUR"
+                                                            Command="{Binding DataContext.InspectTourCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <Path Data="{StaticResource IconEye}" Fill="{StaticResource TextSecondaryBrush}" Width="15" Height="15" Stretch="Uniform" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Right Column: Department Workloads + Recent Audit Log -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource DpvCardStyle}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="Phân Bổ Nhân Sự &amp; Phòng Ban" Style="{StaticResource SectionTitleStyle}" />
+                                <Button Content="Chi tiết"
+                                        Style="{StaticResource SmallActionButtonStyle}"
+                                        HorizontalAlignment="Right"
+                                        Command="{Binding OpenDepartmentsCommand}" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding DepartmentWorkloads}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,10" Padding="12,10">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <TextBlock Text="{Binding DepartmentName}" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding StaffCount, StringFormat='{}{0} NS'}"
+                                                               HorizontalAlignment="Right"
+                                                               FontSize="12"
+                                                               FontWeight="Bold"
+                                                               Foreground="{StaticResource BrandPrimaryBrush}" />
+                                                </Grid>
+                                                <Border x:Name="Track" Height="6" CornerRadius="3" Background="{StaticResource BorderDefaultBrush}" Margin="0,8,0,6">
+                                                    <Border HorizontalAlignment="Left"
+                                                            CornerRadius="3"
+                                                            Background="{Binding AccentTone, Converter={StaticResource ToneToDotBrush}}">
+                                                        <Border.Width>
+                                                            <MultiBinding Converter="{StaticResource PercentToWidth}">
+                                                                <Binding Path="CapacityPercent" />
+                                                                <Binding Path="ActualWidth" ElementName="Track" />
+                                                            </MultiBinding>
+                                                        </Border.Width>
+                                                    </Border>
+                                                </Border>
+                                                <Grid>
+                                                    <TextBlock Text="{Binding ActiveSummary}" Style="{StaticResource CaptionTextStyle}" FontSize="11" />
+                                                    <TextBlock Text="{Binding CapacityLabel}" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Recent Audit Activity -->
+                    <Border Style="{StaticResource DpvCardStyle}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="Hoạt Động &amp; Audit Gần Đây" Style="{StaticResource SectionTitleStyle}" />
+                                <Button Content="Nhật ký →"
+                                        Style="{StaticResource SmallActionButtonStyle}"
+                                        HorizontalAlignment="Right"
+                                        Command="{Binding OpenAuditLogsCommand}" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding RecentAudits}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{StaticResource BorderDefaultBrush}"
+                                                BorderThickness="0,0,0,1"
+                                                Padding="0,0,0,10"
+                                                Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,4">
+                                                    <TextBlock Text="{Binding Timestamp}" Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold" />
+                                                    <controls:StatusBadge HorizontalAlignment="Right"
+                                                                          Text="{Binding CategoryLabel}"
+                                                                          Tone="{Binding CategoryTone}"
+                                                                          ShowDot="False" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyTextStyle}" FontSize="12.5" FontWeight="Medium" />
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionTextStyle}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

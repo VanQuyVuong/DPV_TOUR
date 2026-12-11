@@ -1,0 +1,26 @@
+<UserControl x:Class="DPV_DESKTOP.Controls.FormField"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <StackPanel Margin="0,0,0,12">
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+            <TextBlock Text="{Binding Label, ElementName=Root}"
+                       FontFamily="{StaticResource DpvFontFamily}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextSecondaryBrush}" />
+            <TextBlock Text=" *"
+                       FontSize="12"
+                       FontWeight="Bold"
+                       Foreground="{StaticResource ErrorBrush}"
+                       Visibility="{Binding IsRequired, ElementName=Root, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+
+        <ContentPresenter Content="{Binding FieldContent, ElementName=Root}" />
+
+        <TextBlock Text="{Binding HelperText, ElementName=Root}"
+                   Style="{StaticResource CaptionTextStyle}"
+                   Margin="0,4,0,0"
+                   Visibility="{Binding HelperText, ElementName=Root, Converter={StaticResource StringToVis}}" />
+    </StackPanel>
+</UserControl>
