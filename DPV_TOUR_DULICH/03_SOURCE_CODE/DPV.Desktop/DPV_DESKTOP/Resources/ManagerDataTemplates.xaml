@@ -26,6 +26,10 @@
         <depViews:DPVDESKManagerQuanLyDotKhoiHanhView />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:ManagerTaoDotKhoiHanhViewModel}">
+        <depViews:DPVDESKManagerTaoDotKhoiHanhView />
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:ManagerPendingScreenViewModel}">
         <Border Style="{StaticResource DpvCardStyle}" MaxWidth="540" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
             <StackPanel>
