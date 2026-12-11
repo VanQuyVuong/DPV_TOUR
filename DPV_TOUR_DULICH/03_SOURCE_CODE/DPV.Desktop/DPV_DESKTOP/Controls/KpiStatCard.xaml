@@ -1,0 +1,91 @@
+<UserControl x:Class="DPV_DESKTOP.Controls.KpiStatCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <Border Style="{StaticResource DpvCardStyle}" Padding="16">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Top Row: Title + Icon Badge -->
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Title, ElementName=Root}"
+                           Style="{StaticResource CardLabelStyle}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+                <Border Grid.Column="1"
+                        Width="34" Height="34"
+                        CornerRadius="10"
+                        Background="{Binding AccentTone, ElementName=Root, Converter={StaticResource ToneToBgBrush}}">
+                    <Path Data="{Binding IconKey, ElementName=Root, Converter={StaticResource IconKeyToGeometry}}"
+                          Fill="{Binding AccentTone, ElementName=Root, Converter={StaticResource ToneToFgBrush}}"
+                          Width="18" Height="18"
+                          Stretch="Uniform"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center" />
+                </Border>
+            </Grid>
+
+            <!-- Value + Unit + Delta -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Bottom">
+                <TextBlock Text="{Binding Value, ElementName=Root}"
+                           Style="{StaticResource KpiValueStyle}"
+                           VerticalAlignment="Bottom" />
+                <TextBlock Text="{Binding Unit, ElementName=Root}"
+                           FontFamily="{StaticResource DpvFontFamily}"
+                           FontSize="12.5"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           Margin="6,0,0,4"
+                           VerticalAlignment="Bottom"
+                           Visibility="{Binding Unit, ElementName=Root, Converter={StaticResource StringToVis}}" />
+            </StackPanel>
+
+            <!-- Delta Pill -->
+            <Border Grid.Row="2"
+                    Margin="0,8,0,0"
+                    HorizontalAlignment="Left"
+                    Background="{Binding AccentTone, ElementName=Root, Converter={StaticResource ToneToBgBrush}}"
+                    CornerRadius="6"
+                    Padding="8,3"
+                    Visibility="{Binding DeltaText, ElementName=Root, Converter={StaticResource StringToVis}}">
+                <TextBlock Text="{Binding DeltaText, ElementName=Root}"
+                           FontFamily="{StaticResource DpvFontFamily}"
+                           FontSize="11.5"
+                           FontWeight="SemiBold"
+                           Foreground="{Binding AccentTone, ElementName=Root, Converter={StaticResource ToneToFgBrush}}" />
+            </Border>
+
+            <!-- Progress + Subtitle -->
+            <StackPanel Grid.Row="3" Margin="0,10,0,0" VerticalAlignment="Bottom">
+                <Border x:Name="ProgressTrack"
+                        Height="5"
+                        CornerRadius="3"
+                        Background="{StaticResource SurfaceSubtleBrush}"
+                        Margin="0,0,0,6"
+                        Visibility="{Binding HasProgress, ElementName=Root, Converter={StaticResource BoolToVis}}">
+                    <Border HorizontalAlignment="Left"
+                            CornerRadius="3"
+                            Background="{Binding AccentTone, ElementName=Root, Converter={StaticResource ToneToDotBrush}}">
+                        <Border.Width>
+                            <MultiBinding Converter="{StaticResource PercentToWidth}">
+                                <Binding Path="ProgressPercent" ElementName="Root" />
+                                <Binding Path="ActualWidth" ElementName="ProgressTrack" />
+                            </MultiBinding>
+                        </Border.Width>
+                    </Border>
+                </Border>
+                <TextBlock Text="{Binding Subtitle, ElementName=Root}"
+                           Style="{StaticResource CaptionTextStyle}"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

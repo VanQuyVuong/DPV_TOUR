@@ -2,7 +2,7 @@
 
 **Solution:** `DPV_BACKEND.slnx`  
 **Framework:** `.NET 10` (`net10.0`)  
-**Decisions:** `ADR-005`, `ADR-007`, `ADR-008`, `ADR-009`, `DEC-009` (APPROVED)
+**Decisions:** `ADR-005`, `ADR-007`, `ADR-008`, `ADR-009`, `ADR-010`, `DEC-009` (APPROVED)
 
 ## 1. Cấu trúc Solution & Project
 
@@ -25,13 +25,26 @@
 
 ## 3. Nơi đặt Class mới
 
-- **API (`DPV_BACKEND/`):** `Controllers/`, `Middleware/`, `Filters/`, `Extensions/`, `Configuration/`.
+- **API (`DPV_BACKEND/`):** `Controllers/`, `Contracts/<Module>/{Requests,Responses}/`, `Common/` (`ApiResponse`, `ApiError`), `Middleware/`, `Filters/`, `Extensions/`, `Configuration/`.
 - **Application (`DPV.Application/`):**
   - `Features/<Module>/{Commands,Queries,DTOs,Validators}/` — 16 module chuẩn (`Bookings`, `CustomTours`, `Departments`, `Departures`, `Guides`, `Identity`, `Media`, `Notifications`, `Payments`, `Refunds`, `Reports`, `Reviews`, `RolesAndPermissions`, `Staff`, `Tours`, `Users`) (ADR-008, ADR-009).
-  - `Common/{Interfaces,Behaviors,Exceptions}/` (dùng chung toàn Application).
+  - `Common/{Interfaces,Behaviors,Exceptions,Models,Mappings}/` (dùng chung toàn Application — ADR-008, ADR-010).
   - `DependencyInjection/`.
 - **Domain (`DPV.Domain/`):** `Entities/`, `ValueObjects/`, `Enums/`, `Events/`, `Exceptions/`, `Common/`.
 - **Infrastructure (`DPV.Infrastructure/`):** `Persistence/MongoDB/{Configuration,Documents,Mappings,Repositories}/`, `Caching/`, `Storage/`, `Payments/`, `Email/`, `Notifications/`, `DependencyInjection/`.
+
+### Bảng đặt file nhanh (Request / Response / DTO / Command / Query → đặt ở đâu)
+
+| Loại class | Đường dẫn | Ghi chú |
+|---|---|---|
+| HTTP Request | `DPV_BACKEND/Contracts/<Module>/Requests/` | Chỉ dùng ở tầng API; `DPV.Application` không tham chiếu `Contracts`. |
+| HTTP Response | `DPV_BACKEND/Contracts/<Module>/Responses/` | Chỉ dùng ở tầng API; `DPV.Application` không tham chiếu `Contracts`. |
+| API Common (`ApiResponse`, `ApiError`) | `DPV_BACKEND/Common/` | Envelope/error HTTP dùng chung. |
+| Command | `DPV.Application/Features/<Module>/Commands/` | Use case ghi/thay đổi trạng thái. |
+| Query | `DPV.Application/Features/<Module>/Queries/` | Use case đọc dữ liệu. |
+| Application DTO | `DPV.Application/Features/<Module>/DTOs/` | Model trao đổi kết quả tầng Application. |
+| Validator | `DPV.Application/Features/<Module>/Validators/` | Validation input cho Command/Query. |
+| Shared Models / Mappings | `DPV.Application/Common/{Models,Mappings}/` | Model và mapping dùng chung toàn Application. |
 
 ## 4. Lệnh build và test
 

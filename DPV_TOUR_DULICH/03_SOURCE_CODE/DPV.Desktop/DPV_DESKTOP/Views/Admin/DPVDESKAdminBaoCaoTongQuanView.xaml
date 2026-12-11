@@ -1,0 +1,208 @@
+<UserControl x:Class="DPV_DESKTOP.Views.Admin.DPVDESKAdminBaoCaoTongQuanView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DPV_DESKTOP.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="22,18,22,26">
+            <!-- Header + Actions -->
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource PageSubtitleStyle}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Lên lịch gửi (Demo)"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Margin="0,0,8,0"
+                            Command="{Binding ScheduleReportDemoCommand}" />
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ExportReportDemoCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconDownload}" Fill="{StaticResource TextOnPrimaryBrush}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                            <TextBlock Text="Xuất Excel / PDF (Demo)" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Time Period Filter Bar -->
+            <Border Style="{StaticResource DpvCardStyle}" Padding="10,8" Margin="0,0,0,16">
+                <Grid>
+                    <ItemsControl ItemsSource="{Binding Periods}" HorizontalAlignment="Left">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding}"
+                                        Command="{Binding DataContext.SelectPeriodCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Margin="0,0,6,0"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="12,6" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border HorizontalAlignment="Right" Background="{StaticResource BrandPrimaryLightBrush}" CornerRadius="8" Padding="12,6" VerticalAlignment="Center">
+                        <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrandPrimaryBrush}"
+                                   Text="{Binding SelectedPeriod, StringFormat='Kỳ đang chọn: {0}'}" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 5 Executive KPI Cards -->
+            <ItemsControl ItemsSource="{Binding ReportKpis}" Margin="0,0,0,16">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="5" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <controls:KpiStatCard Margin="0,0,10,0"
+                                              Title="{Binding Title}"
+                                              Value="{Binding Value}"
+                                              Unit="{Binding Unit}"
+                                              DeltaText="{Binding DeltaText}"
+                                              Subtitle="{Binding Subtitle}"
+                                              IconKey="{Binding IconKey}"
+                                              AccentTone="{Binding AccentTone}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Charts Row -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.65*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Grouped Bar Chart Revenue vs Cost -->
+                <Border Grid.Column="0" Style="{StaticResource DpvCardStyle}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Doanh Thu &amp; Chi Phí Vận Hành Theo Tuần (Demo)" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock Text="Số liệu mẫu minh họa tỷ lệ doanh thu so với chi phí trực tiếp" Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                                    <Border Width="10" Height="10" CornerRadius="3" Background="{StaticResource BrandPrimaryBrush}" Margin="0,0,5,0" />
+                                    <TextBlock Text="Doanh thu" Style="{StaticResource CaptionTextStyle}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="10" Height="10" CornerRadius="3" Background="{StaticResource BorderStrongBrush}" Margin="0,0,5,0" />
+                                    <TextBlock Text="Chi phí" Style="{StaticResource CaptionTextStyle}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Background="{StaticResource SurfaceSubtleBrush}" CornerRadius="10" Padding="18,16,18,12">
+                            <ItemsControl ItemsSource="{Binding WeeklyFinance}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Bottom" ToolTip="{Binding TooltipText}">
+                                            <Grid Height="170" VerticalAlignment="Bottom">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                    <Border Width="24" Height="{Binding PrimaryHeight}" CornerRadius="6,6,2,2" Background="{StaticResource BrandPrimaryBrush}" VerticalAlignment="Bottom" Margin="0,0,6,0" />
+                                                    <Border Width="20" Height="{Binding SecondaryHeight}" CornerRadius="6,6,2,2" Background="#B8C4D9" VerticalAlignment="Bottom" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                                            <TextBlock Text="{Binding SubLabel}" Style="{StaticResource CaptionTextStyle}" Foreground="{StaticResource BrandPrimaryBrush}" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Right: Revenue Segment Breakdown -->
+                <Border Grid.Column="2" Style="{StaticResource DpvCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Cơ Cấu Phân Khúc Doanh Thu" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Text="Tỷ trọng đóng góp theo nhóm sản phẩm Tour (dữ liệu mẫu)" Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,14" />
+
+                        <ItemsControl ItemsSource="{Binding RevenueSegments}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,14">
+                                        <Grid Margin="0,0,0,5">
+                                            <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" />
+                                            <TextBlock HorizontalAlignment="Right" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}">
+                                                <Run Text="{Binding Percent}" /><Run Text="%" />
+                                            </TextBlock>
+                                        </Grid>
+                                        <Border x:Name="SegTrack" Height="8" CornerRadius="4" Background="{StaticResource SurfaceSubtleBrush}">
+                                            <Border HorizontalAlignment="Left"
+                                                    CornerRadius="4"
+                                                    Background="{Binding AccentTone, Converter={StaticResource ToneToDotBrush}}">
+                                                <Border.Width>
+                                                    <MultiBinding Converter="{StaticResource PercentToWidth}">
+                                                        <Binding Path="Percent" />
+                                                        <Binding Path="ActualWidth" ElementName="SegTrack" />
+                                                    </MultiBinding>
+                                                </Border.Width>
+                                            </Border>
+                                        </Border>
+                                        <TextBlock Text="{Binding AmountText}" Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Tour Performance Ranking Table -->
+            <Border Style="{StaticResource DpvCardStyle}" Padding="0">
+                <StackPanel>
+                    <Grid Margin="18,14,18,12">
+                        <StackPanel>
+                            <TextBlock Text="Bảng Xếp Hạng Hiệu Suất Sản Phẩm TOUR Trọng Điểm" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="Thống kê số đợt khởi hành, lượng khách thực tế và doanh thu ước tính theo từng Ban" Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ComboBox HorizontalAlignment="Right"
+                                  Width="250"
+                                  Style="{StaticResource DpvComboBoxStyle}"
+                                  ItemsSource="{Binding DepartmentOptions}"
+                                  SelectedItem="{Binding SelectedDepartment}" />
+                    </Grid>
+
+                    <DataGrid Style="{StaticResource DpvDataGridStyle}" ItemsSource="{Binding FilteredTourPerformance}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="MÃ TOUR" Binding="{Binding Code}" Width="1.0*" />
+                            <DataGridTextColumn Header="TÊN SẢN PHẨM TOUR" Binding="{Binding TourName}" Width="2.1*" />
+                            <DataGridTextColumn Header="BAN PHỤ TRÁCH" Binding="{Binding DepartmentName}" Width="1.6*" />
+                            <DataGridTextColumn Header="SỐ ĐỢT" Binding="{Binding DepartureCount}" Width="0.7*" />
+                            <DataGridTextColumn Header="KHÁCH" Binding="{Binding GuestCount}" Width="0.7*" />
+                            <DataGridTextColumn Header="DOANH THU (DEMO)" Binding="{Binding RevenueText}" Width="1.25*" />
+                            <DataGridTextColumn Header="ĐÁNH GIÁ" Binding="{Binding RatingText}" Width="0.9*" />
+                            <DataGridTemplateColumn Header="TRẠNG THÁI" Width="1.1*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <controls:StatusBadge Text="{Binding StatusLabel}" Tone="{Binding StatusCode}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

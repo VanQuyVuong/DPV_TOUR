@@ -10,7 +10,7 @@
 4. Tra `10_AI_WORKFLOW/AI_CONTEXT_MAP.md` và rule riêng tại `10_AI_WORKFLOW/rules/` để đọc đúng tài liệu.
 5. Kiểm tra trạng thái tài liệu: `DRAFT`/`CANDIDATE` không phải quyết định đã duyệt.
 
-## 2. Cấu trúc Repository chính thức (ADR-007, ADR-008, ADR-009)
+## 2. Cấu trúc Repository chính thức (ADR-007, ADR-008, ADR-009, ADR-010)
 
 - **Thư mục gốc repository:** thư mục chứa trực tiếp `00_PROJECT_CONTROL/`.
 - **Source code (`03_SOURCE_CODE/`):**
@@ -41,11 +41,24 @@
 
 ## 4. Quy ước nơi đặt Class / File mới
 
-- **Backend API (`DPV_BACKEND/`):** `Controllers/` (mỏng, không chứa business rule), `Middleware/`, `Filters/`, `Extensions/`, `Configuration/`.
+- **Backend API (`DPV_BACKEND/`):** `Controllers/` (mỏng, không chứa business rule), `Contracts/<Module>/{Requests,Responses}/` (khớp 16 module với `DPV.Application/Features/`; `DPV.Application` không tham chiếu `Contracts`), `Common/` (`ApiResponse`, `ApiError` dùng chung), `Middleware/`, `Filters/`, `Extensions/`, `Configuration/`.
 - **Backend Application (`DPV.Application/`):**
-  - `Features/<Module>/{Commands,Queries,DTOs,Validators}/` — đặt Commands/Queries/DTOs/Validators **bên trong từng feature** (ADR-008).
-  - `Common/{Interfaces,Behaviors,Exceptions}/` — interface, behavior, exception dùng chung toàn Application.
+  - `Features/<Module>/{Commands,Queries,DTOs,Validators}/` — đặt Commands/Queries/DTOs/Validators **bên trong từng feature** (ADR-008, ADR-009).
+  - `Common/{Interfaces,Behaviors,Exceptions,Models,Mappings}/` — thành phần dùng chung toàn Application (ADR-008, ADR-010).
   - `DependencyInjection/` — đăng ký DI của Application.
+
+### Bảng đặt file Backend (Request / Response / DTO / Command / Query → đặt ở đâu)
+
+| Loại class | Vị trí đặt | Ghi chú |
+|---|---|---|
+| HTTP Request | `DPV_BACKEND/Contracts/<Module>/Requests/` | Payload HTTP đầu vào; `DPV.Application` không tham chiếu. |
+| HTTP Response | `DPV_BACKEND/Contracts/<Module>/Responses/` | Payload HTTP đầu ra; `DPV.Application` không tham chiếu. |
+| API Common (`ApiResponse`, `ApiError`) | `DPV_BACKEND/Common/` | Envelope/error HTTP dùng chung toàn API. |
+| Command (+ Handler) | `DPV.Application/Features/<Module>/Commands/` | Ghi/thay đổi trạng thái nghiệp vụ. |
+| Query (+ Handler) | `DPV.Application/Features/<Module>/Queries/` | Đọc/truy vấn dữ liệu nghiệp vụ. |
+| Application DTO | `DPV.Application/Features/<Module>/DTOs/` | Dữ liệu truyền giữa Application và API (không dùng thay HTTP Contract). |
+| Validator | `DPV.Application/Features/<Module>/Validators/` | Validation cho Command/Query của module. |
+| Shared Models / Mappings | `DPV.Application/Common/{Models,Mappings}/` | PagedResult, Result model, mapping helpers dùng chung Application. |
 - **Backend Domain (`DPV.Domain/`):** `Entities/`, `ValueObjects/`, `Enums/`, `Events/`, `Exceptions/`, `Common/`.
 - **Backend Infrastructure (`DPV.Infrastructure/`):** `Persistence/MongoDB/{Configuration,Documents,Mappings,Repositories}/`, `Caching/`, `Storage/`, `Payments/`, `Email/`, `Notifications/`, `DependencyInjection/`.
 - **Web (`03_SOURCE_CODE/DPV.Web/`):** `app/` (routes/layouts mỏng), `features/{auth,tours,bookings,payments,custom-tours,profile,guide,manager}/{components,hooks,services,types}/`, `components/{ui,layout,common}/`, `lib/api/`, `hooks/`, `types/`, `utils/`, `tests/`.
