@@ -127,6 +127,7 @@ public sealed class ManagerMainViewModel : ObservableObject
     private ViewModelBase CreateViewModel(ManagerRouteKey route, object? parameter) => route switch
     {
         ManagerRouteKey.Dashboard => new ManagerTongQuanViewModel(_dataService, _notificationService, NavigateTo),
+        ManagerRouteKey.TourManagement => new ManagerQuanLyTourViewModel(_dataService, _notificationService, _dialogService, NavigateTo),
         _ => new ManagerPendingScreenViewModel(
             $"Màn hình {route}",
             "Đang xây dựng giao diện màn hình Quản lý tổng.",
