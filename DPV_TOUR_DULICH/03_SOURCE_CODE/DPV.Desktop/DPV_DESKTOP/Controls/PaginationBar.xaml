@@ -1,0 +1,69 @@
+<UserControl x:Class="DPV_DESKTOP.Controls.PaginationBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <Border Background="{StaticResource SurfaceCardBrush}"
+            BorderBrush="{StaticResource BorderDefaultBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="14,10">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="{Binding SummaryText, ElementName=Root}"
+                       FontFamily="{StaticResource DpvFontFamily}"
+                       FontSize="12.5"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       VerticalAlignment="Center" />
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource SecondaryButtonStyle}"
+                        Padding="10,5"
+                        Margin="0,0,8,0"
+                        Command="{Binding PreviousCommand, ElementName=Root}"
+                        ToolTip="Trang trước">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconChevronLeft}"
+                              Fill="{StaticResource TextPrimaryBrush}"
+                              Width="12" Height="12"
+                              Stretch="Uniform"
+                              Margin="0,0,4,0" />
+                        <TextBlock Text="Trước" FontSize="12" />
+                    </StackPanel>
+                </Button>
+
+                <Border Background="{StaticResource BrandPrimaryLightBrush}"
+                        CornerRadius="6"
+                        Padding="12,5"
+                        VerticalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource DpvFontFamily}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrandPrimaryBrush}">
+                        <Run Text="Trang " />
+                        <Run Text="{Binding CurrentPage, ElementName=Root}" />
+                        <Run Text=" / " />
+                        <Run Text="{Binding TotalPages, ElementName=Root}" />
+                    </TextBlock>
+                </Border>
+
+                <Button Style="{StaticResource SecondaryButtonStyle}"
+                        Padding="10,5"
+                        Margin="8,0,0,0"
+                        Command="{Binding NextCommand, ElementName=Root}"
+                        ToolTip="Trang sau">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Tiếp" FontSize="12" />
+                        <Path Data="{StaticResource IconChevronRight}"
+                              Fill="{StaticResource TextPrimaryBrush}"
+                              Width="12" Height="12"
+                              Stretch="Uniform"
+                              Margin="4,0,0,0" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>
