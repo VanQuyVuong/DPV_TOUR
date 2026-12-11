@@ -128,6 +128,7 @@ public sealed class DepartmentHeadMainViewModel : ObservableObject
         DepartmentHeadRouteKey.Department => new DepartmentHeadPhongBanViewModel(_dataService, _notificationService, _dialogService, NavigateTo),
         DepartmentHeadRouteKey.Staff => new DepartmentHeadNhanSuViewModel(_dataService, _notificationService, _dialogService, NavigateTo),
         DepartmentHeadRouteKey.Guides => new DepartmentHeadHuongDanVienViewModel(_dataService, _notificationService, _dialogService, NavigateTo),
+        DepartmentHeadRouteKey.Tours => new DepartmentHeadTourViewModel(_dataService, _notificationService, _dialogService, NavigateTo),
         _ => null
     };
 
@@ -138,6 +139,7 @@ public sealed class DepartmentHeadMainViewModel : ObservableObject
     [
         new() { Header = "ĐIỀU HÀNH", Items = [Nav(DepartmentHeadRouteKey.Dashboard, "Tổng quan ban", "IconDashboard"), Nav(DepartmentHeadRouteKey.Department, "Phòng ban", "IconDepartments")] },
         new() { Header = "NHÂN SỰ", Items = [Nav(DepartmentHeadRouteKey.Staff, "Nhân sự ban", "IconAccounts"), Nav(DepartmentHeadRouteKey.Guides, "Hướng dẫn viên", "IconAssignment")] },
+        new() { Header = "NGHIỆP VỤ", Items = [Nav(DepartmentHeadRouteKey.Tours, "Tour phụ trách", "IconTours")] },
     ];
 
     private void ShowNotificationsSummary()

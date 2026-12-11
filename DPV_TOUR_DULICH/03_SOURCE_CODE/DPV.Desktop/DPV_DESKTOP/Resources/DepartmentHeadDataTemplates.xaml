@@ -4,7 +4,12 @@
                     xmlns:dashViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Dashboard"
                     xmlns:deptViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Department"
                     xmlns:staffViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Staff"
-                    xmlns:guideViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Guides">
+                    xmlns:guideViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Guides"
+                    xmlns:tourViews="clr-namespace:DPV_DESKTOP.Views.DepartmentHead.Tours">
+
+    <DataTemplate DataType="{x:Type vm:DepartmentHeadTourViewModel}">
+        <tourViews:DPVDESKDepartmentHeadTourView />
+    </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:DepartmentHeadHuongDanVienViewModel}">
         <guideViews:DPVDESKDepartmentHeadHuongDanVienView />
