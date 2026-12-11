@@ -3,7 +3,8 @@
                     xmlns:vm="clr-namespace:DPV_DESKTOP.ViewModels.Manager"
                     xmlns:dashViews="clr-namespace:DPV_DESKTOP.Views.Manager.Dashboard"
                     xmlns:tourViews="clr-namespace:DPV_DESKTOP.Views.Manager.Tours"
-                    xmlns:depViews="clr-namespace:DPV_DESKTOP.Views.Manager.Departures">
+                    xmlns:depViews="clr-namespace:DPV_DESKTOP.Views.Manager.Departures"
+                    xmlns:guideViews="clr-namespace:DPV_DESKTOP.Views.Manager.GuideAssignment">
 
     <!-- Manager ViewModel-to-View DataTemplates -->
     <DataTemplate DataType="{x:Type vm:ManagerTongQuanViewModel}">
@@ -32,6 +33,10 @@
 
     <DataTemplate DataType="{x:Type vm:ManagerChiTietDotKhoiHanhViewModel}">
         <depViews:DPVDESKManagerChiTietDotKhoiHanhView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:ManagerPhanCongHDVViewModel}">
+        <guideViews:DPVDESKManagerPhanCongHDVView />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:ManagerPendingScreenViewModel}">

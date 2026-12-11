@@ -133,6 +133,7 @@ public sealed class ManagerMainViewModel : ObservableObject
         ManagerRouteKey.DepartureManagement => new ManagerQuanLyDotKhoiHanhViewModel(_dataService, _notificationService, _dialogService, NavigateTo),
         ManagerRouteKey.CreateDeparture => new ManagerTaoDotKhoiHanhViewModel(_dataService, _notificationService, _dialogService, NavigateTo, GoBack, parameter as string),
         ManagerRouteKey.DepartureDetail => new ManagerChiTietDotKhoiHanhViewModel(_dataService, _notificationService, _dialogService, NavigateTo, GoBack, parameter as string),
+        ManagerRouteKey.GuideAssignment => new ManagerPhanCongHDVViewModel(_dataService, _notificationService, _dialogService, NavigateTo, parameter as string),
         _ => new ManagerPendingScreenViewModel(
             $"Màn hình {route}",
             "Đang xây dựng giao diện màn hình Quản lý tổng.",
