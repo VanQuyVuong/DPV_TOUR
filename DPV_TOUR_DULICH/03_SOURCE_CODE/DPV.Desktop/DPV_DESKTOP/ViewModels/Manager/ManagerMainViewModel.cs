@@ -55,7 +55,7 @@ public sealed class ManagerMainViewModel : ObservableObject
             OnPropertyChanged(nameof(CurrentScreenTitle));
             OnPropertyChanged(nameof(CurrentBreadcrumbs));
             OnPropertyChanged(nameof(CanGoBack));
-            GoBackCommand.RaiseCanExecuteChanged();
+            GoBackCommand?.RaiseCanExecuteChanged();
         };
 
         _dialogService.DialogChanged += (_, _) =>
@@ -126,6 +126,7 @@ public sealed class ManagerMainViewModel : ObservableObject
 
     private ViewModelBase CreateViewModel(ManagerRouteKey route, object? parameter) => route switch
     {
+        ManagerRouteKey.Dashboard => new ManagerTongQuanViewModel(_dataService, _notificationService, NavigateTo),
         _ => new ManagerPendingScreenViewModel(
             $"Màn hình {route}",
             "Đang xây dựng giao diện màn hình Quản lý tổng.",
