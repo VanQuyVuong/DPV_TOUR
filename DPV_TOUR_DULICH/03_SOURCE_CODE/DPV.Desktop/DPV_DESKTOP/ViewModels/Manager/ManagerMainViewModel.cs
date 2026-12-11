@@ -129,6 +129,7 @@ public sealed class ManagerMainViewModel : ObservableObject
         ManagerRouteKey.Dashboard => new ManagerTongQuanViewModel(_dataService, _notificationService, NavigateTo),
         ManagerRouteKey.TourManagement => new ManagerQuanLyTourViewModel(_dataService, _notificationService, _dialogService, NavigateTo),
         ManagerRouteKey.CreateTour => new ManagerTaoTourViewModel(_dataService, _notificationService, _dialogService, NavigateTo, GoBack),
+        ManagerRouteKey.TourDetail => new ManagerChiTietTourViewModel(_dataService, _notificationService, _dialogService, NavigateTo, GoBack, parameter as string),
         _ => new ManagerPendingScreenViewModel(
             $"Màn hình {route}",
             "Đang xây dựng giao diện màn hình Quản lý tổng.",

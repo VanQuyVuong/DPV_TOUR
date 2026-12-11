@@ -17,6 +17,10 @@
         <tourViews:DPVDESKManagerTaoTourView />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:ManagerChiTietTourViewModel}">
+        <tourViews:DPVDESKManagerChiTietTourView />
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:ManagerPendingScreenViewModel}">
         <Border Style="{StaticResource DpvCardStyle}" MaxWidth="540" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
             <StackPanel>
