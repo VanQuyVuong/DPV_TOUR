@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { GuideProvider } from "@/features/guide/components/GuideContext";
 import { GuideShell } from "@/features/guide/components/GuideShell";
 
@@ -12,7 +12,15 @@ export const metadata: Metadata = {
 export default function GuideLayout({ children }: { children: ReactNode }) {
   return (
     <GuideProvider>
-      <GuideShell>{children}</GuideShell>
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-sm text-slate-500">
+            Đang tải không gian tác nghiệp HDV...
+          </div>
+        }
+      >
+        <GuideShell>{children}</GuideShell>
+      </Suspense>
     </GuideProvider>
   );
 }
