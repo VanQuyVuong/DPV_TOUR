@@ -7,6 +7,10 @@
         <views:LoginView />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:ForgotPasswordViewModel}">
+        <views:ForgotPasswordView />
+    </DataTemplate>
+
     <!-- Shared Desktop AUTH ViewModel-to-View DataTemplates.
          Mỗi màn hình AUTH Desktop sẽ bổ sung DataTemplate tương ứng theo từng commit riêng. -->
 
