@@ -1,0 +1,223 @@
+<UserControl x:Class="DPV_DESKTOP.Views.Manager.Tours.DPVDESKManagerChiTietTourView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DPV_DESKTOP.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="22,18,22,26">
+            <!-- Header Card -->
+            <Border Style="{StaticResource DpvCardStyle}" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <Border Background="{StaticResource BrandPrimaryLightBrush}" CornerRadius="6" Padding="8,3" Margin="0,0,8,0">
+                                <TextBlock Text="{Binding Tour.Code}" FontWeight="Bold" FontSize="11.5" Foreground="{StaticResource BrandPrimaryBrush}" />
+                            </Border>
+                            <controls:StatusBadge Text="{Binding Tour.StatusLabel}" Tone="{Binding Tour.StatusTone}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Tour.Name}" Style="{StaticResource PageTitleStyle}" FontSize="20" />
+                        <TextBlock Style="{StaticResource PageSubtitleStyle}" Margin="0,4,0,0">
+                            <Run Text="{Binding Tour.TourType}" />
+                            <Run Text=" • " />
+                            <Run Text="{Binding Tour.DurationText}" />
+                            <Run Text=" • " />
+                            <Run Text="{Binding Tour.DepartmentName}" />
+                        </TextBlock>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="← Quay lại" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Command="{Binding GoBackCommand}" />
+                        <Button Content="Gửi ADMIN duyệt" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Command="{Binding SubmitForApprovalCommand}" />
+                        <Button Content="+ Tạo Đợt Khởi Hành" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding CreateDepartureCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 5 Tabs Bar (Thông tin | Điểm đến | Lịch trình | Chính sách | Departure) -->
+            <Border Style="{StaticResource DpvCardStyle}" Padding="8" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="1. Thông tin &amp; Phê duyệt" Style="{StaticResource SmallActionButtonStyle}" Margin="0,0,8,0" Command="{Binding SelectTabCommand}" CommandParameter="INFO" />
+                    <Button Content="2. Điểm đến" Style="{StaticResource SmallActionButtonStyle}" Margin="0,0,8,0" Command="{Binding SelectTabCommand}" CommandParameter="DESTINATIONS" />
+                    <Button Content="3. Lịch trình mẫu" Style="{StaticResource SmallActionButtonStyle}" Margin="0,0,8,0" Command="{Binding SelectTabCommand}" CommandParameter="ITINERARY" />
+                    <Button Content="4. Chính sách hủy" Style="{StaticResource SmallActionButtonStyle}" Margin="0,0,8,0" Command="{Binding SelectTabCommand}" CommandParameter="POLICY" />
+                    <Button Content="5. Đợt khởi hành gắn kèm" Style="{StaticResource SmallActionButtonStyle}" Command="{Binding SelectTabCommand}" CommandParameter="DEPARTURES" />
+                </StackPanel>
+            </Border>
+
+            <!-- Tab 1: Thông tin & Lịch sử phê duyệt -->
+            <Grid Visibility="{Binding IsInfoTab, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.6*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource DpvCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Thông Tin Chi Tiết Sản Phẩm TOUR" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,10" />
+                        <TextBlock Text="{Binding Tour.Description}" Style="{StaticResource BodyTextStyle}" LineHeight="21" Margin="0,0,0,14" />
+
+                        <UniformGrid Columns="3" Margin="0,0,0,14">
+                            <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="GIÁ THAM CHIẾU" Style="{StaticResource CardLabelStyle}" />
+                                    <TextBlock Text="{Binding Tour.ReferencePriceFormatted}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="THỜI LƯỢNG" Style="{StaticResource CardLabelStyle}" />
+                                    <TextBlock Text="{Binding Tour.DurationText}" FontSize="15" FontWeight="Bold" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource DpvSubtleCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="SỨC CHỨA CHUẨN" Style="{StaticResource CardLabelStyle}" />
+                                    <TextBlock FontSize="15" FontWeight="Bold" Margin="0,4,0,0">
+                                        <Run Text="{Binding Tour.MinGuests}" /><Run Text=" – " /><Run Text="{Binding Tour.MaxGuests}" /><Run Text=" khách" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Border Background="{StaticResource ErrorBgBrush}" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="8" Padding="12"
+                                Visibility="{Binding Tour.RejectionReason, Converter={StaticResource StringToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="LÝ DO TỪ CHỐI TỪ ADMIN" FontWeight="Bold" FontSize="11.5" Foreground="{StaticResource ErrorBrush}" />
+                                <TextBlock Text="{Binding Tour.RejectionReason}" Style="{StaticResource BodyTextStyle}" Foreground="{StaticResource ErrorBrush}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource DpvCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Hồ Sơ Phê Duyệt &amp; Lịch Sử" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,10" />
+                        <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}"><Run Text="Người tạo: " FontWeight="SemiBold" /><Run Text="{Binding Tour.CreatedBy, Mode=OneWay}" /> (<Run Text="{Binding Tour.CreatedByRole, Mode=OneWay}" />)</TextBlock>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0"><Run Text="Thời gian tạo: " FontWeight="SemiBold" /><Run Text="{Binding Tour.CreatedAt, Mode=OneWay}" /></TextBlock>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0"><Run Text="Gửi duyệt: " FontWeight="SemiBold" /><Run Text="{Binding Tour.SubmittedBy, Mode=OneWay}" /></TextBlock>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0"><Run Text="Người duyệt: " FontWeight="SemiBold" /><Run Text="{Binding Tour.ApprovedBy, Mode=OneWay}" /></TextBlock>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0"><Run Text="Thời gian duyệt: " FontWeight="SemiBold" /><Run Text="{Binding Tour.ApprovedAt, Mode=OneWay}" /></TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <ItemsControl ItemsSource="{Binding Tour.History}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource BorderDefaultBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Timestamp}" Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding ActionSummary}" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" />
+                                            <TextBlock Style="{StaticResource CaptionTextStyle}">
+                                                <Run Text="{Binding Actor}" /><Run Text=" (" /><Run Text="{Binding ActorRole}" /><Run Text=")" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Tab 2: Điểm đến -->
+            <Border Style="{StaticResource DpvCardStyle}" Visibility="{Binding IsDestinationsTab, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="Danh Sách Điểm Đến Thuộc Tuyến TOUR (TOUR_DIA_DIEM)" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,12" />
+                    <ItemsControl ItemsSource="{Binding Tour.Destinations}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="8" Height="8" Fill="{StaticResource BrandPrimaryBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding}" FontWeight="SemiBold" FontSize="13.5" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Tab 3: Lịch trình -->
+            <Border Style="{StaticResource DpvCardStyle}" Visibility="{Binding IsItineraryTab, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="Lịch Trình Chương Trình Chi Tiết" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,12" />
+                    <ItemsControl ItemsSource="{Binding Tour.Itinerary}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,4">
+                                            <TextBlock FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource BrandPrimaryBrush}">
+                                                <Run Text="Ngày " /><Run Text="{Binding DayNumber}" /><Run Text=": " /><Run Text="{Binding Title}" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding TimeRange}" HorizontalAlignment="Right" Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource BodyTextStyle}" FontSize="12.5" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Tab 4: Chính sách hủy -->
+            <Border Style="{StaticResource DpvCardStyle}" Padding="0" Visibility="{Binding IsPolicyTab, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <Border Padding="16,14" BorderBrush="{StaticResource BorderDefaultBrush}" BorderThickness="0,0,0,1">
+                        <TextBlock Text="{Binding Tour.CancellationPolicyName, StringFormat='Chính Sách Hoàn Hủy Áp Dụng: {0}'}" Style="{StaticResource SectionTitleStyle}" />
+                    </Border>
+                    <DataGrid Style="{StaticResource DpvDataGridStyle}" ItemsSource="{Binding Tour.CancellationRules}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="MỐC THỜI GIAN HỦY" Binding="{Binding DaysBeforeText}" Width="1.2*" />
+                            <DataGridTextColumn Header="TỶ LỆ HOÀN" Binding="{Binding RefundPercentText}" Width="1.0*" />
+                            <DataGridTextColumn Header="GHI CHÚ ÁP DỤNG" Binding="{Binding Note}" Width="2.2*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+
+            <!-- Tab 5: Đợt khởi hành gắn kèm -->
+            <Border Style="{StaticResource DpvCardStyle}" Padding="0" Visibility="{Binding IsDeparturesTab, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <Grid Margin="16,14">
+                        <TextBlock Text="Các Đợt Khởi Hành (DOT_KHOI_HANH) Thuộc TOUR Này" Style="{StaticResource SectionTitleStyle}" />
+                        <Button Content="+ Lên lịch đợt mới" Style="{StaticResource SmallActionButtonStyle}" HorizontalAlignment="Right" Command="{Binding CreateDepartureCommand}" />
+                    </Grid>
+                    <DataGrid Style="{StaticResource DpvDataGridStyle}"
+                              ItemsSource="{Binding LinkedDepartures}"
+                              Visibility="{Binding LinkedDepartures.Count, Converter={StaticResource CountToVis}}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="MÃ ĐỢT" Binding="{Binding Code}" Width="1.3*" />
+                            <DataGridTextColumn Header="NGÀY ĐI – VỀ" Binding="{Binding DateRangeText}" Width="1.3*" />
+                            <DataGridTextColumn Header="SỨC CHỨA" Binding="{Binding OccupancyText}" Width="1.1*" />
+                            <DataGridTextColumn Header="GIÁ BÁN THỰC TẾ" Binding="{Binding AdultPriceFormatted}" Width="1.0*" />
+                            <DataGridTextColumn Header="HDV CHÍNH" Binding="{Binding PrimaryGuideName}" Width="1.3*" />
+                            <DataGridTemplateColumn Header="XEM" Width="0.9*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Chi tiết" Style="{StaticResource SmallActionButtonStyle}"
+                                                Command="{Binding DataContext.OpenDepartureDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <controls:EmptyStateView Visibility="{Binding LinkedDepartures.Count, Converter={StaticResource ZeroCountToVis}}"
+                                             Title="Chưa có đợt khởi hành nào cho TOUR này"
+                                             Description="Bạn có thể tạo đợt khởi hành mới sau khi TOUR được phê duyệt."
+                                             ActionText="Tạo đợt khởi hành"
+                                             ActionCommand="{Binding CreateDepartureCommand}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

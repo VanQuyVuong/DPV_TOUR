@@ -1,0 +1,155 @@
+<UserControl x:Class="DPV_DESKTOP.Views.Manager.Tours.DPVDESKManagerTaoTourView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DPV_DESKTOP.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="22,18,22,26">
+            <!-- Header -->
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource PageSubtitleStyle}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Điền mẫu Đà Nẵng" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Command="{Binding FillSampleDaNangCommand}" />
+                    <Button Content="Quay lại" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Command="{Binding CancelCommand}" />
+                    <Button Content="Lưu bản nháp" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Command="{Binding SaveDraftCommand}" />
+                    <Button Content="Gửi ADMIN duyệt" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SubmitForApprovalCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Validation Error Banner -->
+            <Border Background="{StaticResource ErrorBgBrush}"
+                    BorderBrush="#FECACA"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12"
+                    Margin="0,0,0,14"
+                    Visibility="{Binding ValidationError, Converter={StaticResource StringToVis}}">
+                <TextBlock Text="{Binding ValidationError}" Foreground="{StaticResource ErrorBrush}" FontWeight="SemiBold" FontSize="12.5" />
+            </Border>
+
+            <!-- 2-Column Form Layout -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.85*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="1.0*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Form Cards -->
+                <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource DpvCardStyle}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="1. Thông Tin Cơ Bản Sản Phẩm TOUR" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,12" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="2.2*" />
+                                </Grid.ColumnDefinitions>
+                                <controls:FormField Grid.Column="0" Label="Mã TOUR" IsRequired="True">
+                                    <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding TourCode, UpdateSourceTrigger=PropertyChanged}" />
+                                </controls:FormField>
+                                <controls:FormField Grid.Column="2" Label="Tên sản phẩm TOUR" IsRequired="True">
+                                    <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding TourName, UpdateSourceTrigger=PropertyChanged}" />
+                                </controls:FormField>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <controls:FormField Grid.Column="0" Label="Loại TOUR (LOAI_TOUR)" IsRequired="True">
+                                    <ComboBox Style="{StaticResource DpvComboBoxStyle}" ItemsSource="{Binding TourTypeOptions}" SelectedItem="{Binding SelectedTourType}" />
+                                </controls:FormField>
+                                <controls:FormField Grid.Column="2" Label="Phòng / Ban phụ trách" IsRequired="True">
+                                    <ComboBox Style="{StaticResource DpvComboBoxStyle}" ItemsSource="{Binding DepartmentOptions}" SelectedItem="{Binding SelectedDepartment}" />
+                                </controls:FormField>
+                            </Grid>
+
+                            <controls:FormField Label="Mô tả tổng quan chương trình">
+                                <TextBox Style="{StaticResource DpvTextBoxStyle}"
+                                         Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                                         TextWrapping="Wrap"
+                                         AcceptsReturn="True"
+                                         MinHeight="80"
+                                         VerticalContentAlignment="Top" />
+                            </controls:FormField>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource DpvCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="2. Thời Lượng, Điểm Đến, Giá Tham Chiếu &amp; Chính Sách" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,12" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="1.6*" />
+                                </Grid.ColumnDefinitions>
+                                <controls:FormField Grid.Column="0" Label="Số ngày" IsRequired="True">
+                                    <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding Days, UpdateSourceTrigger=PropertyChanged}" />
+                                </controls:FormField>
+                                <controls:FormField Grid.Column="2" Label="Số đêm" IsRequired="True">
+                                    <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding Nights, UpdateSourceTrigger=PropertyChanged}" />
+                                </controls:FormField>
+                                <controls:FormField Grid.Column="4" Label="Giá tham chiếu người lớn (VNĐ)" IsRequired="True" HelperText="Giá bán thực tế sẽ được chốt riêng theo từng Đợt khởi hành.">
+                                    <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding ReferencePriceText, UpdateSourceTrigger=PropertyChanged}" />
+                                </controls:FormField>
+                            </Grid>
+
+                            <controls:FormField Label="Danh sách điểm đến chính (phân cách bởi dấu • hoặc dấu phẩy)" IsRequired="True">
+                                <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding DestinationsText, UpdateSourceTrigger=PropertyChanged}" />
+                            </controls:FormField>
+
+                            <controls:FormField Label="Chính sách hủy mặc định (CHINH_SACH_HUY)">
+                                <ComboBox Style="{StaticResource DpvComboBoxStyle}" ItemsSource="{Binding CancellationPolicyOptions}" SelectedItem="{Binding SelectedCancellationPolicy}" />
+                            </controls:FormField>
+
+                            <controls:FormField Label="Ảnh đại diện (Placeholder mô phỏng)">
+                                <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding CoverImagePlaceholder}" IsReadOnly="True" />
+                            </controls:FormField>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Right: Live Preview & Approval Guide -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource DpvCardStyle}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="XEM TRƯỚC THẺ SẢN PHẨM" Style="{StaticResource CardLabelStyle}" Foreground="{StaticResource BrandPrimaryBrush}" Margin="0,0,0,8" />
+                            <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding TourCode}" FontWeight="Bold" FontSize="12" Foreground="{StaticResource BrandPrimaryBrush}" />
+                                    <TextBlock Text="{Binding TourName, TargetNullValue='(Chưa nhập tên TOUR)'}" FontWeight="Bold" FontSize="15" TextWrapping="Wrap" Margin="0,4,0,4" />
+                                    <TextBlock Text="{Binding SelectedTourType}" Style="{StaticResource CaptionTextStyle}" />
+                                    <TextBlock Text="{Binding DurationPreview}" FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource BrandTealBrush}" Margin="0,6,0,0" />
+                                    <TextBlock Text="{Binding DestinationsText}" Style="{StaticResource CaptionTextStyle}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="Người tạo: Lê Thị Lan Anh (QUAN_LY_TONG)" Style="{StaticResource CaptionTextStyle}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource DpvCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="VÒNG ĐỜI PHÊ DUYỆT TOUR" Style="{StaticResource CardLabelStyle}" Foreground="{StaticResource BrandTealBrush}" Margin="0,0,0,8" />
+                            <TextBlock Style="{StaticResource BodyTextStyle}" FontSize="12.5" LineHeight="20"
+                                       Text="1. Lưu nháp → Trạng thái NHAP (chỉ nội bộ thấy).&#x0a;2. Gửi duyệt → Trạng thái CHO_DUYET gửi lên ADMIN.&#x0a;3. ADMIN duyệt → DA_DUYET / CONG_KHAI hoặc TU_CHOI kèm lý do.&#x0a;4. Đợt khởi hành được lập tách biệt sau khi TOUR sẵn sàng." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

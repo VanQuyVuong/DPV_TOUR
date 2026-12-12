@@ -1,0 +1,182 @@
+<UserControl x:Class="DPV_DESKTOP.Views.Manager.CustomTourRequests.DPVDESKManagerQuanLyYeuCauTourRiengView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DPV_DESKTOP.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="22,18,22,26">
+            <!-- Header -->
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource PageSubtitleStyle}" Margin="0,4,0,0" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Content="Mở Chi Tiết &amp; Báo Giá →"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        VerticalAlignment="Center"
+                        Command="{Binding OpenDetailCommand}" />
+            </Grid>
+
+            <!-- 4 KPI Stage Cards -->
+            <UniformGrid Columns="4" Margin="0,0,0,14">
+                <controls:KpiStatCard Margin="0,0,10,0"
+                                      Title="TỔNG YÊU CẦU TOUR RIÊNG"
+                                      Value="{Binding TotalCount}"
+                                      Subtitle="Đoàn MICE, gia đình VIP &amp; trường học"
+                                      IconKey="IconApprovals"
+                                      AccentTone="INFO" />
+                <controls:KpiStatCard Margin="5,0,5,0"
+                                      Title="MỚI TIẾP NHẬN"
+                                      Value="{Binding NewCount}"
+                                      Subtitle="Cần phân công Ban chuyên trách"
+                                      IconKey="IconInfo"
+                                      AccentTone="WARNING" />
+                <controls:KpiStatCard Margin="5,0,5,0"
+                                      Title="ĐANG XỬ LÝ / CHỜ BÁO GIÁ"
+                                      Value="{Binding PendingQuoteCount}"
+                                      Subtitle="Đang khảo sát &amp; chiết tính giá"
+                                      IconKey="IconDepartments"
+                                      AccentTone="TEAL" />
+                <controls:KpiStatCard Margin="10,0,0,0"
+                                      Title="ĐÃ GỬI BÁO GIÁ / HOÀN TẤT"
+                                      Value="{Binding QuotedOrDoneCount}"
+                                      Subtitle="Đã phê duyệt giá gửi khách hàng"
+                                      IconKey="IconCheck"
+                                      AccentTone="SUCCESS" />
+            </UniformGrid>
+
+            <!-- Filter Bar -->
+            <controls:FilterPanel ResetCommand="{Binding ResetFilterCommand}" Margin="0,0,0,14">
+                <WrapPanel VerticalAlignment="Center">
+                    <controls:SearchBox Width="280" Margin="0,0,10,0" SearchText="{Binding SearchText, Mode=TwoWay}" Placeholder="Tìm mã YC, khách hàng, điểm đến..." />
+                    <ComboBox Width="180" Margin="0,0,10,0" Style="{StaticResource DpvComboBoxStyle}" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}" />
+                    <ComboBox Width="240" Style="{StaticResource DpvComboBoxStyle}" ItemsSource="{Binding DepartmentFilterOptions}" SelectedItem="{Binding SelectedDepartmentFilter}" />
+                </WrapPanel>
+            </controls:FilterPanel>
+
+            <!-- Master-Detail Layout -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.55*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="1.05*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Request DataGrid -->
+                <Border Grid.Column="0" Style="{StaticResource DpvCardStyle}" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="DANH SÁCH YÊU CẦU TOUR THIẾT KẾ RIÊNG" Style="{StaticResource CardLabelStyle}" Foreground="{StaticResource BrandPrimaryBrush}" Margin="0,0,0,10" />
+
+                        <DataGrid Style="{StaticResource DpvDataGridStyle}"
+                                  ItemsSource="{Binding FilteredRequests}"
+                                  SelectedItem="{Binding SelectedRequest}"
+                                  MinHeight="340"
+                                  Visibility="{Binding FilteredRequests.Count, Converter={StaticResource CountToVis}}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Mã YC" Binding="{Binding Code}" Width="115" FontWeight="SemiBold" />
+                                <DataGridTemplateColumn Header="Khách hàng / Điểm đến" Width="1.7*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,2">
+                                                <TextBlock Text="{Binding CustomerOrOrgName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding DestinationSummary}" Style="{StaticResource CaptionTextStyle}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Quy mô" Binding="{Binding GuestSummary}" Width="1.0*" />
+                                <DataGridTextColumn Header="Ngân sách" Binding="{Binding ExpectedBudgetFormatted}" Width="0.95*" />
+                                <DataGridTemplateColumn Header="Trạng thái" Width="135">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <controls:StatusBadge Text="{Binding StatusLabel}" Tone="{Binding StatusTone}" HorizontalAlignment="Left" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Thao tác" Width="90">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="Chi tiết"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    Padding="8,4"
+                                                    Command="{Binding DataContext.OpenDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <controls:EmptyStateView Title="Không có yêu cầu Tour riêng phù hợp"
+                                                 Description="Thử thay đổi bộ lọc trạng thái hoặc phòng ban phụ trách."
+                                                 ActionText="Đặt lại bộ lọc"
+                                                 ActionCommand="{Binding ResetFilterCommand}"
+                                                 Visibility="{Binding FilteredRequests.Count, Converter={StaticResource ZeroCountToVis}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Right: Quick Dispatch & Summary Panel -->
+                <Border Grid.Column="2" Style="{StaticResource DpvCardStyle}" Padding="16">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="ĐIỀU PHỐI NHANH YÊU CẦU" Style="{StaticResource CardLabelStyle}" Foreground="{StaticResource BrandTealBrush}" VerticalAlignment="Center" />
+                            <controls:StatusBadge Grid.Column="1" Text="{Binding SelectedRequest.StatusLabel}" Tone="{Binding SelectedRequest.StatusTone}" />
+                        </Grid>
+
+                        <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{Binding SelectedRequest.Code}" FontWeight="Bold" FontSize="13" Foreground="{StaticResource BrandPrimaryBrush}" />
+                                <TextBlock Text="{Binding SelectedRequest.CustomerOrOrgName}" FontWeight="Bold" FontSize="15" TextWrapping="Wrap" Margin="0,2,0,2" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}">
+                                    <Run Text="Liên hệ: " />
+                                    <Run Text="{Binding SelectedRequest.ContactPerson, Mode=OneWay}" FontWeight="SemiBold" />
+                                    <Run Text=" • " />
+                                    <Run Text="{Binding SelectedRequest.ContactPhone, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Text="{Binding SelectedRequest.ExpectedDates, StringFormat='Thời gian dự kiến: {0}'}" FontSize="12.5" FontWeight="SemiBold" Margin="0,6,0,2" />
+                                <TextBlock Text="{Binding SelectedRequest.ExpectedBudgetFormatted, StringFormat='Ngân sách kỳ vọng: {0}'}" FontSize="12.5" Foreground="{StaticResource BrandTealBrush}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding SelectedRequest.SlaHint}" FontSize="12" Foreground="{StaticResource WarningBrush}" FontWeight="SemiBold" Margin="0,4,0,6" />
+                                <TextBlock Text="{Binding SelectedRequest.SpecialRequirements}" Style="{StaticResource BodyTextStyle}" FontSize="12.5" />
+                            </StackPanel>
+                        </Border>
+
+                        <controls:FormField Label="Phân công Phòng / Ban chuyên trách" IsRequired="True">
+                            <ComboBox Style="{StaticResource DpvComboBoxStyle}" ItemsSource="{Binding DepartmentOptions}" SelectedItem="{Binding DispatchDepartment}" />
+                        </controls:FormField>
+
+                        <controls:FormField Label="Đề xuất Hướng dẫn viên phụ trách">
+                            <ComboBox Style="{StaticResource DpvComboBoxStyle}" ItemsSource="{Binding GuideOptions}" SelectedItem="{Binding DispatchGuide}" />
+                        </controls:FormField>
+
+                        <controls:FormField Label="Ghi chú chỉ đạo của QUAN_LY_TONG">
+                            <TextBox Style="{StaticResource DpvTextBoxStyle}"
+                                     Text="{Binding DispatchNote, UpdateSourceTrigger=PropertyChanged}"
+                                     TextWrapping="Wrap"
+                                     AcceptsReturn="True"
+                                     MinHeight="64"
+                                     VerticalContentAlignment="Top" />
+                        </controls:FormField>
+
+                        <Button Content="Xác nhận phân công Ban (Demo)"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                HorizontalAlignment="Stretch"
+                                Margin="0,4,0,8"
+                                Command="{Binding ConfirmDispatchCommand}" />
+                        <Button Content="Mở Chi Tiết &amp; Chiết Tính Báo Giá →"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                HorizontalAlignment="Stretch"
+                                Command="{Binding OpenDetailCommand}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
