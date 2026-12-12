@@ -114,6 +114,42 @@ Ghi nhận các màn hình Web Responsive Frontend UI Template cho vai trò `HDV
 | 4 | `DPVWEBGuideCapNhatTienDo` | `/guide/progress` | `UX-035` (`dpv_web_guide_tiendo`), `UX-010` (`dpv_desk_guide_capnhattiendo`), `UX-020` (`dpv_mob_guide_capnhattiendo`) | `app/guide/progress/page.tsx` | `GuideProgressScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
 | 5 | `DPVWEBGuideBaoCaoSuCo` | `/guide/incidents` | `UX-009` (`dpv_desk_guide_baocaosuco`), `UX-019` (`dpv_mob_guide_baocaosuco`) | `app/guide/incidents/page.tsx` | `GuideIncidentsScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
 
+## KHACH_HANG & AUTH Web Responsive Frontend UI Template — Implementation Tracking
+
+Ghi nhận các màn hình Web Responsive Frontend UI Template cho vai trò `KHACH_HANG` và nhóm xác thực `AUTH` trên nhánh `feature/Vuong_fe_khachhang` (Next.js App Router + React + TypeScript + Tailwind CSS, dữ liệu Mock Data, mô phỏng Email OTP và thanh toán, chưa kết nối Backend/API/Database thật, chưa phê duyệt cuối cùng). Trạng thái các màn hình của vai trò khác ở các bảng trên giữ nguyên không thay đổi.
+
+### Nhóm 8 màn hình chính Khách hàng (`03_SOURCE_CODE/DPV.Web/...`)
+
+| STT | Mã màn hình | Route Web | Prototype tham khảo | Đường dẫn Page thực tế | Component | Trạng thái triển khai | Review |
+|---:|---|---|---|---|---|---|---|
+| 1 | `DPVWEBUserTrangChu` | `/customer/home` | `UX-048` (`dpv_web_user_trangchu`) | `app/customer/home/page.tsx` | `features/customer/components/CustomerHomeScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 2 | `DPVWEBUserDanhSachTour` | `/customer/tours` | `UX-041` (`dpv_web_user_danhsachtour`) | `app/customer/tours/page.tsx` | `features/customer/components/CustomerToursScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 3 | `DPVWEBUserChiTietTour` | `/customer/tours/[id]` | `UX-040` (`dpv_web_user_chitiettour`) | `app/customer/tours/[id]/page.tsx` | `features/customer/components/CustomerTourDetailScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 4 | `DPVWEBUserDatTour` | `/customer/booking` | `UX-042` (`dpv_web_user_dattour`) | `app/customer/booking/page.tsx` | `features/customer/components/CustomerBookingScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 5 | `DPVWEBUserThanhToan` | `/customer/payment` | `UX-046` (`dpv_web_user_thanhtoan`) | `app/customer/payment/page.tsx` | `features/customer/components/CustomerPaymentScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 6 | `DPVWEBUserKetQuaDatTour` | `/customer/booking-result` | `UX-045` (`dpv_web_user_ketquadattour`) | `app/customer/booking-result/page.tsx` | `features/customer/components/CustomerBookingResultScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 7 | `DPVWEBUserDonDatCuaToi` | `/customer/my-bookings` | `UX-044` (`dpv_web_user_dondatcuatoi`) | `app/customer/my-bookings/page.tsx` | `features/customer/components/CustomerMyBookingsScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 8 | `DPVWEBUserChiTietDonDat` | `/customer/my-bookings/[id]` | `UX-039` (`dpv_web_user_chitietdondat`) | `app/customer/my-bookings/[id]/page.tsx` | `features/customer/components/CustomerBookingDetailScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+
+### Nhóm 4 màn hình Xác thực (`03_SOURCE_CODE/DPV.Web/...`)
+
+| STT | Mã màn hình | Route Web | Prototype tham khảo | Đường dẫn Page thực tế | Component | Trạng thái triển khai | Review |
+|---:|---|---|---|---|---|---|---|
+| 1 | `DPVWEBAUTHDangNhap` | `/auth/login` | `UX-032` (`dpv_web_auth_dangnhap`) | `app/auth/login/page.tsx` | `features/auth/components/LoginScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 2 | `DPVWEBAUTHDangKy` | `/auth/register` | `UX-031` (`dpv_web_auth_dangky`) | `app/auth/register/page.tsx` | `features/auth/components/RegisterScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 3 | `DPVWEBAUTHQuenMatKhau` | `/auth/forgot-password` | `UX-034` (`dpv_web_auth_quenmatkhau`) | `app/auth/forgot-password/page.tsx` | `features/auth/components/ForgotPasswordScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 4 | `DPVWEBAUTHDatLaiMatKhau` | `/auth/reset-password` | `UX-033` (`dpv_web_auth_datlaimatkhau`) | `app/auth/reset-password/page.tsx` | `features/auth/components/ResetPasswordScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+
+### Nhóm chức năng Khách hàng mở rộng — để lại cho giai đoạn tiếp theo
+
+| STT | Mã màn hình dự kiến | Chức năng | Prototype tham khảo | Trạng thái phạm vi |
+|---:|---|---|---|---|
+| 1 | `DPVWEBUserYeuCauHuyTour` | Yêu cầu hủy Tour | `UX-049` (`dpv_web_user_yeucauhuytour`) | DEFERRED_NEXT_PHASE |
+| 2 | `DPVWEBUserYeuCauTourRieng` | Yêu cầu Tour riêng | `UX-050` (`dpv_web_user_yeucautourrieng`) | DEFERRED_NEXT_PHASE |
+| 3 | `DPVWEBUserYeuCauTourRiengCuaToi` | Danh sách yêu cầu Tour riêng của tôi | `UX-051` (`dpv_web_user_yeucautourriengcuatoi`) | DEFERRED_NEXT_PHASE |
+| 4 | `DPVWEBUserThongTinCaNhan` | Thông tin cá nhân | `UX-047` (`dpv_web_user_thongtincanhan`) | DEFERRED_NEXT_PHASE |
+| 5 | `DPVWEBUserDoiMatKhau` | Đổi mật khẩu | `UX-043` (`dpv_web_user_doimatkhau`) | DEFERRED_NEXT_PHASE |
+
 ## Review checklist
 - [ ] Confirm actor/role and access permissions.
 - [ ] Confirm business purpose and Requirement ID.
