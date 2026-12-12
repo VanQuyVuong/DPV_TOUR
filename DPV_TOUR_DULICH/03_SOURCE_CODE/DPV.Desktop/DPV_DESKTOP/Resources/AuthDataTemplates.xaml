@@ -3,6 +3,10 @@
                     xmlns:vm="clr-namespace:DPV_DESKTOP.ViewModels.Auth"
                     xmlns:views="clr-namespace:DPV_DESKTOP.Views.Auth">
 
+    <DataTemplate DataType="{x:Type vm:LoginViewModel}">
+        <views:LoginView />
+    </DataTemplate>
+
     <!-- Shared Desktop AUTH ViewModel-to-View DataTemplates.
          Mỗi màn hình AUTH Desktop sẽ bổ sung DataTemplate tương ứng theo từng commit riêng. -->
 

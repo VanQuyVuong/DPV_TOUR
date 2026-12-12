@@ -47,6 +47,6 @@ public sealed class AuthShellViewModel : ViewModelBase
     /// </summary>
     private void RegisterAvailableRoutes()
     {
-        // Route factory sẽ được nối lần lượt theo từng màn hình AUTH Desktop.
+        Navigation.RegisterRoute(DesktopAuthRoute.Login, () => new LoginViewModel(AuthService, Navigation));
     }
 }
