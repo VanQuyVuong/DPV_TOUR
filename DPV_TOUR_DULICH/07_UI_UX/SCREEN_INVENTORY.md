@@ -150,6 +150,41 @@ Ghi nhận các màn hình Web Responsive Frontend UI Template cho vai trò `KHA
 | 4 | `DPVWEBUserThongTinCaNhan` | Thông tin cá nhân | `UX-047` (`dpv_web_user_thongtincanhan`) | DEFERRED_NEXT_PHASE |
 | 5 | `DPVWEBUserDoiMatKhau` | Đổi mật khẩu | `UX-043` (`dpv_web_user_doimatkhau`) | DEFERRED_NEXT_PHASE |
 
+## SHARED AUTHENTICATION (Web & WPF Desktop) UI Template — Implementation Tracking
+
+Ghi nhận hệ thống giao diện xác thực dùng chung (Shared Auth) trên nhánh `feature/Vuong_fe_auth` (dữ liệu Mock Data, mô phỏng OTP/Token và điều hướng theo vai trò, không lưu mật khẩu dạng văn bản, chưa kết nối Backend/API thật, chưa phê duyệt cuối cùng). Tài liệu chi tiết xem tại `07_UI_UX/SHARED_AUTH_AND_COMPONENTS.md`. Trạng thái các vai trò khác ở các bảng trên giữ nguyên không thay đổi.
+
+### Shared AUTH Web (`03_SOURCE_CODE/DPV.Web/...`) — Dùng chung cho `KHACH_HANG`, `HDV`, `TRUONG_BAN`
+
+| STT | Mã màn hình | Route Web | Prototype / Đặc tả | Đường dẫn Page thực tế | Component | Trạng thái triển khai | Review |
+|---:|---|---|---|---|---|---|---|
+| 1 | `DPVWEBAuthDangNhap` | `/auth/login` | `UX-032` (`dpv_web_auth_dangnhap`) | `app/auth/login/page.tsx` | `features/auth/components/LoginScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data, Role Routing) | NEEDS_REVIEW |
+| 2 | `DPVWEBAuthDangKy` | `/auth/register` | `UX-031` (`dpv_web_auth_dangky`) | `app/auth/register/page.tsx` | `features/auth/components/RegisterScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 3 | `DPVWEBAuthXacThucOTP` | `/auth/verify-email` | Đề xuất xác minh Email đăng ký (OTP) | `app/auth/verify-email/page.tsx` | `features/auth/components/VerifyEmailOtpScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock OTP — cần chốt API BE) | NEEDS_REVIEW |
+| 4 | `DPVWEBAuthQuenMatKhau` | `/auth/forgot-password` | `UX-034` (`dpv_web_auth_quenmatkhau`) | `app/auth/forgot-password/page.tsx` | `features/auth/components/ForgotPasswordScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 5 | `DPVWEBAuthXacThucOTPDatLaiMatKhau` | `/auth/reset-password-otp` | Đề xuất xác minh OTP đặt lại mật khẩu | `app/auth/reset-password-otp/page.tsx` | `features/auth/components/ResetPasswordOtpScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock OTP — cần chốt API BE) | NEEDS_REVIEW |
+| 6 | `DPVWEBAuthDatLaiMatKhau` | `/auth/reset-password` | `UX-033` (`dpv_web_auth_datlaimatkhau`) | `app/auth/reset-password/page.tsx` | `features/auth/components/ResetPasswordScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock OTP/Token) | NEEDS_REVIEW |
+
+### Shared AUTH WPF Desktop (`03_SOURCE_CODE/DPV.Desktop/DPV_DESKTOP/...`) — Dùng chung cho `ADMIN`, `QUAN_LY_TONG`, `TRUONG_BAN`
+
+> Lưu ý: Theo UX/UI Master Specification, ứng dụng Desktop nội bộ **không có màn hình Đăng ký tài khoản**.
+
+| STT | Mã màn hình | Cửa sổ host | Đường dẫn View thực tế | ViewModel | Trạng thái triển khai | Review |
+|---:|---|---|---|---|---|---|
+| 1 | `DPVDESKAuthDangNhap` | `Views/Auth/AuthWindow.xaml` | `Views/Auth/LoginView.xaml` | `ViewModels/Auth/LoginViewModel.cs` | TEMPLATE_IMPLEMENTED (Mock Data, Role Routing) | NEEDS_REVIEW |
+| 2 | `DPVDESKAuthQuenMatKhau` | `Views/Auth/AuthWindow.xaml` | `Views/Auth/ForgotPasswordView.xaml` | `ViewModels/Auth/ForgotPasswordViewModel.cs` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 3 | `DPVDESKAuthXacThucOTP` | `Views/Auth/AuthWindow.xaml` | `Views/Auth/VerifyOtpView.xaml` | `ViewModels/Auth/VerifyOtpViewModel.cs` | TEMPLATE_IMPLEMENTED (Mock OTP — cần chốt API BE) | NEEDS_REVIEW |
+| 4 | `DPVDESKAuthDatLaiMatKhau` | `Views/Auth/AuthWindow.xaml` | `Views/Auth/ResetPasswordView.xaml` | `ViewModels/Auth/ResetPasswordViewModel.cs` | TEMPLATE_IMPLEMENTED (Mock OTP/Token) | NEEDS_REVIEW |
+
+### Mobile Native AUTH — Dành cho giai đoạn Flutter sau này
+
+| STT | Mã màn hình | Chức năng | Trạng thái phạm vi |
+|---:|---|---|---|
+| 1 | `DPVMOBAuthDangNhap` | Đăng nhập Mobile (`KHACH_HANG`, `HDV`) | DEFERRED_MOBILE_NATIVE |
+| 2 | `DPVMOBAuthDangKy` | Đăng ký Mobile + xác minh Email OTP | DEFERRED_MOBILE_NATIVE |
+| 3 | `DPVMOBAuthQuenMatKhau` | Quên mật khẩu Mobile | DEFERRED_MOBILE_NATIVE |
+| 4 | `DPVMOBAuthDatLaiMatKhau` | Đặt lại mật khẩu Mobile | DEFERRED_MOBILE_NATIVE |
+
 ## Review checklist
 - [ ] Confirm actor/role and access permissions.
 - [ ] Confirm business purpose and Requirement ID.
