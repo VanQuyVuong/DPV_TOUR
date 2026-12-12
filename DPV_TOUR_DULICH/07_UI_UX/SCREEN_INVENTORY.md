@@ -102,6 +102,18 @@ Ghi nhận các màn hình Frontend UI Template cho vai trò `TRUONG_BAN` trên 
 | 6 | `/department-head/departures` | Thiết kế responsive Web cho `TRUONG_BAN` | `app/department-head/departures/page.tsx` | `DeparturesScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
 | 7 | `/department-head/reports` | Thiết kế responsive Web cho `TRUONG_BAN` | `app/department-head/reports/page.tsx` | `ReportsScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
 
+## HDV (Guide) Web Responsive Frontend UI Template — Implementation Tracking
+
+Ghi nhận các màn hình Web Responsive Frontend UI Template cho vai trò `HDV` (Hướng dẫn viên) trên nhánh `feature/Vuong_fe_hdv` (Next.js App Router + Tailwind CSS, dữ liệu Mock Data, chưa kết nối Backend/API, chưa phê duyệt cuối cùng). Trạng thái các vai trò khác ở các bảng trên giữ nguyên không thay đổi.
+
+| STT | Mã màn hình | Route Web | Prototype tham khảo | Đường dẫn Page thực tế (`03_SOURCE_CODE/DPV.Web/...`) | Component | Trạng thái triển khai | Review |
+|---:|---|---|---|---|---|---|---|
+| 1 | `DPVWEBGuideTongQuan` | `/guide/dashboard` | `UX-036` (`dpv_web_guide_tongquan`), `UX-011` (`dpv_desk_guide_tongquan`) | `app/guide/dashboard/page.tsx` | `GuideDashboardScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 2 | `DPVWEBGuideTourDuocPhanCong` | `/guide/assigned-tours` | `UX-012` (`dpv_desk_guide_tourduocphancong`), `UX-021` (`dpv_mob_guide_tourduocphancong`) | `app/guide/assigned-tours/page.tsx` | `GuideAssignedToursScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 3 | `DPVWEBGuideChiTietTourDuocPhanCong` | `/guide/assigned-tours/[id]` | Theo UX/Function Spec (`DPVDESK/DPVMOBGuideChiTietTourDuocPhanCong`) | `app/guide/assigned-tours/[id]/page.tsx` | `GuideTourDetailScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 4 | `DPVWEBGuideCapNhatTienDo` | `/guide/progress` | `UX-035` (`dpv_web_guide_tiendo`), `UX-010` (`dpv_desk_guide_capnhattiendo`), `UX-020` (`dpv_mob_guide_capnhattiendo`) | `app/guide/progress/page.tsx` | `GuideProgressScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 5 | `DPVWEBGuideBaoCaoSuCo` | `/guide/incidents` | `UX-009` (`dpv_desk_guide_baocaosuco`), `UX-019` (`dpv_mob_guide_baocaosuco`) | `app/guide/incidents/page.tsx` | `GuideIncidentsScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+
 ## KHACH_HANG & AUTH Web Responsive Frontend UI Template — Implementation Tracking
 
 Ghi nhận các màn hình Web Responsive Frontend UI Template cho vai trò `KHACH_HANG` và nhóm xác thực `AUTH` trên nhánh `feature/Vuong_fe_khachhang` (Next.js App Router + React + TypeScript + Tailwind CSS, dữ liệu Mock Data, mô phỏng Email OTP và thanh toán, chưa kết nối Backend/API/Database thật, chưa phê duyệt cuối cùng). Trạng thái các màn hình của vai trò khác ở các bảng trên giữ nguyên không thay đổi.
