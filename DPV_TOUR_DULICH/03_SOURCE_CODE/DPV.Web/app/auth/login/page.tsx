@@ -3,15 +3,15 @@ import { Suspense } from "react";
 import { LoginScreen } from "@/features/auth/components/LoginScreen";
 
 export const metadata: Metadata = {
-  title: "Đăng nhập (DPVWEBAUTHDangNhap) — DPV TourDuLich",
+  title: "Đăng nhập (DPVWEBAuthDangNhap) — DPV TourDuLich",
 };
 
-export default function LoginPage() {
+export default function AuthLoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Đang tải trang đăng nhập...
+        <div className="max-w-md mx-auto rounded-3xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+          Đang tải giao diện đăng nhập...
         </div>
       }
     >

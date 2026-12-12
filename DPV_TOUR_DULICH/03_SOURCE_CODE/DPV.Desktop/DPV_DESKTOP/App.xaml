@@ -11,6 +11,7 @@
                 <ResourceDictionary Source="Resources/DataTemplates.xaml" />
                 <ResourceDictionary Source="Resources/ManagerDataTemplates.xaml" />
                 <ResourceDictionary Source="Resources/DepartmentHeadDataTemplates.xaml" />
+                <ResourceDictionary Source="Resources/AuthDataTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

@@ -2,110 +2,129 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { isValidEmail } from "../services/auth.mock";
+import { savePendingOtpSession } from "../services/auth.mock";
+import { isValidEmail } from "../services/auth.validation";
+import { AuthAlertBanner, AuthCenteredCard, AuthStepProgress } from "./AuthCard";
+import { FormField } from "./FormField";
 
 export function ForgotPasswordScreen() {
   const [email, setEmail] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSent, setIsSent] = useState(false);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setErrorMessage("");
+    setEmailError("");
 
-    if (!isValidEmail(email)) {
-      setErrorMessage("Vui lòng nhập địa chỉ Email hợp lệ (VD: vidu@dpv.vn).");
+    if (!email.trim()) {
+      setEmailError("Vui lòng nhập địa chỉ Email cần khôi phục mật khẩu.");
       return;
     }
 
-    setIsSent(true);
+    if (!isValidEmail(email)) {
+      setEmailError("Địa chỉ Email chưa đúng định dạng (VD: vidu@dpv.vn).");
+      return;
+    }
+
+    setIsSubmitting(true);
+    window.setTimeout(() => {
+      savePendingOtpSession({
+        email: email.trim(),
+        purpose: "RESET_PASSWORD",
+      });
+      setIsSubmitting(false);
+      setIsSent(true);
+    }, 350);
   };
 
   return (
-    <div className="max-w-md mx-auto rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-5">
-      <div className="text-center space-y-2">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 border border-blue-100 font-bold text-lg">
-          OTP
+    <AuthCenteredCard
+      screenCode="DPVWEBAuthQuenMatKhau"
+      badgeIcon="KEY"
+      title="Quên mật khẩu?"
+      subtitle="Nhập địa chỉ Email đã liên kết với tài khoản DPV (Khách hàng, HDV hoặc Trưởng ban) để nhận mã xác minh đặt lại mật khẩu."
+      footer={
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <Link href="/auth/login" className="font-semibold text-slate-600 hover:text-slate-900">
+            ← Quay lại Đăng nhập
+          </Link>
+          <Link href="/auth/reset-password-otp" className="font-bold text-blue-700 hover:underline">
+            Đã có mã OTP?
+          </Link>
         </div>
-        <p className="text-[11px] font-bold tracking-wider text-blue-700 uppercase">
-          DPVWEBAUTHQuenMatKhau
-        </p>
-        <h1 className="text-2xl font-bold text-slate-900">Quên mật khẩu?</h1>
-        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          Nhập địa chỉ Email liên kết với tài khoản. Hệ thống sẽ gửi mã xác thực OTP 6 số để bạn đặt lại mật khẩu mới.
-        </p>
-      </div>
+      }
+    >
+      <AuthStepProgress
+        steps={["1. Nhập Email", "2. Xác thực OTP", "3. Mật khẩu mới"]}
+        currentIndex={0}
+      />
 
       {!isSent ? (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {errorMessage ? (
-            <div
-              role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800"
-            >
-              {errorMessage}
-            </div>
-          ) : null}
-
-          <div>
-            <label htmlFor="forgot-email" className="block text-xs font-bold text-slate-700 uppercase">
-              Địa chỉ Email đã đăng ký <span className="text-red-600">*</span>
-            </label>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <FormField
+            id="forgot-email"
+            label="Địa chỉ Email tài khoản"
+            required
+            error={emailError}
+            hint="Áp dụng cho tài khoản Web. Hệ thống không tiết lộ Email có tồn tại hay không."
+          >
             <input
               id="forgot-email"
               type="email"
+              autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              disabled={isSubmitting}
+              aria-invalid={Boolean(emailError)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (emailError) setEmailError("");
+              }}
               placeholder="hoangnam.dev@gmail.com"
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+              className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none disabled:opacity-60 ${
+                emailError
+                  ? "border-red-300 bg-red-50/40 focus:border-red-500"
+                  : "border-slate-200 bg-slate-50 focus:border-blue-500"
+              }`}
             />
-          </div>
+          </FormField>
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 transition-colors"
+            disabled={isSubmitting}
+            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer"
           >
-            Gửi mã xác thực OTP →
+            {isSubmitting ? "Đang gửi yêu cầu (Mô phỏng)..." : "Gửi yêu cầu đặt lại mật khẩu →"}
           </button>
         </form>
       ) : (
         <div className="space-y-4">
-          <div
-            role="status"
-            className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs sm:text-sm text-emerald-950 leading-relaxed space-y-1.5"
-          >
-            <p className="font-bold text-emerald-800">Đã tiếp nhận yêu cầu gửi mã OTP (Mô phỏng)</p>
-            <p>
-              Nếu địa chỉ <strong>{email}</strong> tồn tại trong hệ thống DPV, mã xác thực Email OTP 6 số đã được gửi
-              (không tiết lộ trạng thái tồn tại của tài khoản).
-            </p>
-          </div>
+          <AuthAlertBanner
+            tone="SUCCESS"
+            title="Đã tiếp nhận yêu cầu khôi phục mật khẩu (Mô phỏng)"
+            message={`Nếu địa chỉ ${email} tồn tại trong hệ thống DPV, mã xác thực OTP / hướng dẫn đặt lại mật khẩu đã được gửi tới hộp thư của bạn. Hệ thống không tiết lộ trạng thái tồn tại của tài khoản nhằm bảo vệ quyền riêng tư.`}
+          />
 
           <Link
-            href={`/auth/reset-password?email=${encodeURIComponent(email.trim())}`}
+            href={`/auth/reset-password-otp?email=${encodeURIComponent(email.trim())}`}
             className="block w-full text-center rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 transition-colors"
           >
-            Nhập mã OTP &amp; Đặt lại mật khẩu →
+            Tiếp tục xác thực OTP đặt lại mật khẩu →
           </Link>
 
           <button
             type="button"
             onClick={() => setIsSent(false)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             Nhập địa chỉ Email khác
           </button>
         </div>
       )}
 
-      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-        <Link href="/auth/login" className="font-semibold text-slate-600 hover:text-slate-900">
-          ← Quay lại Đăng nhập
-        </Link>
-        <Link href="/auth/reset-password" className="font-bold text-blue-700 hover:underline">
-          Đã có mã OTP?
-        </Link>
-      </div>
-    </div>
+      <p className="text-[11px] text-slate-400 text-center">
+        API tham chiếu: <code className="font-mono">POST /api/auth/forgot-password</code> (mô phỏng UI, không gửi Email thật).
+      </p>
+    </AuthCenteredCard>
   );
 }

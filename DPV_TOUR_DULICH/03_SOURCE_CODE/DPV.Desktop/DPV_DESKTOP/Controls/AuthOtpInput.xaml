@@ -1,0 +1,59 @@
+<UserControl x:Class="DPV_DESKTOP.Controls.AuthOtpInput"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <UserControl.Resources>
+        <Style x:Key="OtpDigitBoxStyle" TargetType="TextBox">
+            <Setter Property="FontFamily" Value="{StaticResource DpvFontFamily}" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Height" Value="46" />
+            <Setter Property="MaxLength" Value="1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceCardBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BrandPrimaryBrightBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <UniformGrid Columns="6">
+        <TextBox x:Name="Box0" Style="{StaticResource OtpDigitBoxStyle}" Margin="0,0,6,0" Tag="0"
+                 PreviewTextInput="Box_PreviewTextInput" TextChanged="Box_TextChanged" PreviewKeyDown="Box_PreviewKeyDown" />
+        <TextBox x:Name="Box1" Style="{StaticResource OtpDigitBoxStyle}" Margin="3,0,3,0" Tag="1"
+                 PreviewTextInput="Box_PreviewTextInput" TextChanged="Box_TextChanged" PreviewKeyDown="Box_PreviewKeyDown" />
+        <TextBox x:Name="Box2" Style="{StaticResource OtpDigitBoxStyle}" Margin="3,0,3,0" Tag="2"
+                 PreviewTextInput="Box_PreviewTextInput" TextChanged="Box_TextChanged" PreviewKeyDown="Box_PreviewKeyDown" />
+        <TextBox x:Name="Box3" Style="{StaticResource OtpDigitBoxStyle}" Margin="3,0,3,0" Tag="3"
+                 PreviewTextInput="Box_PreviewTextInput" TextChanged="Box_TextChanged" PreviewKeyDown="Box_PreviewKeyDown" />
+        <TextBox x:Name="Box4" Style="{StaticResource OtpDigitBoxStyle}" Margin="3,0,3,0" Tag="4"
+                 PreviewTextInput="Box_PreviewTextInput" TextChanged="Box_TextChanged" PreviewKeyDown="Box_PreviewKeyDown" />
+        <TextBox x:Name="Box5" Style="{StaticResource OtpDigitBoxStyle}" Margin="6,0,0,0" Tag="5"
+                 PreviewTextInput="Box_PreviewTextInput" TextChanged="Box_TextChanged" PreviewKeyDown="Box_PreviewKeyDown" />
+    </UniformGrid>
+</UserControl>

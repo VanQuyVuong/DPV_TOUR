@@ -1,318 +1,312 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { savePendingOtpSession } from "../services/auth.mock";
 import {
-  DEFAULT_MOCK_CUSTOMER,
   evaluatePasswordRules,
-  isValidEmail,
-  saveStoredMockUser,
-} from "../services/auth.mock";
-import { EmailOtpStep } from "./EmailOtpStep";
-
-type RegisterStep = "FORM" | "OTP" | "COMPLETED";
+  validateRegisterFields,
+  type RegisterFieldErrors,
+} from "../services/auth.validation";
+import { AuthAlertBanner, AuthSplitCard, AuthStepProgress } from "./AuthCard";
+import { FormField } from "./FormField";
+import { PasswordInput } from "./PasswordInput";
+import { PasswordStrength } from "./PasswordStrength";
 
 export function RegisterScreen() {
-  const [step, setStep] = useState<RegisterStep>("FORM");
+  const router = useRouter();
+
   const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const passwordRules = evaluatePasswordRules(password);
+  const hasAnyError = Object.values(fieldErrors).some(Boolean);
 
-  const handleContinueToOtp = (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage("");
-
-    if (fullName.trim().length < 2) {
-      setErrorMessage("Vui lòng nhập họ và tên hợp lệ.");
-      return;
+  const clearFieldError = (field: keyof RegisterFieldErrors) => {
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     }
-
-    if (!/^[0-9\s+.-]{9,15}$/.test(phone.trim())) {
-      setErrorMessage("Vui lòng nhập số điện thoại liên hệ hợp lệ (9–15 chữ số).");
-      return;
-    }
-
-    if (!isValidEmail(email)) {
-      setErrorMessage("Địa chỉ Email chưa đúng định dạng (VD: ten@email.com).");
-      return;
-    }
-
-    if (!passwordRules.isValid) {
-      setErrorMessage("Mật khẩu cần tối thiểu 8 ký tự, gồm ít nhất 1 chữ in hoa và 1 chữ số.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setErrorMessage("Mật khẩu xác nhận không khớp.");
-      return;
-    }
-
-    if (!agreedTerms) {
-      setErrorMessage("Vui lòng xác nhận đồng ý với Điều khoản dịch vụ & Chính sách bảo mật.");
-      return;
-    }
-
-    setStep("OTP");
   };
 
-  const handleOtpVerified = () => {
-    const parts = fullName.trim().split(/\s+/);
-    const initials = parts
-      .slice(-2)
-      .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("");
-
-    saveStoredMockUser({
-      ...DEFAULT_MOCK_CUSTOMER,
-      fullName: fullName.trim(),
-      initials: initials || "KH",
-      email: email.trim(),
-      phone: phone.trim(),
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const errors = validateRegisterFields({
+      fullName,
+      email,
+      phone,
+      password,
+      confirmPassword,
+      agreedTerms,
     });
-    setStep("COMPLETED");
+    setFieldErrors(errors);
+
+    if (Object.values(errors).some(Boolean)) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    window.setTimeout(() => {
+      // Chỉ lưu ngữ cảnh xác minh Email OTP không nhạy cảm — TUYỆT ĐỐI không lưu mật khẩu
+      savePendingOtpSession({
+        email: email.trim(),
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        purpose: "REGISTER_EMAIL",
+      });
+      setPassword("");
+      setConfirmPassword("");
+      setIsSubmitting(false);
+      router.push(`/auth/verify-email?email=${encodeURIComponent(email.trim())}`);
+    }, 350);
   };
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-      {/* Left Form / OTP Flow */}
-      <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10">
-        <div className="max-w-lg mx-auto space-y-5">
-          <div>
-            <span className="inline-flex rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-xs font-bold text-blue-700">
-              ĐĂNG KÝ THÀNH VIÊN • DPVWEBAUTHDangKy
+    <AuthSplitCard
+      sidePosition="right"
+      sidePanel={
+        <>
+          <div className="space-y-4">
+            <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
+              Đăng ký Khách hàng • Web
             </span>
-            <h1 className="mt-2.5 text-2xl font-bold text-slate-900">Tạo tài khoản khách hàng DPV</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Hoàn tất thông tin và xác thực Email OTP để đặt Tour và quản lý đơn đặt trực tuyến.
+            <h2 className="text-2xl font-bold text-slate-900 leading-snug">
+              Khởi tạo tài khoản &amp; xác minh Email OTP
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Chức năng tự đăng ký áp dụng cho nền tảng Web/Mobile (Khách hàng). Các vai trò nội bộ như
+              ADMIN, QUAN_LY_TONG và TRUONG_BAN được cấp tài khoản qua quản trị hệ thống, không tự đăng
+              ký trên Desktop.
             </p>
           </div>
 
-          {/* 3-Step Indicator */}
-          <ol className="grid grid-cols-3 gap-2 text-center text-xs">
+          <ul className="space-y-3 pt-6">
             {[
-              { key: "FORM", label: "1. Thông tin" },
-              { key: "OTP", label: "2. Xác thực OTP" },
-              { key: "COMPLETED", label: "3. Hoàn tất" },
-            ].map((item, idx) => {
-              const stepIdx = step === "FORM" ? 0 : step === "OTP" ? 1 : 2;
-              const active = idx === stepIdx;
-              const done = idx < stepIdx;
-              return (
-                <li
-                  key={item.key}
-                  className={`rounded-xl border px-2 py-2 font-semibold ${
-                    active
-                      ? "border-blue-600 bg-blue-50 text-blue-800"
-                      : done
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                        : "border-slate-200 bg-slate-50 text-slate-500"
-                  }`}
-                >
-                  {item.label}
-                </li>
-              );
-            })}
-          </ol>
+              {
+                title: "Bước 1 — Nhập thông tin hồ sơ",
+                desc: "Kiểm tra hợp lệ Họ tên, Email, Số điện thoại và chính sách mật khẩu ngay tại từng trường.",
+              },
+              {
+                title: "Bước 2 — Xác thực Email OTP riêng biệt",
+                desc: "Điều hướng sang DPVWEBAuthXacThucOTP để xác minh quyền sở hữu Email bằng mã 6 chữ số mô phỏng.",
+              },
+              {
+                title: "Bước 3 — Hoàn tất & Đăng nhập",
+                desc: "Không tự tạo tài khoản thật hay lưu mật khẩu văn bản trên trình duyệt trong giai đoạn Template.",
+              },
+            ].map((item) => (
+              <li key={item.title} className="rounded-2xl border border-slate-200 bg-white p-4">
+                <p className="text-sm font-bold text-slate-900">{item.title}</p>
+                <p className="mt-1 text-xs text-slate-500 leading-relaxed">{item.desc}</p>
+              </li>
+            ))}
+          </ul>
 
-          {step === "FORM" ? (
-            <form onSubmit={handleContinueToOtp} className="space-y-4">
-              {errorMessage ? (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800"
-                >
-                  {errorMessage}
-                </div>
-              ) : null}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label htmlFor="reg-fullname" className="block text-xs font-bold text-slate-700">
-                    Họ và tên <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id="reg-fullname"
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Nguyễn Hoàng Nam"
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="reg-phone" className="block text-xs font-bold text-slate-700">
-                    Số điện thoại <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id="reg-phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="0918 889 922"
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="reg-email" className="block text-xs font-bold text-slate-700">
-                  Địa chỉ Email nhận mã OTP <span className="text-red-600">*</span>
-                </label>
-                <input
-                  id="reg-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="example@email.com"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label htmlFor="reg-password" className="block text-xs font-bold text-slate-700">
-                    Mật khẩu <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id="reg-password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Tối thiểu 8 ký tự"
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="reg-confirm" className="block text-xs font-bold text-slate-700">
-                    Xác nhận mật khẩu <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id="reg-confirm"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Nhập lại mật khẩu"
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-3 text-[11px] font-semibold">
-                <span className={passwordRules.minLength ? "text-emerald-700" : "text-slate-400"}>
-                  {passwordRules.minLength ? "✓" : "○"} Tối thiểu 8 ký tự
-                </span>
-                <span className={passwordRules.hasUppercase ? "text-emerald-700" : "text-slate-400"}>
-                  {passwordRules.hasUppercase ? "✓" : "○"} Có chữ in hoa
-                </span>
-                <span className={passwordRules.hasDigit ? "text-emerald-700" : "text-slate-400"}>
-                  {passwordRules.hasDigit ? "✓" : "○"} Có chữ số
-                </span>
-              </div>
-
-              <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={agreedTerms}
-                  onChange={(e) => setAgreedTerms(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
-                />
-                <span>
-                  Tôi đồng ý với Điều khoản sử dụng dịch vụ và Chính sách bảo vệ thông tin khách hàng của DPV
-                  TourDuLich.
-                </span>
-              </label>
-
-              <button
-                type="submit"
-                className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 transition-colors"
-              >
-                Gửi mã xác thực Email OTP →
-              </button>
-            </form>
-          ) : null}
-
-          {step === "OTP" ? (
-            <EmailOtpStep
-              email={email}
-              purposeLabel="Đăng ký tài khoản"
-              submitLabel="Xác nhận OTP & Hoàn tất đăng ký"
-              onVerified={handleOtpVerified}
-              onBack={() => setStep("FORM")}
-            />
-          ) : null}
-
-          {step === "COMPLETED" ? (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 text-center space-y-3">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 text-white text-xl font-bold">
-                ✓
-              </div>
-              <h2 className="text-lg font-bold text-emerald-950">Đăng ký tài khoản thành công (Mô phỏng)</h2>
-              <p className="text-xs sm:text-sm text-emerald-900 leading-relaxed">
-                Email <strong>{email}</strong> đã được xác thực OTP. Bạn có thể bắt đầu khám phá các chương trình Tour
-                và theo dõi đơn đặt ngay bây giờ.
-              </p>
-              <div className="pt-2 flex flex-col sm:flex-row justify-center gap-2.5">
-                <Link
-                  href="/customer/home"
-                  className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
-                >
-                  Khám phá Tour ngay
-                </Link>
-                <Link
-                  href="/auth/login"
-                  className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Về trang Đăng nhập
-                </Link>
-              </div>
-            </div>
-          ) : null}
-
-          {step !== "COMPLETED" ? (
-            <p className="text-center text-sm text-slate-600">
-              Đã có tài khoản DPV?{" "}
-              <Link href="/auth/login" className="font-bold text-blue-700 hover:underline">
-                Đăng nhập ngay →
-              </Link>
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Right Benefits Column */}
-      <div className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-slate-50 border-l border-slate-200 p-8">
-        <div className="space-y-4">
-          <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
-            Đặc quyền thành viên DPV
+          <p className="text-[11px] text-slate-400 pt-4">
+            API tham chiếu: <code className="font-mono">POST /api/auth/register</code> (luồng OTP bổ sung sẽ thống nhất với Backend).
+          </p>
+        </>
+      }
+    >
+      <div className="max-w-lg mx-auto space-y-5">
+        <div>
+          <span className="inline-flex rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-[11px] font-bold text-blue-700 font-mono">
+            DPVWEBAuthDangKy • ĐĂNG KÝ WEB
           </span>
-          <h2 className="text-2xl font-bold text-slate-900 leading-snug">
-            Đặt Tour rõ ràng, theo dõi hành trình trọn vẹn
-          </h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Tài khoản khách hàng giúp bạn lưu giữ hồ sơ đặt chỗ, quản lý danh sách hành khách và theo dõi trạng thái đơn
-            đặt độc lập với trạng thái thanh toán.
+          <h1 className="mt-2.5 text-2xl font-bold text-slate-900">Tạo tài khoản DPV</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Điền thông tin bên dưới để nhận mã xác thực Email OTP mô phỏng.
           </p>
         </div>
 
-        <ul className="space-y-3 pt-6">
-          {[
-            { title: "Xác thực Email OTP an toàn", desc: "Bảo vệ tài khoản ngay từ bước đăng ký với mã 6 số có thời hạn." },
-            { title: "Theo dõi đơn đặt trực tuyến", desc: "Tra cứu mã đơn, lịch khởi hành và thông tin hành khách mọi lúc." },
-            { title: "Hỗ trợ khách hàng 24/7", desc: "Đội ngũ tư vấn DPV luôn đồng hành trước và trong suốt chuyến đi." },
-          ].map((item) => (
-            <li key={item.title} className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-sm font-bold text-slate-900">{item.title}</p>
-              <p className="mt-1 text-xs text-slate-500 leading-relaxed">{item.desc}</p>
-            </li>
-          ))}
-        </ul>
+        <AuthStepProgress
+          steps={["1. Thông tin", "2. Xác thực Email OTP", "3. Hoàn tất"]}
+          currentIndex={0}
+        />
+
+        {hasAnyError ? (
+          <AuthAlertBanner
+            tone="ERROR"
+            title="Thông tin đăng ký chưa hợp lệ"
+            message="Vui lòng kiểm tra lại các trường đang được đánh dấu lỗi bên dưới."
+          />
+        ) : null}
+
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <FormField id="reg-fullname" label="Họ và tên" required error={fieldErrors.fullName}>
+              <input
+                id="reg-fullname"
+                type="text"
+                autoComplete="name"
+                value={fullName}
+                disabled={isSubmitting}
+                aria-invalid={Boolean(fieldErrors.fullName)}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  clearFieldError("fullName");
+                }}
+                placeholder="Nguyễn Hoàng Nam"
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none ${
+                  fieldErrors.fullName
+                    ? "border-red-300 bg-red-50/40 focus:border-red-500"
+                    : "border-slate-200 bg-slate-50 focus:border-blue-500"
+                }`}
+              />
+            </FormField>
+
+            <FormField id="reg-phone" label="Số điện thoại" required error={fieldErrors.phone}>
+              <input
+                id="reg-phone"
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                disabled={isSubmitting}
+                aria-invalid={Boolean(fieldErrors.phone)}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  clearFieldError("phone");
+                }}
+                placeholder="0918 889 922"
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none ${
+                  fieldErrors.phone
+                    ? "border-red-300 bg-red-50/40 focus:border-red-500"
+                    : "border-slate-200 bg-slate-50 focus:border-blue-500"
+                }`}
+              />
+            </FormField>
+          </div>
+
+          <FormField
+            id="reg-email"
+            label="Địa chỉ Email"
+            required
+            error={fieldErrors.email}
+            hint="Mã xác thực Email OTP mô phỏng sẽ được gửi tới địa chỉ này."
+          >
+            <input
+              id="reg-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              disabled={isSubmitting}
+              aria-invalid={Boolean(fieldErrors.email)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                clearFieldError("email");
+              }}
+              placeholder="khachhang@email.com"
+              className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none ${
+                fieldErrors.email
+                  ? "border-red-300 bg-red-50/40 focus:border-red-500"
+                  : "border-slate-200 bg-slate-50 focus:border-blue-500"
+              }`}
+            />
+          </FormField>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <FormField id="reg-password" label="Mật khẩu" required error={fieldErrors.password}>
+              <PasswordInput
+                id="reg-password"
+                value={password}
+                onChange={(val) => {
+                  setPassword(val);
+                  clearFieldError("password");
+                }}
+                placeholder="Tối thiểu 8 ký tự"
+                autoComplete="new-password"
+                disabled={isSubmitting}
+                hasError={Boolean(fieldErrors.password)}
+              />
+            </FormField>
+
+            <FormField
+              id="reg-confirm-password"
+              label="Xác nhận mật khẩu"
+              required
+              error={fieldErrors.confirmPassword}
+            >
+              <PasswordInput
+                id="reg-confirm-password"
+                value={confirmPassword}
+                onChange={(val) => {
+                  setConfirmPassword(val);
+                  clearFieldError("confirmPassword");
+                }}
+                placeholder="Nhập lại mật khẩu"
+                autoComplete="new-password"
+                disabled={isSubmitting}
+                hasError={Boolean(fieldErrors.confirmPassword)}
+              />
+            </FormField>
+          </div>
+
+          <PasswordStrength rules={passwordRules} />
+
+          <div>
+            <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreedTerms}
+                disabled={isSubmitting}
+                onChange={(e) => {
+                  setAgreedTerms(e.target.checked);
+                  clearFieldError("agreedTerms");
+                }}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
+              />
+              <span>
+                Tôi đồng ý với Điều khoản sử dụng dịch vụ và Chính sách bảo mật thông tin của DPV
+                TourDuLich.
+              </span>
+            </label>
+            {fieldErrors.agreedTerms ? (
+              <p role="alert" className="mt-1 text-xs font-medium text-red-600">
+                {fieldErrors.agreedTerms}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setFullName("Nguyễn Hoàng Nam");
+                setPhone("0918 889 922");
+                setEmail("hoangnam.dev@gmail.com");
+                setAgreedTerms(true);
+                setFieldErrors({});
+              }}
+              className="font-semibold text-blue-700 hover:underline cursor-pointer"
+            >
+              Điền nhanh thông tin hồ sơ mẫu (không điền mật khẩu)
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            {isSubmitting
+              ? "Đang gửi yêu cầu xác minh Email (Mô phỏng)..."
+              : "Tiếp tục xác thực Email OTP →"}
+          </button>
+        </form>
+
+        <p className="text-center text-sm text-slate-600">
+          Đã có tài khoản DPV?{" "}
+          <Link href="/auth/login" className="font-bold text-blue-700 hover:underline">
+            Đăng nhập ngay →
+          </Link>
+        </p>
       </div>
-    </div>
+    </AuthSplitCard>
   );
 }
