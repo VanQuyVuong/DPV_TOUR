@@ -1,0 +1,308 @@
+<UserControl x:Class="DPV_DESKTOP.Views.Manager.Departures.DPVDESKManagerChiTietDotKhoiHanhView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DPV_DESKTOP.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="22,18,22,26">
+            <!-- Header -->
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Departure.Code}" Style="{StaticResource PageTitleStyle}" Margin="0,0,10,0" />
+                        <controls:StatusBadge Text="{Binding Departure.StatusLabel}" Tone="{Binding Departure.StatusTone}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource PageSubtitleStyle}" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="← Quay lại" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Command="{Binding GoBackCommand}" />
+                    <Button Content="Xem TOUR gốc" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Command="{Binding OpenParentTourCommand}" />
+                    <Button Content="Xuất Manifest (Demo)" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Command="{Binding ExportManifestDemoCommand}" />
+                    <Button Content="Phân công HDV" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding OpenGuideAssignmentCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 4 KPI Cards -->
+            <UniformGrid Columns="4" Margin="0,0,0,14">
+                <controls:KpiStatCard Margin="0,0,10,0"
+                                      Title="LẤP ĐẦY CHỖ NGỒI"
+                                      Value="{Binding Departure.OccupancyText}"
+                                      Subtitle="{Binding Departure.RemainingSeats, StringFormat='Còn trống {0} chỗ mở bán'}"
+                                      IconKey="IconCategories"
+                                      AccentTone="INFO" />
+                <controls:KpiStatCard Margin="5,0,5,0"
+                                      Title="DOANH THU DỰ KIẾN"
+                                      Value="{Binding Departure.ProjectedRevenueFormatted}"
+                                      Subtitle="{Binding Departure.AdultPriceFormatted, StringFormat='Đơn giá người lớn: {0}'}"
+                                      IconKey="IconReports"
+                                      AccentTone="SUCCESS" />
+                <controls:KpiStatCard Margin="5,0,5,0"
+                                      Title="HDV CHÍNH PHỤ TRÁCH"
+                                      Value="{Binding Departure.PrimaryGuideName}"
+                                      Subtitle="{Binding GuideKpiSubtitle}"
+                                      IconKey="IconAssignment"
+                                      AccentTone="{Binding GuideKpiTone}" />
+                <controls:KpiStatCard Margin="10,0,0,0"
+                                      Title="TIẾN ĐỘ VẬN HÀNH"
+                                      Value="{Binding ProgressSummaryText}"
+                                      Subtitle="{Binding ProgressKpiSubtitle}"
+                                      IconKey="IconCheck"
+                                      AccentTone="TEAL" />
+            </UniformGrid>
+
+            <!-- Operational Tabs -->
+            <Border Style="{StaticResource DpvCardStyle}" Padding="16">
+                <TabControl Background="Transparent" BorderThickness="0">
+                    <!-- Tab 1: Overview & Services -->
+                    <TabItem Header="1. Tổng quan &amp; Dịch vụ">
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.55*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="1.15*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left Info -->
+                            <StackPanel Grid.Column="0">
+                                <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="HẬU CẦN &amp; DỊCH VỤ ĐỢT KHỞI HÀNH" Style="{StaticResource CardLabelStyle}" Foreground="{StaticResource BrandPrimaryBrush}" Margin="0,0,0,8" />
+                                        <TextBlock Text="{Binding Departure.DepartmentName, StringFormat='Phòng / Ban phụ trách: {0}'}" Style="{StaticResource BodyTextStyle}" Margin="0,2" />
+                                        <TextBlock Text="{Binding Departure.DateRangeText, StringFormat='Thời gian chạy: {0}'}" FontWeight="SemiBold" FontSize="13" Margin="0,2" />
+                                        <TextBlock Text="{Binding Departure.PickupTime, StringFormat='Giờ đón khách: {0}'}" Style="{StaticResource BodyTextStyle}" Margin="0,2" />
+                                        <TextBlock Text="{Binding Departure.PickupPoint, StringFormat='Điểm đón tập trung: {0}'}" Style="{StaticResource BodyTextStyle}" Margin="0,2" />
+                                        <TextBlock Text="{Binding Departure.TransportInfo, StringFormat='Phương tiện: {0}'}" Style="{StaticResource BodyTextStyle}" Margin="0,4,0,2" />
+                                        <TextBlock Text="{Binding Departure.HotelOrCruiseInfo, StringFormat='Lưu trú / Du thuyền: {0}'}" Style="{StaticResource BodyTextStyle}" Margin="0,2" />
+                                        <TextBlock Text="{Binding Departure.RequiredGuideQualification, StringFormat='Yêu cầu chuẩn HDV: {0}'}" FontWeight="SemiBold" Foreground="{StaticResource BrandTealBrush}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Pricing Table -->
+                                <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="BẢNG GIÁ BÁN RIÊNG CHO ĐỢT NÀY" Style="{StaticResource CardLabelStyle}" Foreground="{StaticResource BrandTealBrush}" Margin="0,0,0,8" />
+                                        <UniformGrid Columns="4">
+                                            <StackPanel>
+                                                <TextBlock Text="Người lớn" Style="{StaticResource CaptionTextStyle}" />
+                                                <TextBlock Text="{Binding Departure.AdultPriceFormatted}" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource BrandPrimaryBrush}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="Trẻ em" Style="{StaticResource CaptionTextStyle}" />
+                                                <TextBlock Text="{Binding Departure.ChildPriceFormatted}" FontWeight="Bold" FontSize="13.5" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="Em bé" Style="{StaticResource CaptionTextStyle}" />
+                                                <TextBlock Text="{Binding InfantPriceFormatted}" FontWeight="SemiBold" FontSize="13" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="Phụ thu phòng đơn" Style="{StaticResource CaptionTextStyle}" />
+                                                <TextBlock Text="{Binding SingleSupplementFormatted}" FontWeight="SemiBold" FontSize="13" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </UniformGrid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="8" Padding="12">
+                                    <StackPanel>
+                                        <TextBlock Text="GHI CHÚ ĐIỀU HÀNH" Style="{StaticResource CardLabelStyle}" Foreground="{StaticResource WarningBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{Binding Departure.ManagerNote}" Style="{StaticResource BodyTextStyle}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Right: Checklist & Guide Actions -->
+                            <StackPanel Grid.Column="2">
+                                <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="CHECKLIST TRƯỚC KHỞI HÀNH" Style="{StaticResource CardLabelStyle}" Foreground="{StaticResource BrandPrimaryBrush}" Margin="0,0,0,8" />
+                                        <ItemsControl ItemsSource="{Binding Departure.Checklist}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12.5" />
+                                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionTextStyle}" Margin="0,2,0,0" />
+                                                            </StackPanel>
+                                                            <CheckBox Grid.Column="1" IsChecked="{Binding IsCompleted, Mode=OneWay}" IsEnabled="False" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource DpvSubtleCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="THAO TÁC NHANH ĐIỀU PHỐI" Style="{StaticResource CardLabelStyle}" Margin="0,0,0,8" />
+                                        <Button Content="Điều chỉnh phân công HDV →" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,8" Command="{Binding OpenGuideAssignmentCommand}" />
+                                        <Button Content="Đóng / Mở đăng ký đợt (Demo)" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,8" Command="{Binding ToggleRegistrationCommand}" />
+                                        <Button Content="Mở trung tâm Xử lý sự cố" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Command="{Binding OpenIncidentsCommand}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- Tab 2: Passenger Manifest -->
+                    <TabItem Header="2. Hành khách &amp; Manifest">
+                        <StackPanel Margin="0,14,0,0">
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="320" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <controls:SearchBox SearchText="{Binding PassengerSearch, Mode=TwoWay}" Placeholder="Tìm tên khách, SĐT, CCCD hoặc cabin/ghế..." />
+                                <Button Grid.Column="2" Content="Xuất Manifest Đoàn (Demo)" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ExportManifestDemoCommand}" />
+                            </Grid>
+
+                            <DataGrid Style="{StaticResource DpvDataGridStyle}"
+                                      ItemsSource="{Binding FilteredPassengers}"
+                                      MinHeight="240"
+                                      Visibility="{Binding FilteredPassengers.Count, Converter={StaticResource CountToVis}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="44" />
+                                    <DataGridTextColumn Header="Họ và tên" Binding="{Binding FullName}" Width="1.3*" />
+                                    <DataGridTextColumn Header="Vai trò" Binding="{Binding PassengerRole}" Width="0.8*" />
+                                    <DataGridTextColumn Header="Năm sinh / GT" Binding="{Binding BirthYearGender}" Width="0.9*" />
+                                    <DataGridTextColumn Header="CCCD / Hộ chiếu" Binding="{Binding IdNumber}" Width="1.0*" />
+                                    <DataGridTextColumn Header="Số điện thoại" Binding="{Binding Phone}" Width="0.95*" />
+                                    <DataGridTextColumn Header="Cabin / Ghế" Binding="{Binding CabinOrSeat}" Width="0.8*" />
+                                    <DataGridTextColumn Header="Ghi chú đặc biệt" Binding="{Binding SpecialNote}" Width="1.5*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <controls:EmptyStateView Title="Chưa có hành khách khớp bộ lọc"
+                                                     Description="Thử xóa từ khóa tìm kiếm hoặc đợi khách hàng hoàn tất đặt chỗ cho đợt này."
+                                                     Visibility="{Binding FilteredPassengers.Count, Converter={StaticResource ZeroCountToVis}}" />
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- Tab 3: Progress Timeline -->
+                    <TabItem Header="3. Lịch trình &amp; Tiến độ">
+                        <StackPanel Margin="0,14,0,0">
+                            <Grid Margin="0,0,0,10">
+                                <TextBlock Text="NHẬT KÝ TIẾN ĐỘ THỰC HIỆN ĐOÀN (CHECK-IN HDV &amp; ĐIỀU HÀNH)" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
+                                <Button Content="+ Ghi nhận mốc kiểm tra (Demo)" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Right" Command="{Binding RecordMilestoneDemoCommand}" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding ProgressItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="120" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding TimeText}" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Milestone}" FontWeight="SemiBold" FontSize="13.5" />
+                                                    <TextBlock Text="{Binding Note}" Style="{StaticResource BodyTextStyle}" Margin="0,2,0,2" />
+                                                    <TextBlock Text="{Binding ReportedBy, StringFormat='Ghi nhận bởi: {0}'}" Style="{StaticResource CaptionTextStyle}" />
+                                                </StackPanel>
+                                                <CheckBox Grid.Column="2" IsChecked="{Binding IsDone, Mode=OneWay}" IsEnabled="False" Content="Xong" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- Tab 4: Budget & Expenses -->
+                    <TabItem Header="4. Dự toán &amp; Chi phí">
+                        <StackPanel Margin="0,14,0,0">
+                            <UniformGrid Columns="3" Margin="0,0,0,12">
+                                <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <TextBlock Text="TỔNG CHI PHÍ DỰ TOÁN" Style="{StaticResource CardLabelStyle}" />
+                                        <TextBlock Text="{Binding TotalPlannedExpenseFormatted}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="4,0,4,0">
+                                    <StackPanel>
+                                        <TextBlock Text="THỰC CHI ĐÃ GHI NHẬN" Style="{StaticResource CardLabelStyle}" />
+                                        <TextBlock Text="{Binding TotalActualExpenseFormatted}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource BrandTealBrush}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="8,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="CHÊNH LỆCH PHÁT SINH" Style="{StaticResource CardLabelStyle}" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                            <TextBlock Text="{Binding ExpenseVarianceFormatted}" FontSize="18" FontWeight="Bold" Margin="0,0,10,0" />
+                                            <controls:StatusBadge Text="Theo dõi" Tone="{Binding ExpenseVarianceTone}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <DataGrid Style="{StaticResource DpvDataGridStyle}"
+                                      ItemsSource="{Binding Departure.Expenses}"
+                                      MinHeight="200">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Hạng mục chi phí" Binding="{Binding Category}" Width="1.8*" />
+                                    <DataGridTextColumn Header="Nhà cung cấp / Đối tác" Binding="{Binding Vendor}" Width="1.2*" />
+                                    <DataGridTextColumn Header="Dự toán" Binding="{Binding PlannedFormatted}" Width="0.9*" />
+                                    <DataGridTextColumn Header="Thực chi" Binding="{Binding ActualFormatted}" Width="0.9*" />
+                                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status}" Width="1.1*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- Tab 5: Related Incidents -->
+                    <TabItem Header="5. Sự cố liên quan">
+                        <StackPanel Margin="0,14,0,0">
+                            <ItemsControl ItemsSource="{Binding RelatedIncidents}"
+                                          Visibility="{Binding RelatedIncidents.Count, Converter={StaticResource CountToVis}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,0,0,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                                        <TextBlock Text="{Binding Code}" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" Margin="0,0,8,0" />
+                                                        <controls:StatusBadge Text="{Binding SeverityLabel}" Tone="{Binding SeverityTone}" Margin="0,0,6,0" />
+                                                        <controls:StatusBadge Text="{Binding StatusLabel}" Tone="{Binding StatusTone}" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding SituationSummary}" Style="{StaticResource BodyTextStyle}" Margin="0,2,0,4" />
+                                                    <TextBlock Text="{Binding ReportedByGuide, StringFormat='Báo cáo bởi: {0}'}" Style="{StaticResource CaptionTextStyle}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1"
+                                                        Content="Xử lý sự cố →"
+                                                        Style="{StaticResource PrimaryButtonStyle}"
+                                                        VerticalAlignment="Center"
+                                                        Margin="12,0,0,0"
+                                                        Command="{Binding DataContext.OpenIncidentsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <controls:EmptyStateView Title="Không có sự cố nào trên đợt khởi hành này"
+                                                     Description="Mọi dịch vụ và hoạt động của đoàn đang vận hành ổn định theo kế hoạch."
+                                                     Visibility="{Binding RelatedIncidents.Count, Converter={StaticResource ZeroCountToVis}}" />
+                        </StackPanel>
+                    </TabItem>
+                </TabControl>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

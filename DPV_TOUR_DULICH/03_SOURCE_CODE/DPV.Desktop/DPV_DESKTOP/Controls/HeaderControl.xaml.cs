@@ -29,6 +29,9 @@ public partial class HeaderControl : UserControl
     public static readonly DependencyProperty AdminRoleTitleProperty =
         DependencyProperty.Register(nameof(AdminRoleTitle), typeof(string), typeof(HeaderControl), new PropertyMetadata("ADMIN • Quản trị hệ thống"));
 
+    public static readonly DependencyProperty UserInitialsProperty =
+        DependencyProperty.Register(nameof(UserInitials), typeof(string), typeof(HeaderControl), new PropertyMetadata("TK"));
+
     public static readonly DependencyProperty ToggleSidebarCommandProperty =
         DependencyProperty.Register(nameof(ToggleSidebarCommand), typeof(ICommand), typeof(HeaderControl), new PropertyMetadata(null));
 
@@ -46,6 +49,7 @@ public partial class HeaderControl : UserControl
     public int UnreadNotifications { get => (int)GetValue(UnreadNotificationsProperty); set => SetValue(UnreadNotificationsProperty, value); }
     public string AdminDisplayName { get => (string)GetValue(AdminDisplayNameProperty); set => SetValue(AdminDisplayNameProperty, value); }
     public string AdminRoleTitle { get => (string)GetValue(AdminRoleTitleProperty); set => SetValue(AdminRoleTitleProperty, value); }
+    public string UserInitials { get => (string)GetValue(UserInitialsProperty); set => SetValue(UserInitialsProperty, value); }
     public ICommand? ToggleSidebarCommand { get => (ICommand?)GetValue(ToggleSidebarCommandProperty); set => SetValue(ToggleSidebarCommandProperty, value); }
     public ICommand? ShowNotificationsCommand { get => (ICommand?)GetValue(ShowNotificationsCommandProperty); set => SetValue(ShowNotificationsCommandProperty, value); }
 }

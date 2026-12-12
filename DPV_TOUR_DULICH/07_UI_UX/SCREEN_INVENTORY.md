@@ -56,6 +56,52 @@ Status: FOUND / REVIEW REQUIRED. Tên platform/role/screen được suy ra từ 
 | UX-050 | `dpv_web_user_yeucautourrieng` | web | user | yeucautourrieng | Yes | Yes | TBD | NEEDS_REVIEW |
 | UX-051 | `dpv_web_user_yeucautourriengcuatoi` | web | user | yeucautourriengcuatoi | Yes | Yes | TBD | NEEDS_REVIEW |
 
+## QUAN_LY_TONG Desktop Frontend UI Template — Implementation Tracking
+
+Ghi nhận các màn hình WPF Frontend UI Template cho vai trò `QUAN_LY_TONG` trên nhánh `feature/Vuong_fe_manager` (dữ liệu Mock Data, chưa kết nối Backend/API, chưa phê duyệt cuối cùng). Trạng thái các màn hình vai trò khác ở bảng trên giữ nguyên không thay đổi.
+
+| STT | Mã màn hình | Prototype tham khảo | Đường dẫn View thực tế (`03_SOURCE_CODE/DPV.Desktop/DPV_DESKTOP/...`) | ViewModel | Trạng thái triển khai | Review |
+|---:|---|---|---|---|---|---|
+| 1 | `DPVDESKManagerTongQuan` | `UX-038` (`dpv_web_manager_tongquan`, chuyển đổi sang WPF) | `Views/Manager/Dashboard/DPVDESKManagerTongQuanView.xaml` | `ManagerTongQuanViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 2 | `DPVDESKManagerQuanLyTour` | `UX-037` (`dpv_web_manager_quanlytour`, chuyển đổi sang WPF) | `Views/Manager/Tours/DPVDESKManagerQuanLyTourView.xaml` | `ManagerQuanLyTourViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 3 | `DPVDESKManagerTaoTour` | Không có prototype riêng (theo UX/Function Spec) | `Views/Manager/Tours/DPVDESKManagerTaoTourView.xaml` | `ManagerTaoTourViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 4 | `DPVDESKManagerChiTietTour` | Không có prototype riêng (theo UX/Function Spec) | `Views/Manager/Tours/DPVDESKManagerChiTietTourView.xaml` | `ManagerChiTietTourViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 5 | `DPVDESKManagerQuanLyDotKhoiHanh` | `UX-015` (`dpv_desk_manager_quanlydotkhoihanh`) | `Views/Manager/Departures/DPVDESKManagerQuanLyDotKhoiHanhView.xaml` | `ManagerQuanLyDotKhoiHanhViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 6 | `DPVDESKManagerTaoDotKhoiHanh` | `UX-017` (`dpv_desk_manager_taodotkhoihanh`) | `Views/Manager/Departures/DPVDESKManagerTaoDotKhoiHanhView.xaml` | `ManagerTaoDotKhoiHanhViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 7 | `DPVDESKManagerChiTietDotKhoiHanh` | `UX-013` (`dpv_desk_manager_chitietdotkhoihanh`) | `Views/Manager/Departures/DPVDESKManagerChiTietDotKhoiHanhView.xaml` | `ManagerChiTietDotKhoiHanhViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 8 | `DPVDESKManagerPhanCongHDV` | `UX-014` (`dpv_desk_manager_phanconghdv`) | `Views/Manager/GuideAssignment/DPVDESKManagerPhanCongHDVView.xaml` | `ManagerPhanCongHDVViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 9 | `DPVDESKManagerQuanLyYeuCauTourRieng` | `UX-016` (`dpv_desk_manager_quanlyyeucautourrieng`) | `Views/Manager/CustomTourRequests/DPVDESKManagerQuanLyYeuCauTourRiengView.xaml` | `ManagerQuanLyYeuCauTourRiengViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 10 | `DPVDESKManagerChiTietYeuCauTourRieng` | Không có prototype riêng (theo UX/Function Spec) | `Views/Manager/CustomTourRequests/DPVDESKManagerChiTietYeuCauTourRiengView.xaml` | `ManagerChiTietYeuCauTourRiengViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 11 | `DPVDESKManagerXuLySuCo` | `UX-018` (`dpv_desk_manager_xulysuco`) | `Views/Manager/Incidents/DPVDESKManagerXuLySuCoView.xaml` | `ManagerXuLySuCoViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+
+## TRUONG_BAN Desktop & Web Frontend UI Template — Implementation Tracking
+
+Ghi nhận các màn hình Frontend UI Template cho vai trò `TRUONG_BAN` trên nhánh `feature/Vuong_fe_truongban` (dữ liệu Mock Data, chưa kết nối Backend/API, chưa phê duyệt cuối cùng).
+
+### WPF Desktop (`03_SOURCE_CODE/DPV.Desktop/DPV_DESKTOP/...`)
+
+| STT | Mã màn hình | Prototype tham khảo | Đường dẫn View thực tế | ViewModel | Trạng thái triển khai | Review |
+|---:|---|---|---|---|---|---|
+| 1 | `DPVDESKDepartmentHeadTongQuan` | `UX-007` (`dpv_desk_departmentmanager_tongquan`), `UX-008` (`yeucaucanxuly`) | `Views/DepartmentHead/Dashboard/DPVDESKDepartmentHeadTongQuanView.xaml` | `DepartmentHeadTongQuanViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 2 | `DPVDESKDepartmentHeadPhongBan` | Theo định hướng vai trò `TRUONG_BAN` | `Views/DepartmentHead/Department/DPVDESKDepartmentHeadPhongBanView.xaml` | `DepartmentHeadPhongBanViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 3 | `DPVDESKDepartmentHeadNhanSu` | `UX-006` (`dpv_desk_departmentmanager_quanlynhansuphong`) | `Views/DepartmentHead/Staff/DPVDESKDepartmentHeadNhanSuView.xaml` | `DepartmentHeadNhanSuViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 4 | `DPVDESKDepartmentHeadHuongDanVien` | Theo định hướng vai trò `TRUONG_BAN` | `Views/DepartmentHead/Guides/DPVDESKDepartmentHeadHuongDanVienView.xaml` | `DepartmentHeadHuongDanVienViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 5 | `DPVDESKDepartmentHeadTour` | Theo định hướng vai trò `TRUONG_BAN` | `Views/DepartmentHead/Tours/DPVDESKDepartmentHeadTourView.xaml` | `DepartmentHeadTourViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 6 | `DPVDESKDepartmentHeadDotKhoiHanh` | Theo định hướng vai trò `TRUONG_BAN` | `Views/DepartmentHead/Departures/DPVDESKDepartmentHeadDotKhoiHanhView.xaml` | `DepartmentHeadDotKhoiHanhViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 7 | `DPVDESKDepartmentHeadBaoCao` | Theo định hướng vai trò `TRUONG_BAN` | `Views/DepartmentHead/Reports/DPVDESKDepartmentHeadBaoCaoView.xaml` | `DepartmentHeadBaoCaoViewModel` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+
+### Web Responsive (`03_SOURCE_CODE/DPV.Web/...`)
+
+| STT | Route Web | Prototype tham khảo | Đường dẫn Page thực tế | Component | Trạng thái triển khai | Review |
+|---:|---|---|---|---|---|---|
+| 1 | `/department-head/dashboard` | Thống nhất nghiệp vụ từ `UX-007`, `UX-008` (layout responsive riêng cho Web) | `app/department-head/dashboard/page.tsx` | `DashboardScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 2 | `/department-head/department` | Thiết kế responsive Web cho `TRUONG_BAN` | `app/department-head/department/page.tsx` | `DepartmentScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 3 | `/department-head/staff` | Thống nhất nghiệp vụ từ `UX-006` (card responsive cho Web) | `app/department-head/staff/page.tsx` | `StaffScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 4 | `/department-head/guides` | Thiết kế responsive Web cho `TRUONG_BAN` | `app/department-head/guides/page.tsx` | `GuidesScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 5 | `/department-head/tours` | Thiết kế responsive Web cho `TRUONG_BAN` | `app/department-head/tours/page.tsx` | `ToursScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 6 | `/department-head/departures` | Thiết kế responsive Web cho `TRUONG_BAN` | `app/department-head/departures/page.tsx` | `DeparturesScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+| 7 | `/department-head/reports` | Thiết kế responsive Web cho `TRUONG_BAN` | `app/department-head/reports/page.tsx` | `ReportsScreen.tsx` | TEMPLATE_IMPLEMENTED (Mock Data) | NEEDS_REVIEW |
+
 ## Review checklist
 - [ ] Confirm actor/role and access permissions.
 - [ ] Confirm business purpose and Requirement ID.

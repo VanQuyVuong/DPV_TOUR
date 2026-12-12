@@ -98,7 +98,7 @@
                                    HorizontalAlignment="Right" />
                     </StackPanel>
                     <Border Width="36" Height="36" CornerRadius="18" Background="{StaticResource BrandTealBrush}">
-                        <TextBlock Text="TK"
+                        <TextBlock Text="{Binding UserInitials, ElementName=Root}"
                                    FontFamily="{StaticResource DpvFontFamily}"
                                    FontSize="13"
                                    FontWeight="Bold"
