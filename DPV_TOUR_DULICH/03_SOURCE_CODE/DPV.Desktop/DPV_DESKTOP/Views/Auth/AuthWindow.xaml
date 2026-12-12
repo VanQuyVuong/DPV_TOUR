@@ -1,0 +1,161 @@
+<Window x:Class="DPV_DESKTOP.Views.Auth.AuthWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DPV TourDuLich — Đăng nhập hệ thống nội bộ (Desktop)"
+        Width="980"
+        Height="660"
+        MinWidth="840"
+        MinHeight="580"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource AppBackgroundBrush}"
+        FontFamily="{StaticResource DpvFontFamily}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Brand & Internal Role Guide Panel -->
+        <Border Grid.Column="0" Padding="32,34">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#003FA4" Offset="0" />
+                    <GradientStop Color="#0050CC" Offset="0.55" />
+                    <GradientStop Color="#006879" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+
+            <DockPanel LastChildFill="False">
+                <!-- Brand Header -->
+                <StackPanel DockPanel.Dock="Top">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="42" Height="42" CornerRadius="11" Background="#28FFFFFF">
+                            <TextBlock Text="DPV"
+                                       Foreground="White"
+                                       FontSize="15"
+                                       FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="DPV TourDuLich"
+                                       Foreground="White"
+                                       FontSize="18"
+                                       FontWeight="Bold" />
+                            <TextBlock Text="Ứng dụng Quản trị &amp; Vận hành Nội bộ"
+                                       Foreground="#CCFFFFFF"
+                                       FontSize="11.5" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Margin="0,24,0,0"
+                            Background="#1EFFFFFF"
+                            CornerRadius="999"
+                            Padding="10,4"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="SHARED AUTH • WPF DESKTOP"
+                                   Foreground="#E0F7FA"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold" />
+                    </Border>
+
+                    <TextBlock Text="Cổng xác thực nội bộ dùng chung"
+                               Foreground="White"
+                               FontSize="24"
+                               FontWeight="Bold"
+                               TextWrapping="Wrap"
+                               Margin="0,12,0,0" />
+
+                    <TextBlock Text="Một cửa sổ đăng nhập thống nhất cho toàn bộ vai trò nội bộ trên Desktop, tự động mở đúng không gian làm việc sau khi xác thực."
+                               Foreground="#DCEAFE"
+                               FontSize="12.5"
+                               LineHeight="19"
+                               TextWrapping="Wrap"
+                               Margin="0,10,0,0" />
+
+                    <!-- Internal Role Routing Cards -->
+                    <StackPanel Margin="0,24,0,0">
+                        <TextBlock Text="VAI TRÒ HỖ TRỢ TRÊN DESKTOP"
+                                   Foreground="#BAE6FD"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,10" />
+
+                        <Border Background="#1CFFFFFF" CornerRadius="10" Padding="12,10" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="ADMIN — Quản trị toàn hệ thống"
+                                           Foreground="White" FontSize="12.5" FontWeight="SemiBold" />
+                                <TextBlock Text="Mở cửa sổ MainWindow (Quản trị tài khoản, phòng ban, phê duyệt)."
+                                           Foreground="#D6E8FF" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#1CFFFFFF" CornerRadius="10" Padding="12,10" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="QUAN_LY_TONG — Quản lý tổng"
+                                           Foreground="White" FontSize="12.5" FontWeight="SemiBold" />
+                                <TextBlock Text="Mở cửa sổ ManagerMainWindow (Tour, đợt khởi hành, phân công HDV)."
+                                           Foreground="#D6E8FF" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#1CFFFFFF" CornerRadius="10" Padding="12,10">
+                            <StackPanel>
+                                <TextBlock Text="TRUONG_BAN — Trưởng phòng ban"
+                                           Foreground="White" FontSize="12.5" FontWeight="SemiBold" />
+                                <TextBlock Text="Mở cửa sổ DepartmentHeadMainWindow (Nhân sự, HDV &amp; điều phối ban)."
+                                           Foreground="#D6E8FF" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Bottom Policy Note -->
+                <Border DockPanel.Dock="Bottom"
+                        Background="#18000000"
+                        CornerRadius="10"
+                        Padding="12,10">
+                    <TextBlock Text="Lưu ý nghiệp vụ: Tài khoản nội bộ do ADMIN cấp phát. Không hỗ trợ tự đăng ký tài khoản trên ứng dụng Desktop."
+                               Foreground="#E2E8F0"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                </Border>
+            </DockPanel>
+        </Border>
+
+        <!-- Right Dynamic Auth Content Host -->
+        <DockPanel Grid.Column="1" Background="{StaticResource AppBackgroundBrush}">
+            <!-- Top Subtle Status Strip -->
+            <Border DockPanel.Dock="Top"
+                    Background="{StaticResource SurfaceCardBrush}"
+                    BorderBrush="{StaticResource BorderDefaultBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="24,12">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="{Binding CurrentRouteLabel}"
+                               FontFamily="Consolas"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrandPrimaryBrush}"
+                               VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="UI Template • Mô phỏng xác thực cục bộ"
+                               FontSize="11.5"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
+            <!-- Scrollable Centered View Content -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Padding="28,24">
+                <ContentControl Content="{Binding CurrentViewModel}"
+                                MaxWidth="460"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center" />
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</Window>
