@@ -3,236 +3,233 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { evaluatePasswordRules, isValidEmail } from "../services/auth.mock";
-import { EmailOtpStep } from "./EmailOtpStep";
-
-type ResetStep = "EMAIL" | "OTP" | "NEW_PASSWORD" | "COMPLETED";
+import {
+  generateMockResetToken,
+  readPendingOtpSession,
+  savePendingOtpSession,
+} from "../services/auth.mock";
+import {
+  evaluatePasswordRules,
+  validateResetPasswordFields,
+  type ResetPasswordFieldErrors,
+} from "../services/auth.validation";
+import { AuthAlertBanner, AuthCenteredCard, AuthStepProgress } from "./AuthCard";
+import { FormField } from "./FormField";
+import { PasswordInput } from "./PasswordInput";
+import { PasswordStrength } from "./PasswordStrength";
 
 export function ResetPasswordScreen() {
   const searchParams = useSearchParams();
-  const initialEmail = searchParams.get("email") || "";
+  const queryEmail = searchParams.get("email") || "";
+  const queryToken = searchParams.get("token") || "";
+  const pending = readPendingOtpSession("RESET_PASSWORD");
 
-  const [email, setEmail] = useState(initialEmail);
-  const [step, setStep] = useState<ResetStep>(() => (isValidEmail(initialEmail) ? "OTP" : "EMAIL"));
-  const [verifiedOtp, setVerifiedOtp] = useState("");
+  const resolvedEmail = queryEmail.trim() || pending?.email || "";
+  const initialToken = queryToken.trim() || pending?.verifiedToken || "";
+  const hasVerifiedSession = Boolean(initialToken);
+
+  const [token, setToken] = useState(initialToken);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<ResetPasswordFieldErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(false);
 
-  const rules = evaluatePasswordRules(newPassword);
+  const passwordRules = evaluatePasswordRules(newPassword);
 
-  const handleSendEmailOtp = (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage("");
-    if (!isValidEmail(email)) {
-      setErrorMessage("Vui lòng nhập địa chỉ Email hợp lệ để nhận mã OTP.");
-      return;
+  const clearError = (field: keyof ResetPasswordFieldErrors) => {
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     }
-    setStep("OTP");
   };
 
-  const handleUpdatePassword = (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setErrorMessage("");
+    const errors = validateResetPasswordFields({
+      token,
+      newPassword,
+      confirmPassword,
+    });
+    setFieldErrors(errors);
 
-    if (!rules.isValid) {
-      setErrorMessage("Mật khẩu mới cần tối thiểu 8 ký tự, gồm ít nhất 1 chữ in hoa và 1 chữ số.");
+    if (Object.values(errors).some(Boolean)) {
       return;
     }
 
-    if (newPassword !== confirmPassword) {
-      setErrorMessage("Xác nhận mật khẩu mới không khớp.");
-      return;
-    }
-
-    setStep("COMPLETED");
+    setIsSubmitting(true);
+    window.setTimeout(() => {
+      // Đánh dấu hủy phiên OTP/Token một lần và không lưu mật khẩu văn bản
+      savePendingOtpSession(null);
+      setNewPassword("");
+      setConfirmPassword("");
+      setIsSubmitting(false);
+      setIsCompleted(true);
+    }, 350);
   };
-
-  const stepIndex =
-    step === "EMAIL" ? 0 : step === "OTP" ? 1 : step === "NEW_PASSWORD" ? 2 : 3;
 
   return (
-    <div className="max-w-md mx-auto rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-5">
-      <div className="text-center space-y-2">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 border border-blue-100 font-bold text-lg">
-          KEY
+    <AuthCenteredCard
+      screenCode="DPVWEBAuthDatLaiMatKhau"
+      badgeIcon="NEW"
+      title="Đặt lại mật khẩu mới"
+      subtitle="Thiết lập mật khẩu mới đạt chính sách bảo mật sau khi đã xác minh bằng OTP hoặc Token đặt lại một lần."
+      footer={
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <Link href="/auth/reset-password-otp" className="font-semibold text-slate-600 hover:text-slate-900">
+            ← Xác thực OTP lại
+          </Link>
+          <Link href="/auth/login" className="font-bold text-blue-700 hover:underline">
+            Về trang Đăng nhập
+          </Link>
         </div>
-        <p className="text-[11px] font-bold tracking-wider text-blue-700 uppercase">
-          DPVWEBAUTHDatLaiMatKhau
-        </p>
-        <h1 className="text-2xl font-bold text-slate-900">Đặt lại mật khẩu mới</h1>
-        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          Xác thực mã Email OTP dùng một lần và thiết lập mật khẩu mới cho tài khoản DPV của bạn.
-        </p>
-      </div>
+      }
+    >
+      <AuthStepProgress
+        steps={["1. Nhập Email", "2. Xác thực OTP", "3. Mật khẩu mới"]}
+        currentIndex={2}
+      />
 
-      {/* Step progress */}
-      <ol className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
-        {[
-          { label: "1. Email", idx: 0 },
-          { label: "2. Mã OTP", idx: 1 },
-          { label: "3. Mật khẩu mới", idx: 2 },
-        ].map((item) => (
-          <li
-            key={item.label}
-            className={`rounded-lg border py-1.5 font-semibold ${
-              stepIndex === item.idx
-                ? "border-blue-600 bg-blue-50 text-blue-800"
-                : stepIndex > item.idx
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-slate-50 text-slate-500"
-            }`}
-          >
-            {item.label}
-          </li>
-        ))}
-      </ol>
-
-      {step === "EMAIL" ? (
-        <form onSubmit={handleSendEmailOtp} className="space-y-4">
-          {errorMessage ? (
-            <div
-              role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800"
-            >
-              {errorMessage}
-            </div>
-          ) : null}
-
-          <div>
-            <label htmlFor="reset-email" className="block text-xs font-bold text-slate-700">
-              Email nhận mã OTP <span className="text-red-600">*</span>
-            </label>
-            <input
-              id="reset-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="hoangnam.dev@gmail.com"
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700"
-          >
-            Gửi mã Email OTP →
-          </button>
-        </form>
-      ) : null}
-
-      {step === "OTP" ? (
-        <EmailOtpStep
-          email={email}
-          purposeLabel="Đặt lại mật khẩu"
-          submitLabel="Xác thực OTP & Tiếp tục"
-          onVerified={(code) => {
-            setVerifiedOtp(code);
-            setStep("NEW_PASSWORD");
-          }}
-          onBack={() => setStep("EMAIL")}
-        />
-      ) : null}
-
-      {step === "NEW_PASSWORD" ? (
-        <form onSubmit={handleUpdatePassword} className="space-y-4">
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-900">
-            ✓ Đã xác thực Email OTP (<code>{verifiedOtp}</code>) cho <strong>{email}</strong>.
-          </div>
-
-          {errorMessage ? (
-            <div
-              role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800"
-            >
-              {errorMessage}
-            </div>
-          ) : null}
-
-          <div>
-            <label htmlFor="reset-new-password" className="block text-xs font-bold text-slate-700">
-              Mật khẩu mới <span className="text-red-600">*</span>
-            </label>
-            <div className="relative mt-1.5">
-              <input
-                id="reset-new-password"
-                type={showPassword ? "text" : "password"}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Tối thiểu 8 ký tự"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 pr-16 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-200/70"
-              >
-                {showPassword ? "Ẩn" : "Hiện"}
-              </button>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-3 text-[11px] font-semibold">
-              <span className={rules.minLength ? "text-emerald-700" : "text-slate-400"}>
-                {rules.minLength ? "✓" : "○"} Từ 8 ký tự
-              </span>
-              <span className={rules.hasUppercase ? "text-emerald-700" : "text-slate-400"}>
-                {rules.hasUppercase ? "✓" : "○"} Chữ hoa
-              </span>
-              <span className={rules.hasDigit ? "text-emerald-700" : "text-slate-400"}>
-                {rules.hasDigit ? "✓" : "○"} Chữ số
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="reset-confirm-password" className="block text-xs font-bold text-slate-700">
-              Xác nhận mật khẩu mới <span className="text-red-600">*</span>
-            </label>
-            <input
-              id="reset-confirm-password"
-              type={showPassword ? "text" : "password"}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Nhập lại mật khẩu mới"
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700"
-          >
-            Cập nhật mật khẩu mới
-          </button>
-        </form>
-      ) : null}
-
-      {step === "COMPLETED" ? (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center space-y-3">
+      {isCompleted ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 text-center space-y-3">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 text-white text-xl font-bold">
             ✓
           </div>
-          <h2 className="text-lg font-bold text-emerald-950">Đặt lại mật khẩu thành công (Mô phỏng)</h2>
-          <p className="text-xs text-emerald-900 leading-relaxed">
-            Mã OTP dùng một lần đã được đánh dấu sử dụng. Vui lòng đăng nhập lại bằng mật khẩu mới của bạn.
+          <h2 className="text-lg font-bold text-emerald-950">
+            Đặt lại mật khẩu thành công (Mô phỏng)
+          </h2>
+          <p className="text-xs sm:text-sm text-emerald-900 leading-relaxed">
+            Phiên xác minh dùng một lần đã được đóng. Vui lòng quay lại trang Đăng nhập để tiếp tục truy
+            cập hệ thống DPV (không thay đổi dữ liệu thật trong giai đoạn Template).
           </p>
           <Link
             href="/auth/login"
-            className="inline-block w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+            className="inline-block w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 transition-colors"
           >
-            Đi tới trang Đăng nhập →
+            Đăng nhập lại ngay →
           </Link>
         </div>
-      ) : null}
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {hasVerifiedSession ? (
+            <AuthAlertBanner
+              tone="SUCCESS"
+              title="Phiên xác minh OTP / Token hợp lệ (Mô phỏng)"
+              message={
+                resolvedEmail
+                  ? `Tài khoản ${resolvedEmail} đã được xác minh (Token một lần: ${token}).`
+                  : `Token xác minh một lần: ${token}.`
+              }
+            />
+          ) : (
+            <AuthAlertBanner
+              tone="WARNING"
+              title="Chưa phát hiện phiên OTP đã xác thực"
+              message="Bạn có thể xác thực OTP đặt lại mật khẩu trước, hoặc nhập Token đặt lại mật khẩu dùng một lần theo đặc tả API POST /api/auth/reset-password."
+            >
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/auth/reset-password-otp"
+                  className="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
+                >
+                  Xác thực OTP trước →
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToken(generateMockResetToken(resolvedEmail || "user"));
+                    clearError("token");
+                  }}
+                  className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                >
+                  Điền Token mô phỏng
+                </button>
+              </div>
+            </AuthAlertBanner>
+          )}
 
-      {step !== "COMPLETED" ? (
-        <div className="pt-3 border-t border-slate-100 text-center">
-          <Link href="/auth/login" className="text-xs font-semibold text-blue-700 hover:underline">
-            ← Quay về trang Đăng nhập
-          </Link>
-        </div>
-      ) : null}
-    </div>
+          {!hasVerifiedSession ? (
+            <FormField
+              id="reset-token"
+              label="Token đặt lại mật khẩu (dùng một lần)"
+              required
+              error={fieldErrors.token}
+              hint="Đối chiếu theo UX/UI Master Spec: POST /api/auth/reset-password nhận Token có thời hạn."
+            >
+              <input
+                id="reset-token"
+                type="text"
+                value={token}
+                disabled={isSubmitting}
+                aria-invalid={Boolean(fieldErrors.token)}
+                onChange={(e) => {
+                  setToken(e.target.value);
+                  clearError("token");
+                }}
+                placeholder="DPV-RST-USER-2026-MOCK"
+                className={`w-full rounded-xl border px-3.5 py-2.5 font-mono text-sm text-slate-900 focus:bg-white focus:outline-none ${
+                  fieldErrors.token
+                    ? "border-red-300 bg-red-50/40 focus:border-red-500"
+                    : "border-slate-200 bg-slate-50 focus:border-blue-500"
+                }`}
+              />
+            </FormField>
+          ) : null}
+
+          <FormField
+            id="reset-new-password"
+            label="Mật khẩu mới"
+            required
+            error={fieldErrors.newPassword}
+          >
+            <PasswordInput
+              id="reset-new-password"
+              value={newPassword}
+              onChange={(val) => {
+                setNewPassword(val);
+                clearError("newPassword");
+              }}
+              placeholder="Tối thiểu 8 ký tự"
+              autoComplete="new-password"
+              disabled={isSubmitting}
+              hasError={Boolean(fieldErrors.newPassword)}
+            />
+          </FormField>
+
+          <PasswordStrength rules={passwordRules} />
+
+          <FormField
+            id="reset-confirm-password"
+            label="Xác nhận mật khẩu mới"
+            required
+            error={fieldErrors.confirmPassword}
+          >
+            <PasswordInput
+              id="reset-confirm-password"
+              value={confirmPassword}
+              onChange={(val) => {
+                setConfirmPassword(val);
+                clearError("confirmPassword");
+              }}
+              placeholder="Nhập lại mật khẩu mới"
+              autoComplete="new-password"
+              disabled={isSubmitting}
+              hasError={Boolean(fieldErrors.confirmPassword)}
+            />
+          </FormField>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            {isSubmitting ? "Đang cập nhật mật khẩu (Mô phỏng)..." : "Xác nhận đặt lại mật khẩu"}
+          </button>
+        </form>
+      )}
+
+      <p className="text-[11px] text-slate-400 text-center">
+        API tham chiếu: <code className="font-mono">POST /api/auth/reset-password</code> (Token có hạn, dùng một lần).
+      </p>
+    </AuthCenteredCard>
   );
 }

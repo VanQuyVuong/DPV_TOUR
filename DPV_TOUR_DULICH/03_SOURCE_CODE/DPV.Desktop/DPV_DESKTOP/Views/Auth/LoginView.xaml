@@ -1,0 +1,179 @@
+<UserControl x:Class="DPV_DESKTOP.Views.Auth.LoginView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DPV_DESKTOP.Controls">
+    <Border Style="{StaticResource DpvCardStyle}" Padding="26,24">
+        <StackPanel>
+            <!-- Screen Badge & Heading -->
+            <Border Background="{StaticResource BrandPrimaryLightBrush}"
+                    CornerRadius="999"
+                    Padding="10,4"
+                    HorizontalAlignment="Left">
+                <TextBlock Text="DPVDESKAuthDangNhap • ĐĂNG NHẬP NỘI BỘ"
+                           FontFamily="Consolas"
+                           FontSize="10.5"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource BrandPrimaryBrush}" />
+            </Border>
+
+            <TextBlock Text="Đăng nhập DPV Desktop"
+                       Style="{StaticResource PageTitleStyle}"
+                       Margin="0,10,0,0" />
+
+            <TextBlock Text="Nhập tài khoản nội bộ để tự động điều hướng vào đúng phân hệ (ADMIN, QUAN_LY_TONG hoặc TRUONG_BAN)."
+                       Style="{StaticResource PageSubtitleStyle}"
+                       Margin="0,4,0,16" />
+
+            <!-- Feedback Banner -->
+            <Border Visibility="{Binding HasFeedback, Converter={StaticResource BoolToVis}}"
+                    Background="{Binding FeedbackTone, Converter={StaticResource ToneToBgBrush}}"
+                    CornerRadius="10"
+                    Padding="12,10"
+                    Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="{Binding FeedbackTitle}"
+                               FontSize="12.5"
+                               FontWeight="Bold"
+                               Foreground="{Binding FeedbackTone, Converter={StaticResource ToneToFgBrush}}" />
+                    <TextBlock Text="{Binding FeedbackMessage}"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Margin="0,2,0,0"
+                               Foreground="{Binding FeedbackTone, Converter={StaticResource ToneToFgBrush}}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Email Field -->
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Text="Địa chỉ Email *"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           Margin="0,0,0,6" />
+                <TextBox Style="{StaticResource DpvTextBoxStyle}"
+                         Text="{Binding Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBool}}"
+                         TabIndex="0"
+                         ToolTip="Nhập Email tài khoản nội bộ (VD: admin@dpv.vn)" />
+                <TextBlock Text="{Binding EmailError}"
+                           Visibility="{Binding HasEmailError, Converter={StaticResource BoolToVis}}"
+                           Foreground="{StaticResource ErrorBrush}"
+                           FontSize="11.5"
+                           Margin="0,4,0,0"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Password Field -->
+            <StackPanel Margin="0,0,0,12">
+                <DockPanel Margin="0,0,0,6">
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="Mật khẩu *"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right"
+                            Content="Quên mật khẩu?"
+                            Command="{Binding ForgotPasswordCommand}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Padding="4,0"
+                            Cursor="Hand"
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="{StaticResource BrandPrimaryBrush}"
+                            HorizontalAlignment="Right" />
+                </DockPanel>
+
+                <controls:AuthPasswordBox Password="{Binding Password, Mode=TwoWay}"
+                                          Placeholder="Nhập mật khẩu tài khoản nội bộ"
+                                          HasError="{Binding HasPasswordError}"
+                                          IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBool}}"
+                                          TabIndex="1" />
+
+                <TextBlock Text="{Binding PasswordError}"
+                           Visibility="{Binding HasPasswordError, Converter={StaticResource BoolToVis}}"
+                           Foreground="{StaticResource ErrorBrush}"
+                           FontSize="11.5"
+                           Margin="0,4,0,0"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Remember Email -->
+            <CheckBox Content="Ghi nhớ Email đăng nhập trên máy này (không lưu mật khẩu)"
+                      IsChecked="{Binding RememberEmail, Mode=TwoWay}"
+                      IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBool}}"
+                      FontSize="12"
+                      Foreground="{StaticResource TextSecondaryBrush}"
+                      Margin="0,0,0,14"
+                      TabIndex="2" />
+
+            <!-- Primary Submit Button (Supports Enter key) -->
+            <Button Content="{Binding SubmitButtonText}"
+                    Command="{Binding LoginCommand}"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    IsDefault="True"
+                    Height="40"
+                    FontSize="13.5"
+                    TabIndex="3" />
+
+            <!-- Demo Role Quick Fill Panel (No plaintext passwords stored) -->
+            <Border Style="{StaticResource DpvSubtleCardStyle}" Margin="0,18,0,0">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock DockPanel.Dock="Left"
+                                   Text="CHỌN NHANH EMAIL THEO VAI TRÒ (MOCK DATA)"
+                                   FontSize="10.5"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock DockPanel.Dock="Right"
+                                   Text="POST /api/auth/login"
+                                   FontFamily="Consolas"
+                                   FontSize="10.5"
+                                   Foreground="{StaticResource TextMutedBrush}" />
+                    </DockPanel>
+
+                    <WrapPanel>
+                        <Button Content="ADMIN"
+                                Style="{StaticResource SmallActionButtonStyle}"
+                                Margin="0,0,6,6"
+                                Command="{Binding SelectDemoEmailCommand}"
+                                CommandParameter="admin@dpv.vn" />
+                        <Button Content="QUAN_LY_TONG"
+                                Style="{StaticResource SmallActionButtonStyle}"
+                                Margin="0,0,6,6"
+                                Command="{Binding SelectDemoEmailCommand}"
+                                CommandParameter="manager@dpv.vn" />
+                        <Button Content="TRUONG_BAN"
+                                Style="{StaticResource SmallActionButtonStyle}"
+                                Margin="0,0,6,6"
+                                Command="{Binding SelectDemoEmailCommand}"
+                                CommandParameter="truongban@dpv.vn" />
+                        <Button Content="Thử TK Web-only (HDV)"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="8,4"
+                                FontSize="11.5"
+                                Margin="0,0,0,6"
+                                Command="{Binding SelectDemoEmailCommand}"
+                                CommandParameter="tuananh.hdv@dpv.vn" />
+                    </WrapPanel>
+
+                    <CheckBox Content="Mô phỏng lỗi sai tài khoản / mật khẩu"
+                              IsChecked="{Binding SimulateInvalidLogin, Mode=TwoWay}"
+                              FontSize="11.5"
+                              Foreground="{StaticResource TextSecondaryBrush}"
+                              Margin="0,4,0,4" />
+
+                    <TextBlock Text="Nhập bất kỳ mật khẩu ≥ 6 ký tự để mô phỏng đăng nhập. Không lưu mật khẩu văn bản trong Mock Data."
+                               Style="{StaticResource CaptionTextStyle}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Policy Note: No Desktop Registration -->
+            <TextBlock Text="Theo UX/UI Master Specification, Desktop không hỗ trợ tự đăng ký tài khoản. Liên hệ ADMIN nếu cần cấp mới."
+                       Style="{StaticResource CaptionTextStyle}"
+                       TextAlignment="Center"
+                       Margin="0,14,0,0" />
+        </StackPanel>
+    </Border>
+</UserControl>
