@@ -50,5 +50,6 @@ public sealed class AuthShellViewModel : ViewModelBase
         Navigation.RegisterRoute(DesktopAuthRoute.Login, () => new LoginViewModel(AuthService, Navigation));
         Navigation.RegisterRoute(DesktopAuthRoute.ForgotPassword, () => new ForgotPasswordViewModel(AuthService, Navigation));
         Navigation.RegisterRoute(DesktopAuthRoute.VerifyOtp, () => new VerifyOtpViewModel(AuthService, Navigation));
+        Navigation.RegisterRoute(DesktopAuthRoute.ResetPassword, () => new ResetPasswordViewModel(AuthService, Navigation));
     }
 }
