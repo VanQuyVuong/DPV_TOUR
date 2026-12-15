@@ -1,33 +1,37 @@
-# TEAM HANDOFF — 15_MONGODB_DEMO
+# DPV TOUR Mini Web — Team Handoff
 
-## Đọc theo thứ tự
-1. `README.md` hiện có — mục tiêu, cách chạy demo và ranh giới database.
-2. `01_DESIGN/DEMO_SCOPE.md`, `AUTH_FLOW.md`, `COLLECTION_MODEL.md`, `ROLE_PERMISSION.md`.
-3. `COMMON/01_DEMO_DATA_CONTRACT.md`, `02_AUTH_AND_SECURITY.md`, `03_ROLE_PERMISSION_MATRIX.md`, `04_VIBE_CODING_RULES.md`, `05_INTEGRATION_AND_TESTS.md`.
-4. Đọc đúng `FUNCTIONS/README.md` trong role được giao.
-5. Mỗi chức năng có hai file: `*_SPEC.md` là yêu cầu nghiệp vụ; `*_AI_TASK.md` là prompt triển khai.
+## Project intent
 
-## Phạm vi role chính xác
-- ADMIN
-- QUAN_LY_TONG
-- KHACH_HANG
+Mini Web is a reduced functional slice of the original DPV TOUR repository. It is not a separate demo application or database.
 
-Không thêm HUONG_DAN_VIEN, TRUONG_BAN hoặc role khác vào MongoDB Demo. Các role này thuộc phạm vi hệ thống lớn hơn, không thuộc demo hiện tại.
+## Stack and integration
 
-## Nguồn dữ liệu demo
-- Database: `DPV_MongoDB_Demo`.
-- Collection và validator được định nghĩa trong `scripts/01_init_demo.js`.
-- Kiểm tra collection/role seed bằng `scripts/02_verify_demo.js`.
-- Không lấy 56-collection schema ở `04_DATABASE/Mongodb/schema/` làm schema của demo.
-- Không dùng database `dpv_tour_dulich`, `DPV_TourDuLich` hoặc `DPV_TourDuLich_V2` cho demo này.
+- Web: Next.js + React + TypeScript at `03_SOURCE_CODE/DPV.Web/`.
+- Backend: ASP.NET Core .NET 10 Modular Monolith at `03_SOURCE_CODE/DPV.Backend/DPV_BACKEND.slnx`.
+- Database: MongoDB using the approved DPV TOUR main data model. Current schema candidate/DB status must be checked before any DB work.
+- Only Web → Backend HTTP → Infrastructure → MongoDB. Web never connects directly to MongoDB.
 
-## Trạng thái triển khai
-Các màn hình Desktop/Web hiện có là template/scaffold/mock ở những phần được ghi rõ trong source. Script MongoDB định nghĩa cấu trúc dữ liệu demo, không chứng minh backend API hoặc nghiệp vụ đã được implement. Không tuyên bố một chức năng đã kết nối DB nếu chưa có code và test evidence.
+## Mini Web roles and functions
 
-## Nguyên tắc bàn giao
-- Chỉ làm chức năng được giao.
-- Không tạo Solution/project mới; làm trong repository hiện tại.
-- Không xóa/sửa các file sẵn có ngoài phạm vi được duyệt.
-- Không tự thêm collection/field/index/API/state.
-- Nếu chức năng UI không có collection tương ứng, ghi BLOCKED/OUT OF CURRENT DEMO DATA MODEL và báo người phụ trách.
-- Không commit/push/merge trừ khi người phụ trách giao riêng.
+Roles: ADMIN, QUAN_LY_TONG, KHACH_HANG.
+Functions: ADM-01..ADM-05, MGR-01..MGR-03, CUS-01..CUS-05. See `01_DESIGN/DEMO_SCOPE.md`.
+
+## Authentication phase 1
+
+Email + Password; public registration assigns KHACH_HANG server-side; no OTP, refresh token or password reset in phase 1 unless separately approved; never fake email verification.
+
+## Mandatory reading
+
+1. `README.md`
+2. `00_MINI_WEB_IMPLEMENTATION_BLUEPRINT.md`
+3. `01_DESIGN/`
+4. `COMMON/`
+5. Root `AGENTS.md`, project status/source of truth, platform rules, ADRs and approved business/API/DB docs.
+
+## No-go actions without approval
+
+No independent DB/schema/collections, no POC scripts or seed, no migration, no production DB connection, no package installation, no schema/API/role changes, no merge or remote push. Follow root Git rules.
+
+## Current status
+
+Blueprint/common contracts have been aligned to the intended architecture. Individual function SPEC/AI_TASK pairs still require revalidation/rewrite according to `FUNCTION_DOCS_REBUILD_PLAN.md`; do not treat their former POC-specific details as approved.

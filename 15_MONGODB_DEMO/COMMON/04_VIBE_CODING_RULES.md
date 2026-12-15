@@ -1,36 +1,38 @@
-# VIBE CODING RULES — DPV TOUR DEMO
+# AI Implementation Rules — DPV TOUR Mini Web
 
-## Trước khi sửa code
-1. Đọc `AGENTS.md`, `00_PROJECT_CONTROL/PROJECT_STATUS.md`, `SOURCE_OF_TRUTH.md`.
-2. Đọc `15_MONGODB_DEMO/README.md`, `TEAM_HANDOFF.md` và toàn bộ COMMON contract liên quan.
-3. Đọc đúng Function Spec và AI Task của chức năng được giao.
-4. Kiểm tra branch, `git status`, cấu trúc solution, module scaffold, API contract, MongoDB documents/repositories, client service và test hiện tại.
-5. Lập bảng file `REUSE / MODIFY / CREATE / NOT NEEDED / TO_VERIFY` bằng đường dẫn thật.
+## Before work
+1. Read root `AGENTS.md`, `PROJECT_STATUS.md`, `SOURCE_OF_TRUTH.md`, relevant ADRs and platform rules.
+2. Read `00_MINI_WEB_IMPLEMENTATION_BLUEPRINT.md` and the exact approved Function SPEC/AI_TASK.
+3. Inspect actual source files, project references, API contracts, database documents and tests on the current branch.
+4. Check branch, `git status`, diff and user changes.
+5. Produce a REUSE / MODIFY / CREATE / BLOCKED file plan with exact paths before coding.
 
-## Quy tắc không được vi phạm
-- Làm trên Solution/repository hiện tại; không tạo solution/backend/frontend song song.
-- Không đổi tên project/module hoặc cấu trúc đã được ADR duyệt.
-- Không sửa/xóa file ngoài scope; không xóa file hiện có.
-- Không tự thêm role, permission collection, collection, field, enum, API route, response envelope hoặc business state.
-- Không lấy schema 56 collections của database chính làm schema của `DPV_MongoDB_Demo`.
-- Không kết nối frontend trực tiếp MongoDB; chỉ gọi ASP.NET Core API.
-- Không để business rules trong controller hoặc UI.
-- Không tin account ID/role/price/status từ client khi backend phải tự xác định.
-- Không đưa secrets, PII, OTP hoặc token vào source/log.
-- Không chạy bootstrap script trên database khác `DPV_MongoDB_Demo`.
-- Không drop database/collection, xóa data, reset seed, chạy migration phá hủy.
-- Không commit/push/merge trừ khi có yêu cầu riêng.
+## Architecture rules
+- Reuse existing solution/projects/modules; do not create parallel app/solution.
+- Backend: Domain → Application → Infrastructure → API; preserve project reference boundaries in root `AGENTS.md`.
+- Web calls Backend only through HTTP shared API client; never MongoDB directly.
+- Keep controllers thin; business logic in Application/Domain.
+- Keep MongoDB Driver and BSON documents in Infrastructure.
+- API Request/Response contracts remain in `DPV_BACKEND/Contracts/<Module>/`, not Application.
+- Web routes in `app/`; feature UI/hooks/services/types in `features/<feature>/`; shared HTTP client in `lib/api/`.
 
-## Khi thiếu contract
-- Không tự bịa tên file/class/API/collection/field.
-- Ghi rõ câu hỏi, lựa chọn, tác động FE/BE/DB/QA.
-- Nếu cần thay schema/API, tạo đề xuất thay đổi và chờ người phụ trách duyệt.
-- Nếu chức năng UI không có dữ liệu trong 11 collections hiện tại, đánh dấu BLOCKED/OUT OF DEMO SCOPE.
+## Data and contract rules
+- Use only approved main DPV TOUR database design.
+- Never use POC collections/scripts/data for Mini Web.
+- Never invent collection, field, enum, role, permission, endpoint, DTO, error code or state.
+- If a required decision is missing, stop the dependent work and report it.
+- No database script, seed, migration or live DB mutation without explicit task approval.
 
-## Báo cáo sau task
-- File đã đọc và đường dẫn thật.
-- File reuse/modify/create.
-- API và collection thực tế đã dùng.
-- Rule quyền/ownership đã enforce.
-- Test command và kết quả thực tế.
-- Những phần chưa làm/blocked; không ghi PASS nếu chưa chạy.
+## Change and Git safety
+- Do not overwrite/delete unrelated user changes.
+- No package install, schema change, branch merge or remote push without approval where required by root rules.
+- Build/lint/test before a commit; separate independent work into separate Conventional Commits.
+- Do not claim test pass unless command was actually run.
+
+## Required report
+- Files read and source-of-truth evidence.
+- Files reused/modified/created and why.
+- API ↔ FE ↔ BE ↔ DB mapping.
+- Authorization/ownership checks.
+- Build/test commands and actual output.
+- Remaining blockers and decisions requiring owner approval.
