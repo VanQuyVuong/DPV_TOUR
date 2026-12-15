@@ -34,8 +34,29 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoOptions.ConnectionString));
         services.AddSingleton<MongoDbContext>();
 
+        var jwtOptions = new JwtOptions();
+        configuration.GetSection(JwtOptions.SectionName).Bind(jwtOptions);
+
+        if (string.IsNullOrWhiteSpace(jwtOptions.SecretKey) ||
+            System.Text.Encoding.UTF8.GetByteCount(jwtOptions.SecretKey) < 32)
+        {
+            throw new InvalidOperationException("Thiếu hoặc không hợp lệ cấu hình 'Jwt:SecretKey' (tối thiểu 32 byte).");
+        }
+
+        if (string.IsNullOrWhiteSpace(jwtOptions.Issuer))
+        {
+            throw new InvalidOperationException("Thiếu cấu hình 'Jwt:Issuer'.");
+        }
+
+        if (string.IsNullOrWhiteSpace(jwtOptions.Audience))
+        {
+            throw new InvalidOperationException("Thiếu cấu hình 'Jwt:Audience'.");
+        }
+
+        services.AddSingleton(jwtOptions);
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<IPasswordHasher, MicrosoftPasswordHasher>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddScoped<ITransactionUnitOfWork, MongoTransactionUnitOfWork>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
