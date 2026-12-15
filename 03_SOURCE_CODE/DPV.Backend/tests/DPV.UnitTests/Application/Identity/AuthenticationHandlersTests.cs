@@ -92,7 +92,7 @@ public sealed class AuthenticationHandlersTests
         for (var i = 1; i <= 4; i++)
         {
             var err = await Assert.ThrowsAsync<UnauthorizedAppException>(() =>
-                login.HandleAsync(new LoginCommand("lock@example.com", "WrongPass1")));
+                login.HandleAsync(new LoginCommand("lockuser", "WrongPass1")));
             Assert.Equal("INVALID_CREDENTIALS", err.ErrorCode);
             Assert.Equal(i, store.Accounts[0].FailedLoginCount);
             Assert.Null(store.Accounts[0].LockedUntilUtc);
@@ -100,7 +100,7 @@ public sealed class AuthenticationHandlersTests
 
         // 5th failure triggers 15-minute temporary lock without altering trang_thai
         var lockEx = await Assert.ThrowsAsync<LockedAppException>(() =>
-            login.HandleAsync(new LoginCommand("lock@example.com", "WrongPass1")));
+            login.HandleAsync(new LoginCommand("lockuser", "WrongPass1")));
         Assert.Equal("ACCOUNT_LOCKED", lockEx.ErrorCode);
         Assert.Equal(start.AddMinutes(15), store.Accounts[0].LockedUntilUtc);
         Assert.Equal(Account.ActiveStatus, store.Accounts[0].Status);
@@ -108,11 +108,11 @@ public sealed class AuthenticationHandlersTests
         // Even with the right password during lock window, login is rejected
         clock.Advance(TimeSpan.FromMinutes(10));
         await Assert.ThrowsAsync<LockedAppException>(() =>
-            login.HandleAsync(new LoginCommand("lock@example.com", "Password123")));
+            login.HandleAsync(new LoginCommand("lockuser", "Password123")));
 
         // After 15 minutes, account automatically unlocks and resets counters on success
         clock.Advance(TimeSpan.FromMinutes(6));
-        var success = await login.HandleAsync(new LoginCommand("lock@example.com", "Password123"));
+        var success = await login.HandleAsync(new LoginCommand("lockuser", "Password123"));
         Assert.False(string.IsNullOrWhiteSpace(success.AccessToken));
         Assert.Equal(0, store.Accounts[0].FailedLoginCount);
         Assert.Null(store.Accounts[0].LockedUntilUtc);
@@ -142,9 +142,26 @@ public sealed class AuthenticationHandlersTests
         var login = new LoginCommandHandler(store, store, hasher, new FakeTokenService(), clock);
 
         var ex = await Assert.ThrowsAsync<ForbiddenAppException>(() =>
-            login.HandleAsync(new LoginCommand("inactive@example.com", "Password123")));
+            login.HandleAsync(new LoginCommand("inactive01", "Password123")));
 
         Assert.Equal("ACCOUNT_NOT_ACTIVE", ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Login_WithEmailInsteadOfUsername_IsRejected()
+    {
+        var clock = new FakeDateTimeProvider(DateTime.UtcNow);
+        var store = new InMemoryAuthStore();
+        var hasher = new FakePasswordHasher();
+        var register = new RegisterCommandHandler(store, store, store, hasher, clock);
+        var login = new LoginCommandHandler(store, store, hasher, new FakeTokenService(), clock);
+
+        await register.HandleAsync(new RegisterCommand("onlyusername", "onlyemail@example.com", "Password123"));
+
+        var ex = await Assert.ThrowsAsync<UnauthorizedAppException>(() =>
+            login.HandleAsync(new LoginCommand("onlyemail@example.com", "Password123")));
+
+        Assert.Equal("INVALID_CREDENTIALS", ex.ErrorCode);
     }
 
     [Fact]

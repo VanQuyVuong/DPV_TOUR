@@ -51,10 +51,10 @@ public sealed class AuthEndpointsTests : IClassFixture<AuthEndpointsTests.AuthAp
             new RegisterRequest("another_user", "demo.customer@dpv.vn", "StrongPass1"));
         Assert.Equal(HttpStatusCode.Conflict, dupRes.StatusCode);
 
-        // 3. Login with real MicrosoftPasswordHasher & real JwtTokenService
+        // 3. Login with username (ten_dang_nhap) + password via real MicrosoftPasswordHasher & JwtTokenService
         var loginRes = await client.PostAsJsonAsync(
             "/api/v1/auth/login",
-            new LoginRequest("demo.customer@dpv.vn", "StrongPass1"));
+            new LoginRequest("demo_customer", "StrongPass1"));
         Assert.Equal(HttpStatusCode.OK, loginRes.StatusCode);
         var login = await loginRes.Content.ReadFromJsonAsync<LoginResponse>();
         Assert.NotNull(login);
@@ -91,7 +91,7 @@ public sealed class AuthEndpointsTests : IClassFixture<AuthEndpointsTests.AuthAp
 
         var res = await client.PostAsJsonAsync(
             "/api/v1/auth/login",
-            new LoginRequest("wrongpwd@dpv.vn", "WrongPass9"));
+            new LoginRequest("wrongpwd_user", "WrongPass9"));
 
         Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
         var error = await res.Content.ReadFromJsonAsync<ApiError>();

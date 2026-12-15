@@ -6,5 +6,5 @@ public sealed record RegisterRequest(
     string Password);
 
 public sealed record LoginRequest(
-    string Email,
+    string Username,
     string Password);

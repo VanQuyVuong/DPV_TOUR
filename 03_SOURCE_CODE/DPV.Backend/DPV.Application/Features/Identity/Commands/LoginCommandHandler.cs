@@ -6,7 +6,7 @@ using DPV.Application.Features.Identity.Validators;
 namespace DPV.Application.Features.Identity.Commands;
 
 public sealed record LoginCommand(
-    string Email,
+    string Username,
     string Password);
 
 public sealed class LoginCommandHandler
@@ -39,13 +39,13 @@ public sealed class LoginCommandHandler
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        IdentityValidators.ValidateLogin(command.Email, command.Password);
+        IdentityValidators.ValidateLogin(command.Username, command.Password);
 
-        var normalizedEmail = command.Email.Trim().ToLowerInvariant();
-        var account = await _accountRepository.GetByEmailAsync(normalizedEmail, cancellationToken);
+        var normalizedUsername = command.Username.Trim();
+        var account = await _accountRepository.GetByUsernameAsync(normalizedUsername, cancellationToken);
         if (account is null)
         {
-            throw new UnauthorizedAppException("INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng.");
+            throw new UnauthorizedAppException("INVALID_CREDENTIALS", "Tên đăng nhập hoặc mật khẩu không đúng.");
         }
 
         // Only accounts with trang_thai == "HOAT_DONG" may sign in.
@@ -79,7 +79,7 @@ public sealed class LoginCommandHandler
                     account.LockedUntilUtc);
             }
 
-            throw new UnauthorizedAppException("INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng.");
+            throw new UnauthorizedAppException("INVALID_CREDENTIALS", "Tên đăng nhập hoặc mật khẩu không đúng.");
         }
 
         account.RecordSuccessfulLogin(utcNow);

@@ -63,14 +63,18 @@ public static partial class IdentityValidators
         }
     }
 
-    public static void ValidateLogin(string? email, string? password)
+    public static void ValidateLogin(string? username, string? password)
     {
         var errors = new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
-        var trimmedEmail = email?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(trimmedEmail) || !EmailRegex().IsMatch(trimmedEmail))
+        var trimmedUsername = username?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedUsername))
         {
-            AddError(errors, "email", "Email đăng nhập không hợp lệ.");
+            AddError(errors, "username", "Tên đăng nhập không được để trống.");
+        }
+        else if (trimmedUsername.Length < 3 || trimmedUsername.Length > 100 || trimmedUsername.Any(char.IsWhiteSpace))
+        {
+            AddError(errors, "username", "Tên đăng nhập không hợp lệ.");
         }
 
         if (string.IsNullOrEmpty(password))

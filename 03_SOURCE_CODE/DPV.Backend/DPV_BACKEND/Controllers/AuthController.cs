@@ -55,7 +55,7 @@ public sealed class AuthController : ControllerBase
         CancellationToken cancellationToken)
     {
         var result = await _loginHandler.HandleAsync(
-            new LoginCommand(request.Email, request.Password),
+            new LoginCommand(request.Username, request.Password),
             cancellationToken);
 
         var response = new LoginResponse(
