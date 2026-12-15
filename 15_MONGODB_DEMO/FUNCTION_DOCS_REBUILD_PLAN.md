@@ -1,66 +1,51 @@
-# Function SPEC / AI_TASK Rebuild Plan
+# Mini Web Function Documentation — Completion & Governance
 
-**Status: REVIEW_REQUIRED — do not execute legacy function prompts until each pair is revalidated.**
+**Status: 13/13 SPEC + 13/13 AI_TASK files created on branch update3.**  
+**Readiness: DOCUMENTATION BASELINE COMPLETE; business implementation remains gated by source-of-truth approvals.**
 
-The former SPEC/AI_TASK files were written against an independent POC database, POC collections and OTP flow. The Mini Web now follows the DPV TOUR main repository architecture and approved main data model. Keep the old files for history; do not delete them in this task. Their business intent may be reused only after checking source-of-truth documents.
+## Authoritative function documents
 
-## Required rewrite for every function
+For Mini Web, use only the files ending in `_MINI_WEB_SPEC.md` and `_MINI_WEB_AI_TASK.md`. The older files ending in `_SPEC.md` and `_AI_TASK.md` are legacy POC documents retained for history; they are NOT implementation instructions.
 
-Every SPEC must contain:
-1. Purpose, actor, preconditions, main flow, alternate/exception flows.
-2. Business rules and state transitions with source references.
-3. Role/permission/ownership/department scope.
-4. Exact approved main MongoDB collections, fields, BSON types, references, indexes and validators; if not approved, mark BLOCKED.
-5. API contract: method, path, request, response, HTTP codes, error codes, auth policy.
-6. Backend flow and exact existing project paths: Controller → Application use case → interface → Infrastructure repository → MongoDB.
-7. Frontend flow and exact existing paths: route/page → component/hook → feature service → shared API client.
-8. FE/BE/DB integration mapping table.
-9. Acceptance criteria and unit/integration/E2E/negative security tests.
-10. Explicit out-of-scope behavior.
+| ID | Function | SPEC | AI_TASK |
+|---|---|---|---|
+| ADM-01 | Quản lý tài khoản | [SPEC](ADMIN/FUNCTIONS/ADM-01_MINI_WEB_SPEC.md) | [AI_TASK](ADMIN/FUNCTIONS/ADM-01_MINI_WEB_AI_TASK.md) |
+| ADM-02 | Tra cứu và gán vai trò | [SPEC](ADMIN/FUNCTIONS/ADM-02_MINI_WEB_SPEC.md) | [AI_TASK](ADMIN/FUNCTIONS/ADM-02_MINI_WEB_AI_TASK.md) |
+| ADM-03 | Tra cứu nhật ký kiểm toán | [SPEC](ADMIN/FUNCTIONS/ADM-03_MINI_WEB_SPEC.md) | [AI_TASK](ADMIN/FUNCTIONS/ADM-03_MINI_WEB_AI_TASK.md) |
+| ADM-04 | Hồ sơ quản trị và tài khoản đặc quyền | [SPEC](ADMIN/FUNCTIONS/ADM-04_MINI_WEB_SPEC.md) | [AI_TASK](ADMIN/FUNCTIONS/ADM-04_MINI_WEB_AI_TASK.md) |
+| ADM-05 | Tổng quan và danh mục quản trị | [SPEC](ADMIN/FUNCTIONS/ADM-05_MINI_WEB_SPEC.md) | [AI_TASK](ADMIN/FUNCTIONS/ADM-05_MINI_WEB_AI_TASK.md) |
+| MGR-01 | Quản lý phòng ban | [SPEC](MANAGER/FUNCTIONS/MGR-01_MINI_WEB_SPEC.md) | [AI_TASK](MANAGER/FUNCTIONS/MGR-01_MINI_WEB_AI_TASK.md) |
+| MGR-02 | Quản lý sản phẩm tour | [SPEC](MANAGER/FUNCTIONS/MGR-02_MINI_WEB_SPEC.md) | [AI_TASK](MANAGER/FUNCTIONS/MGR-02_MINI_WEB_AI_TASK.md) |
+| MGR-03 | Quản lý đợt khởi hành | [SPEC](MANAGER/FUNCTIONS/MGR-03_MINI_WEB_SPEC.md) | [AI_TASK](MANAGER/FUNCTIONS/MGR-03_MINI_WEB_AI_TASK.md) |
+| CUS-01 | Đăng ký Email + Password | [SPEC](CUSTOMER/FUNCTIONS/CUS-01_MINI_WEB_SPEC.md) | [AI_TASK](CUSTOMER/FUNCTIONS/CUS-01_MINI_WEB_AI_TASK.md) |
+| CUS-02 | Đăng nhập, đăng xuất và tài khoản hiện tại | [SPEC](CUSTOMER/FUNCTIONS/CUS-02_MINI_WEB_SPEC.md) | [AI_TASK](CUSTOMER/FUNCTIONS/CUS-02_MINI_WEB_AI_TASK.md) |
+| CUS-03 | Xem tour và đợt khởi hành công khai | [SPEC](CUSTOMER/FUNCTIONS/CUS-03_MINI_WEB_SPEC.md) | [AI_TASK](CUSTOMER/FUNCTIONS/CUS-03_MINI_WEB_AI_TASK.md) |
+| CUS-04 | Hồ sơ cá nhân | [SPEC](CUSTOMER/FUNCTIONS/CUS-04_MINI_WEB_SPEC.md) | [AI_TASK](CUSTOMER/FUNCTIONS/CUS-04_MINI_WEB_AI_TASK.md) |
+| CUS-05 | Tạo và xem booking của tôi | [SPEC](CUSTOMER/FUNCTIONS/CUS-05_MINI_WEB_SPEC.md) | [AI_TASK](CUSTOMER/FUNCTIONS/CUS-05_MINI_WEB_AI_TASK.md) |
 
-Every AI_TASK must contain:
-- Task ID and allowed files/paths.
-- Source files and docs that must be read.
-- REUSE / MODIFY / CREATE / BLOCKED file plan requirement.
-- Detailed implementation sequence.
-- API/DB contract references.
-- Test/build commands.
-- Git safety/commit rules.
-- Stop conditions and approval gates.
+## Important project readiness facts
 
-## Function inventory
+The repository's current `PROJECT_STATUS.md` says MongoDB is not started, the main schema is not approved, business requirements are not revalidated, the API Master Contract is not frozen, and business features are not implemented. Therefore the new documents intentionally distinguish:
+- confirmed repository architecture and source paths;
+- Mini Web scope requested by the owner;
+- candidate data collections to investigate;
+- decisions that are still DRAFT/CANDIDATE/TBD and must be approved.
 
-| ID | Function | SPEC | AI_TASK | Current instruction |
-|---|---|---|---|---|
-| ADM-01 | Quản lý tài khoản | Existing file in ADMIN/FUNCTIONS | Existing paired AI_TASK | Revalidate against main identity model |
-| ADM-02 | Danh mục role và gán role | Existing file in ADMIN/FUNCTIONS | Existing paired AI_TASK | Revalidate against approved role/permission model |
-| ADM-03 | Tra cứu nhật ký kiểm toán | Existing file in ADMIN/FUNCTIONS | Existing paired AI_TASK | Map to approved audit design |
-| ADM-04 | Hồ sơ quản trị/bootstrap tài khoản đặc quyền | Existing file in ADMIN/FUNCTIONS | Existing paired AI_TASK | No self-registration/seed without approval |
-| ADM-05 | Tổng quan và danh mục | Existing file in ADMIN/FUNCTIONS | Existing paired AI_TASK | Confirm exact dashboard metrics/reference entities |
-| MGR-01 | Quản lý phòng ban | Existing file in MANAGER/FUNCTIONS | Existing paired AI_TASK | Map to approved department/staff model |
-| MGR-02 | Quản lý sản phẩm tour | Existing file in MANAGER/FUNCTIONS | Existing paired AI_TASK | Use approved TOUR lifecycle |
-| MGR-03 | Quản lý đợt khởi hành | Existing file in MANAGER/FUNCTIONS | Existing paired AI_TASK | Use approved departure/capacity lifecycle |
-| CUS-01 | Đăng ký Email + Password | Existing file in CUSTOMER/FUNCTIONS | Existing paired AI_TASK | Replace OTP-only POC assumptions |
-| CUS-02 | Đăng nhập/logout/me | Existing file in CUSTOMER/FUNCTIONS | Existing paired AI_TASK | Replace OTP + refresh-session assumptions |
-| CUS-03 | Xem tour/đợt khởi hành công khai | Existing file in CUSTOMER/FUNCTIONS | Existing paired AI_TASK | Map to approved TOUR/DOT_KHOI_HANH |
-| CUS-04 | Hồ sơ cá nhân | Existing file in CUSTOMER/FUNCTIONS | Existing paired AI_TASK | Map to approved KHACH_HANG/account relation |
-| CUS-05 | Booking của tôi | Existing file in CUSTOMER/FUNCTIONS | Existing paired AI_TASK | Map to approved BOOKING and capacity rules |
+This prevents an AI agent from treating the 56-collection candidate schema, draft role matrix, draft API table, or old archived specs as approved contracts. For blocked decisions, the agent must complete discovery and report the exact questions; it must not invent missing rules or start dependent business implementation.
 
-## Approval gates
+## Legacy file handling
 
-- Do not execute a SPEC/AI_TASK while it still references `DPV_MongoDB_Demo`, POC `accounts`, OTP, refresh sessions, or POC-only collections.
-- Do not assume the candidate 56-collection script is approved; verify Decision Log and project status.
-- Do not invent API paths or field names. Freeze each contract in `05_API/API_MASTER_CONTRACT.md`.
-- Do not run MongoDB scripts, seed or migrations.
-- Do not code a blocked feature until required business/API/DB decisions are approved.
+- Keep old POC documents and scripts unchanged for history.
+- Never use old `*_SPEC.md` / `*_AI_TASK.md` pairs as current Mini Web tasks.
+- Never execute POC scripts or use POC collections (`accounts`, `customer_profiles`, `email_otp_challenges`, `refresh_sessions`, `audit_logs`) for the main project.
+- The authoritative Mini Web docs are the explicitly suffixed `*_MINI_WEB_*` files listed above.
 
-## Rebuild order
+## Completion checklist
 
-1. Revalidate common contracts and scope.
-2. Rebuild CUS-01/CUS-02 Authentication SPEC + AI_TASK.
-3. Rebuild CUS-03 public tour/departure read slice.
-4. Rebuild MGR-02/MGR-03 write slices.
-5. Rebuild CUS-04/CUS-05 customer profile and booking.
-6. Rebuild MGR-01 department.
-7. Rebuild ADM-01 through ADM-05.
-8. Run cross-document consistency audit for role, API, DB, FE paths and error contract.
+- [x] 13 function SPEC files created.
+- [x] 13 function AI_TASK files created.
+- [x] All 26 files state the main repository architecture and Git safety requirements.
+- [x] Candidate/unapproved DB, API, role and business decisions are marked as approval gates.
+- [ ] Cross-document review by project owner/team.
+- [ ] Business, DB, security and API decisions approved in canonical project docs.
+- [ ] Only then start implementation tasks.
