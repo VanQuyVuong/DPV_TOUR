@@ -1,3 +1,6 @@
+using DPV.Infrastructure.DependencyInjection;
+using DPV_BACKEND.Extensions;
+using DPV_BACKEND.Middleware;
 
 namespace DPV_BACKEND
 {
@@ -7,15 +10,15 @@ namespace DPV_BACKEND
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
-
             builder.Services.AddControllers();
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
+            builder.Services.AddInfrastructureServices(builder.Configuration);
+            builder.Services.AddAuthServices(builder.Configuration);
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            app.UseMiddleware<GlobalExceptionMiddleware>();
+
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
@@ -23,8 +26,8 @@ namespace DPV_BACKEND
 
             app.UseHttpsRedirection();
 
+            app.UseAuthentication();
             app.UseAuthorization();
-
 
             app.MapControllers();
 
