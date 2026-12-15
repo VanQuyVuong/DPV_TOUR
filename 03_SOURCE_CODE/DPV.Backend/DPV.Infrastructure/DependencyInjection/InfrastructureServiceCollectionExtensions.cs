@@ -1,6 +1,7 @@
 using DPV.Application.Common.Interfaces;
 using DPV.Infrastructure.Persistence.MongoDB.Configuration;
 using DPV.Infrastructure.Persistence.MongoDB.Repositories;
+using DPV.Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
@@ -34,6 +35,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<MongoDbContext>();
 
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
+        services.AddSingleton<IPasswordHasher, MicrosoftPasswordHasher>();
         services.AddScoped<ITransactionUnitOfWork, MongoTransactionUnitOfWork>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
