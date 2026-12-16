@@ -8,4 +8,5 @@ public static class MongoCollectionNames
     public const string TaiKhoan = "TAI_KHOAN";
     public const string VaiTro = "VAI_TRO";
     public const string TaiKhoanVaiTro = "TAI_KHOAN_VAI_TRO";
+    public const string DangKyChoXacMinh = "DANG_KY_CHO_XAC_MINH";
 }

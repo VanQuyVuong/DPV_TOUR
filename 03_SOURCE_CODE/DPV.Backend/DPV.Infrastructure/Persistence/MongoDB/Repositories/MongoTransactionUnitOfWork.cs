@@ -21,6 +21,12 @@ internal static class MongoTransactionContext
 
 public sealed class MongoTransactionUnitOfWork : ITransactionUnitOfWork
 {
+    private static readonly TimeSpan DefaultTransactionTimeout = TimeSpan.FromSeconds(25);
+    private static readonly TransactionOptions DefaultTransactionOptions = new(
+        readConcern: ReadConcern.Snapshot,
+        readPreference: ReadPreference.Primary,
+        writeConcern: WriteConcern.WMajority);
+
     private readonly MongoDbContext _context;
 
     public MongoTransactionUnitOfWork(MongoDbContext context)
@@ -34,27 +40,24 @@ public sealed class MongoTransactionUnitOfWork : ITransactionUnitOfWork
     {
         ArgumentNullException.ThrowIfNull(operation);
 
-        using var session = await _context.Client.StartSessionAsync(cancellationToken: cancellationToken);
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        linkedCts.CancelAfter(DefaultTransactionTimeout);
+
+        using var session = await _context.Client.StartSessionAsync(cancellationToken: linkedCts.Token);
         var previousSession = MongoTransactionContext.CurrentSession;
 
         try
         {
-            MongoTransactionContext.CurrentSession = session;
-            session.StartTransaction();
-
-            var result = await operation(cancellationToken);
-
-            await session.CommitTransactionAsync(cancellationToken);
-            return result;
-        }
-        catch
-        {
-            if (session.IsInTransaction)
-            {
-                await session.AbortTransactionAsync(CancellationToken.None);
-            }
-
-            throw;
+            // WithTransactionAsync handles automatic retries on TransientTransactionError (e.g., WriteConflict)
+            // and UnknownTransactionCommitResult while aborting immediately on business exceptions.
+            return await session.WithTransactionAsync(
+                async (activeSession, ct) =>
+                {
+                    MongoTransactionContext.CurrentSession = activeSession;
+                    return await operation(ct);
+                },
+                DefaultTransactionOptions,
+                linkedCts.Token);
         }
         finally
         {

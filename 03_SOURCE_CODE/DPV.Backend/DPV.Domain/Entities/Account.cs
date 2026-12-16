@@ -49,7 +49,7 @@ public sealed class Account
         UpdatedAtUtc = updatedAtUtc;
     }
 
-    public static Account CreateForPublicRegistration(
+    public static Account CreateVerifiedCustomerRegistration(
         string id,
         string username,
         string normalizedEmail,
@@ -62,7 +62,29 @@ public sealed class Account
             email: normalizedEmail,
             passwordHash: passwordHash,
             status: ActiveStatus,
-            isEmailVerified: false,
+            isEmailVerified: true,
+            phoneNumber: null,
+            failedLoginCount: 0,
+            lockedUntilUtc: null,
+            lastLoginAtUtc: null,
+            createdAtUtc: utcNow,
+            updatedAtUtc: utcNow);
+    }
+
+    public static Account CreateSeededAccount(
+        string id,
+        string username,
+        string normalizedEmail,
+        string passwordHash,
+        DateTime utcNow)
+    {
+        return new Account(
+            id: id,
+            username: username,
+            email: normalizedEmail,
+            passwordHash: passwordHash,
+            status: ActiveStatus,
+            isEmailVerified: true,
             phoneNumber: null,
             failedLoginCount: 0,
             lockedUntilUtc: null,

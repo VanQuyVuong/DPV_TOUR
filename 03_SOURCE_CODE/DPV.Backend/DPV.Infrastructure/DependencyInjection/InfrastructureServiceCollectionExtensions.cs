@@ -1,4 +1,6 @@
+using System.Text;
 using DPV.Application.Common.Interfaces;
+using DPV.Infrastructure.Email;
 using DPV.Infrastructure.Persistence.MongoDB.Configuration;
 using DPV.Infrastructure.Persistence.MongoDB.Repositories;
 using DPV.Infrastructure.Security;
@@ -38,7 +40,7 @@ public static class InfrastructureServiceCollectionExtensions
         configuration.GetSection(JwtOptions.SectionName).Bind(jwtOptions);
 
         if (string.IsNullOrWhiteSpace(jwtOptions.SecretKey) ||
-            System.Text.Encoding.UTF8.GetByteCount(jwtOptions.SecretKey) < 32)
+            Encoding.UTF8.GetByteCount(jwtOptions.SecretKey) < 32)
         {
             throw new InvalidOperationException("Thiếu hoặc không hợp lệ cấu hình 'Jwt:SecretKey' (tối thiểu 32 byte).");
         }
@@ -53,13 +55,30 @@ public static class InfrastructureServiceCollectionExtensions
             throw new InvalidOperationException("Thiếu cấu hình 'Jwt:Audience'.");
         }
 
+        var otpOptions = new OtpOptions();
+        configuration.GetSection(OtpOptions.SectionName).Bind(otpOptions);
+
+        if (string.IsNullOrWhiteSpace(otpOptions.SecretKey) ||
+            Encoding.UTF8.GetByteCount(otpOptions.SecretKey) < 32)
+        {
+            throw new InvalidOperationException("Thiếu hoặc không hợp lệ cấu hình 'Otp:SecretKey' (tối thiểu 32 byte).");
+        }
+
+        var smtpOptions = new SmtpOptions();
+        configuration.GetSection(SmtpOptions.SectionName).Bind(smtpOptions);
+
         services.AddSingleton(jwtOptions);
+        services.AddSingleton(otpOptions);
+        services.AddSingleton(smtpOptions);
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<IPasswordHasher, MicrosoftPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
+        services.AddSingleton<IOtpService, SecureOtpService>();
+        services.AddScoped<IEmailService, MailKitEmailService>();
         services.AddScoped<ITransactionUnitOfWork, MongoTransactionUnitOfWork>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
+        services.AddScoped<IPendingRegistrationRepository, PendingRegistrationRepository>();
 
         return services;
     }

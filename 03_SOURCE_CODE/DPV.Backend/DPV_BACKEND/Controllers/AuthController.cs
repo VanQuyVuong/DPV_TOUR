@@ -11,40 +11,89 @@ namespace DPV_BACKEND.Controllers;
 [Route("api/v1/auth")]
 public sealed class AuthController : ControllerBase
 {
-    private readonly RegisterCommandHandler _registerHandler;
+    private readonly RequestRegisterOtpCommandHandler _requestRegisterOtpHandler;
+    private readonly VerifyRegisterOtpCommandHandler _verifyRegisterOtpHandler;
+    private readonly ResendRegisterOtpCommandHandler _resendRegisterOtpHandler;
     private readonly LoginCommandHandler _loginHandler;
     private readonly GetCurrentUserQueryHandler _currentUserHandler;
 
     public AuthController(
-        RegisterCommandHandler registerHandler,
+        RequestRegisterOtpCommandHandler requestRegisterOtpHandler,
+        VerifyRegisterOtpCommandHandler verifyRegisterOtpHandler,
+        ResendRegisterOtpCommandHandler resendRegisterOtpHandler,
         LoginCommandHandler loginHandler,
         GetCurrentUserQueryHandler currentUserHandler)
     {
-        _registerHandler = registerHandler;
+        _requestRegisterOtpHandler = requestRegisterOtpHandler;
+        _verifyRegisterOtpHandler = verifyRegisterOtpHandler;
+        _resendRegisterOtpHandler = resendRegisterOtpHandler;
         _loginHandler = loginHandler;
         _currentUserHandler = currentUserHandler;
     }
 
-    [HttpPost("register")]
+    [HttpPost("register/request-otp")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status201Created)]
-    public async Task<ActionResult<RegisterResponse>> Register(
-        [FromBody] RegisterRequest request,
+    [ProducesResponseType(typeof(RequestRegisterOtpResponse), StatusCodes.Status202Accepted)]
+    public async Task<ActionResult<RequestRegisterOtpResponse>> RequestRegisterOtp(
+        [FromBody] RequestRegisterOtpRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await _registerHandler.HandleAsync(
-            new RegisterCommand(request.Username, request.Email, request.Password),
+        var result = await _requestRegisterOtpHandler.HandleAsync(
+            new RequestRegisterOtpCommand(request.Username, request.Email, request.Password),
             cancellationToken);
 
-        var response = new RegisterResponse(
+        var response = new RequestRegisterOtpResponse(
+            Email: result.Email,
+            OtpExpiresInSeconds: result.OtpExpiresInSeconds,
+            ResendAfterSeconds: result.ResendAfterSeconds,
+            RegistrationExpiresAtUtc: result.RegistrationExpiresAtUtc,
+            Message: result.Message);
+
+        return StatusCode(StatusCodes.Status202Accepted, response);
+    }
+
+    [HttpPost("register/verify-otp")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(VerifyRegisterOtpResponse), StatusCodes.Status201Created)]
+    public async Task<ActionResult<VerifyRegisterOtpResponse>> VerifyRegisterOtp(
+        [FromBody] VerifyRegisterOtpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _verifyRegisterOtpHandler.HandleAsync(
+            new VerifyRegisterOtpCommand(request.Email, request.Otp),
+            cancellationToken);
+
+        var response = new VerifyRegisterOtpResponse(
             AccountId: result.AccountId,
             Username: result.Username,
             Email: result.Email,
             Roles: result.Roles,
             Status: result.Status,
-            EmailVerified: result.EmailVerified);
+            EmailVerified: result.EmailVerified,
+            Message: result.Message);
 
         return StatusCode(StatusCodes.Status201Created, response);
+    }
+
+    [HttpPost("register/resend-otp")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ResendRegisterOtpResponse), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ResendRegisterOtpResponse>> ResendRegisterOtp(
+        [FromBody] ResendRegisterOtpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _resendRegisterOtpHandler.HandleAsync(
+            new ResendRegisterOtpCommand(request.Email),
+            cancellationToken);
+
+        var response = new ResendRegisterOtpResponse(
+            Email: result.Email,
+            OtpExpiresInSeconds: result.OtpExpiresInSeconds,
+            ResendAfterSeconds: result.ResendAfterSeconds,
+            RemainingResends: result.RemainingResends,
+            Message: result.Message);
+
+        return Ok(response);
     }
 
     [HttpPost("login")]

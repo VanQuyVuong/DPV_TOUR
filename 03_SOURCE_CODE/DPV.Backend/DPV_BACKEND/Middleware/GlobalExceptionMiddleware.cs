@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using DPV.Application.Common.Exceptions;
 using DPV_BACKEND.Common;
@@ -36,6 +37,13 @@ public sealed class GlobalExceptionMiddleware
                 context.TraceIdentifier);
 
             var lockedUntil = ex is LockedAppException lockedEx ? lockedEx.LockedUntilUtc : null;
+            var retryAfter = ex is TooManyRequestsAppException rateLimitEx ? rateLimitEx.RetryAfterSeconds : null;
+
+            if (retryAfter.HasValue && retryAfter.Value > 0 && !context.Response.HasStarted)
+            {
+                context.Response.Headers.RetryAfter = retryAfter.Value.ToString(CultureInfo.InvariantCulture);
+            }
+
             var payload = new ApiError(
                 Type: "about:blank",
                 Title: ex.Message,
@@ -43,7 +51,8 @@ public sealed class GlobalExceptionMiddleware
                 Code: ex.ErrorCode,
                 TraceId: context.TraceIdentifier,
                 Errors: ex.Errors,
-                LockedUntilUtc: lockedUntil);
+                LockedUntilUtc: lockedUntil,
+                RetryAfterSeconds: retryAfter);
 
             await WriteErrorAsync(context, ex.StatusCode, payload);
         }

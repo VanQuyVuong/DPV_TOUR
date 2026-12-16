@@ -72,3 +72,30 @@ public sealed class NotFoundAppException : AppException
     {
     }
 }
+
+public sealed class BadRequestAppException : AppException
+{
+    public BadRequestAppException(string errorCode, string message)
+        : base(400, errorCode, message)
+    {
+    }
+}
+
+public sealed class TooManyRequestsAppException : AppException
+{
+    public int? RetryAfterSeconds { get; }
+
+    public TooManyRequestsAppException(string errorCode, string message, int? retryAfterSeconds = null)
+        : base(429, errorCode, message)
+    {
+        RetryAfterSeconds = retryAfterSeconds;
+    }
+}
+
+public sealed class ServiceUnavailableAppException : AppException
+{
+    public ServiceUnavailableAppException(string errorCode, string message)
+        : base(503, errorCode, message)
+    {
+    }
+}
