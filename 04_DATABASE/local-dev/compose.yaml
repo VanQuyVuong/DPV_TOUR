@@ -13,5 +13,52 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  mongodb-rs-init:
+    image: mongo:8.0
+    container_name: dpv-mongodb-rs-init
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: "no"
+    entrypoint:
+      - bash
+      - -c
+      - |
+        mongosh --host mongodb:27017 --quiet --eval '
+          const hello = db.hello();
+          if (!hello.setName) {
+            try {
+              rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] });
+              print("[mongodb-rs-init] Initiated Replica Set rs0.");
+            } catch (err) {
+              if (err.codeName !== "AlreadyInitialized") {
+                throw err;
+              }
+              print("[mongodb-rs-init] Replica Set rs0 already initialized.");
+            }
+          } else {
+            print("[mongodb-rs-init] Replica Set already active: " + hello.setName);
+          }
+
+          for (let attempt = 1; attempt <= 30; attempt++) {
+            const status = db.hello();
+            if (status.setName === "rs0" && status.isWritablePrimary === true) {
+              print("[mongodb-rs-init] Verified setName=rs0, isWritablePrimary=true.");
+              quit(0);
+            }
+            sleep(1000);
+          }
+          throw new Error("Timed out waiting for Replica Set rs0 primary election.");
+        '
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: dpv-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
 volumes:
   dpv_mongodb_local_data:

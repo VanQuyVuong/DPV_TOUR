@@ -1,67 +1,88 @@
-# MongoDB Setup Guide (Windows)
+# MongoDB Setup Guide (Windows) — Replica Set `rs0` & `dpv_tour_dulich`
 
-Có hai cách chạy local. Ưu tiên Docker Compose vì dễ tái tạo môi trường và bật replica set cho kiểm thử transaction. Native Windows chỉ dùng khi nhóm muốn cài MongoDB như Windows Service.
+Hệ thống DPV TOUR sử dụng **MongoDB Replica Set `rs0`** (bắt buộc để hỗ trợ MongoDB Multi-Document Transaction trong AUTH-03 và nghiệp vụ Booking) và duy nhất database chính thức **`dpv_tour_dulich`**.
 
-## Option A — Docker Desktop (recommended for team consistency)
+---
 
-1. Cài Docker Desktop và bật Linux containers.
-2. Mở PowerShell tại repository root.
-3. Chạy:
+## Phương án A — Native Windows MongoDB Service (Giữ nguyên 100% dữ liệu hiện có)
 
-```powershell
-cd 04_DATABASE/local-dev
-Copy-Item .env.example .env
-docker compose up -d
-docker ps
-```
+Áp dụng khi máy Windows đã cài sẵn MongoDB Community Server dưới dạng Windows Service (`MongoDB`).
 
-4. Khởi tạo replica set một lần:
+### Bước 1 — Kiểm tra service và đường dẫn cấu hình trước khi sửa
 
 ```powershell
-docker exec -it dpv-mongodb mongosh --quiet --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+Get-CimInstance Win32_Service | Where-Object { $_.Name -match 'mongo' } | Select-Object Name, State, PathName
 ```
 
-5. Kiểm tra:
+Ví dụ trên MongoDB Server 8.3:
+- File cấu hình: `C:\Program Files\MongoDB\Server\8.3\bin\mongod.cfg`
+- Thư mục dữ liệu (bảo toàn 100%): `C:\Program Files\MongoDB\Server\8.3\data`
+
+### Bước 2 — Bật Replica Set `rs0` an toàn (mở PowerShell với quyền Administrator)
 
 ```powershell
-docker exec -it dpv-mongodb mongosh --quiet --eval "db.adminCommand({ping:1})"
-docker exec -it dpv-mongodb mongosh --quiet --eval "rs.status().ok"
+# 1. Sao lưu file cấu hình gốc trước khi chỉnh sửa
+Copy-Item "C:\Program Files\MongoDB\Server\8.3\bin\mongod.cfg" "C:\Program Files\MongoDB\Server\8.3\bin\mongod.cfg.bak"
+
+# 2. Mở mongod.cfg và bỏ comment phần replication:
+# replication:
+#   replSetName: rs0
+# (Giữ nguyên storage.dbPath, net.port: 27017 và net.bindIp: 127.0.0.1)
+
+# 3. Khởi động lại Windows Service MongoDB (KHÔNG xóa dữ liệu trong folder data)
+Restart-Service MongoDB
+Get-Service MongoDB
 ```
 
-6. Compass connection string:
+### Bước 3 — Khởi tạo Replica Set `rs0` một lần duy nhất & kiểm tra
+
+```powershell
+mongosh "mongodb://127.0.0.1:27017" --eval 'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27017" }] })'
+```
+
+Chờ vài giây rồi xác minh `setName: "rs0"` và `isWritablePrimary: true`:
+
+```powershell
+mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --quiet --eval "JSON.stringify({ ok: db.adminCommand({ping:1}).ok, setName: db.hello().setName, isWritablePrimary: db.hello().isWritablePrimary })"
+```
+
+---
+
+## Phương án B — Docker Desktop + Compose (Khuyến nghị đồng bộ cho thành viên mới)
+
+Nếu chưa cài MongoDB trên Windows (hoặc đã tạm dừng dịch vụ `MongoDB` standalone đang giữ cổng 27017):
+
+```powershell
+docker compose -f 04_DATABASE/local-dev/compose.yaml up -d
+```
+
+Compose tự khởi chạy MongoDB 8.0 Replica Set `rs0` (`dpv_mongodb_local_data`), tự chạy `mongodb-rs-init` an toàn và mở thêm Mailpit (`http://127.0.0.1:8025`).
+
+---
+
+## Khởi tạo Database chính thức `dpv_tour_dulich` (Cho mọi thành viên)
+
+Connection string chuẩn (Backend & Compass):
 
 ```text
-mongodb://localhost:27017/?replicaSet=rs0
+mongodb://127.0.0.1:27017/?replicaSet=rs0
 ```
 
-## Option B — Native Windows Service
+Chạy đúng thứ tự 3 bước sau từ thư mục gốc repository:
 
-1. Tải MongoDB Community Server bản Windows MSI từ trang chính thức MongoDB và cài như Windows Service.
-2. Cài MongoDB Shell (`mongosh`) riêng nếu bộ cài không kèm.
-3. Mở PowerShell và kiểm tra service:
+1. **Schema thuần cấu trúc (57 collections, 101 indexes, TTL index):**
+   ```powershell
+   mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\Mongodb\schema\DPV_TourDuLich_MONGODB_SCHEMA_V2_57_COLLECTIONS.js"
+   ```
+2. **Mandatory Reference Seed (5 `VAI_TRO` + 6 `LOAI_TOUR`, UTF-8 chuẩn):**
+   ```powershell
+   mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
+   ```
+3. **Bootstrap ADMIN đầu tiên & (tùy chọn) Demo Users / Demo Catalog:**
+   Xem chi tiết tại `04_DATABASE/seed/README.md`.
 
-```powershell
-Get-Service MongoDB
-Start-Service MongoDB
-Get-Service MongoDB
-mongosh "mongodb://localhost:27017" --eval "db.adminCommand({ping:1})"
-```
+## Lưu ý an toàn
 
-4. Nếu cần transaction testing, MongoDB standalone chưa đủ. Cần cấu hình replica set trong file `mongod.cfg`, restart service và chạy `rs.initiate()` theo tài liệu MongoDB chính thức. Không chỉnh config service máy đang dùng chung nếu chưa backup file cấu hình và được phép.
-5. Không mở bind address ra mạng. Giữ `bindIp` localhost cho máy dev cá nhân.
-
-## Chọn database name
-
-Local database dự kiến: `dpv_tour_dulich_dev`. Đây chỉ là tên môi trường local; tên staging/production cần quyết định riêng.
-
-## Troubleshooting nhanh
-
-- Port 27017 đang được dùng: `Get-NetTCPConnection -LocalPort 27017 -State Listen`; xác định process/service trước khi dừng, không kill tùy tiện.
-- Docker daemon chưa chạy: mở Docker Desktop, đợi Engine ready rồi thử lại.
-- `mongosh` không nhận lệnh: cài MongoDB Shell hoặc dùng `docker exec ... mongosh`.
-- Replica set chưa initialized: chạy `rs.initiate()` đúng một lần; kiểm tra `rs.status()` nếu báo đã khởi tạo.
-- Không kết nối được: kiểm tra service/container, port binding, firewall và URI.
-
-## Safety
-
-Local setup không phải production configuration. Không dùng no-auth local container trên server, không expose port 27017 công khai, không nhập dữ liệu khách hàng thật. Không chạy script legacy/candidate trong `99_ARCHIVE/`.
+- Không dùng cấu hình no-auth local cho staging/production; giữ `bindIp: 127.0.0.1`.
+- Không chạy các script legacy/archive trong `99_ARCHIVE/` hay POC demo trong `15_MONGODB_DEMO/scripts/`.
+- Tuyệt đối không xóa dữ liệu/database cũ của cá nhân khi không có yêu cầu.

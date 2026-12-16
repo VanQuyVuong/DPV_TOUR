@@ -1,14 +1,26 @@
-# MongoDB candidate
+# MongoDB Schema V2 Chính thức (57 Collections — Thuần Cấu Trúc)
 
-- Schema: `schema/DPV_TourDuLich_MONGODB_SCHEMA_V2_56_COLLECTIONS.js`
-- Tool: MongoDB Shell (`mongosh`)
-- Database target: `DPV_TourDuLich_V2`
-- Không phải demo auth nhỏ ở `15_MONGODB_DEMO`; đây là schema ứng viên cho hệ thống DPV TourDuLich đầy đủ.
+- **File schema duy nhất chính thức:** `schema/DPV_TourDuLich_MONGODB_SCHEMA_V2_57_COLLECTIONS.js` (56 collections V2 gốc + `DANG_KY_CHO_XAC_MINH` cho AUTH-03)
+- **Database chính thức:** `dpv_tour_dulich`
+- **Công cụ:** MongoDB Shell (`mongosh`) + Replica Set `rs0` (bắt buộc cho MongoDB Transaction)
+- **Nguyên tắc tách biệt:** File Schema chỉ tạo collections, JSON Schema validators và 101 indexes (gồm TTL index). **Không** chứa dữ liệu seed hay tài khoản.
 
-Chạy từ CMD/PowerShell (thay đường dẫn theo máy):
+## Quy trình khởi tạo chuẩn cho thành viên mới (3 bước bắt buộc)
+
+### Bước 1 — Khởi tạo cấu trúc Schema (57 Collections)
 
 ```powershell
-mongosh "mongodb://127.0.0.1:27017" --file ".\04_DATABASE\MONGODB\schema\DPV_TourDuLich_MONGODB_SCHEMA_V2_56_COLLECTIONS.js"
+mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\Mongodb\schema\DPV_TourDuLich_MONGODB_SCHEMA_V2_57_COLLECTIONS.js"
 ```
 
-Nên review schema trên database local mới trước. Script không drop database, nhưng có thể cập nhật validator của collection đã tồn tại cùng tên trong database đích.
+### Bước 2 — Chạy Mandatory Reference Seed (5 `VAI_TRO` + 6 `LOAI_TOUR`)
+
+```powershell
+mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
+```
+
+### Bước 3 — Bootstrap tài khoản `ADMIN` đầu tiên (qua Backend CLI)
+
+Xem hướng dẫn chi tiết tại `04_DATABASE/seed/README.md` (sử dụng `dotnet user-secrets` + `--seed-admin`, tuyệt đối không lưu mật khẩu plaintext vào Git).
+
+> **Ghi chú an toàn:** Tất cả script đều idempotent (`createCollection` bỏ qua nếu đã tồn tại, `updateOne` + `$setOnInsert` không ghi đè dữ liệu hiện có, không bao giờ drop database hay xóa dữ liệu). File backup V2 cũ đã được lưu trữ tại `99_ARCHIVE/legacy-database/DPV_TourDuLich_MONGODB_SCHEMA_V2_56_COLLECTIONS.js.bak`.
