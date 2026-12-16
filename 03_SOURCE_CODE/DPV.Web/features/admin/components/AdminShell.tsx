@@ -152,10 +152,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
         reportForbidden,
       }}
     >
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-start">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-200 bg-white">
-          <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
+        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col border-r border-slate-200 bg-white">
+          <div className="shrink-0 flex items-center gap-3 border-b border-slate-200 px-5 py-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white">
               DPV
             </div>
@@ -169,9 +169,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">{renderNav()}</div>
+          <div className="flex-1 min-h-0 overflow-y-auto">{renderNav()}</div>
 
-          <div className="border-t border-slate-200 p-4 space-y-2.5">
+          <div className="shrink-0 border-t border-slate-200 bg-white p-4 space-y-2.5">
             <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 Đang đăng nhập
@@ -210,8 +210,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
               className="fixed inset-0 bg-slate-900/40"
               onClick={() => setMobileNavOpen(false)}
             />
-            <div className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div className="relative z-10 flex h-dvh w-72 max-w-[85vw] flex-col bg-white shadow-xl">
+              <div className="shrink-0 flex items-center justify-between border-b border-slate-200 px-5 py-4">
                 <span className="text-sm font-bold text-slate-900">
                   DPV TOUR — ADMIN
                 </span>
@@ -223,16 +223,38 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   Đóng
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 min-h-0 overflow-y-auto">
                 {renderNav(() => setMobileNavOpen(false))}
               </div>
-              <div className="border-t border-slate-200 p-4">
+              <div className="shrink-0 border-t border-slate-200 bg-white p-4 space-y-2.5">
+                <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Đang đăng nhập
+                  </p>
+                  <p className="text-sm font-bold text-slate-900 truncate">
+                    {state.workspace.username}
+                  </p>
+                  <p className="text-xs text-blue-700 font-medium">
+                    {state.workspace.roleCode}
+                  </p>
+                </div>
+
+                {state.validRoles.length > 1 ? (
+                  <Link
+                    href="/role/select"
+                    onClick={() => setMobileNavOpen(false)}
+                    className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Đổi vai trò làm việc
+                  </Link>
+                ) : null}
+
                 <button
                   type="button"
                   onClick={logout}
-                  className="w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
                 >
-                  Đăng xuất ({state.workspace.username})
+                  Đăng xuất
                 </button>
               </div>
             </div>
@@ -240,7 +262,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         ) : null}
 
         {/* Main Column */}
-        <div className="flex flex-1 flex-col min-w-0">
+        <div className="flex flex-1 min-h-screen flex-col min-w-0">
           <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3.5 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 min-w-0">
               <button
