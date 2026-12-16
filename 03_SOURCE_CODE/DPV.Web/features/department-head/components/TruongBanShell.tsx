@@ -132,6 +132,40 @@ export function TruongBanShell({ children }: { children: ReactNode }) {
     </nav>
   );
 
+  const renderFooter = (onNavigate?: () => void) => (
+    <div className="shrink-0 border-t border-slate-200 bg-white p-4 space-y-2.5">
+      <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          Đang đăng nhập
+        </p>
+        <p className="text-sm font-bold text-slate-900 truncate">
+          {state.workspace.username}
+        </p>
+        <p className="text-xs text-blue-700 font-medium">
+          {state.workspace.roleDisplayName}
+        </p>
+      </div>
+
+      {state.validRoles.length > 1 ? (
+        <Link
+          href="/role/select"
+          onClick={onNavigate}
+          className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          Đổi vai trò
+        </Link>
+      ) : null}
+
+      <button
+        type="button"
+        onClick={logout}
+        className="w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+      >
+        Đăng xuất
+      </button>
+    </div>
+  );
+
   return (
     <TruongBanAuthProvider
       value={{
@@ -142,42 +176,47 @@ export function TruongBanShell({ children }: { children: ReactNode }) {
         reportForbidden,
       }}
     >
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex">
-        <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 bg-white">
-          <div className="border-b border-slate-200 px-5 py-4">
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-start">
+        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col border-r border-slate-200 bg-white">
+          <div className="shrink-0 border-b border-slate-200 px-5 py-4">
             <p className="text-xs font-bold uppercase tracking-wider text-blue-600">DPV TOUR</p>
             <p className="mt-0.5 text-base font-bold text-slate-900">Trưởng ban</p>
           </div>
-          <div className="flex-1 overflow-y-auto">{renderNav()}</div>
-          <div className="border-t border-slate-200 p-4 space-y-3">
-            <div>
-              <p className="text-xs font-semibold text-slate-900 truncate">{state.workspace.username}</p>
-              <p className="text-[11px] text-slate-500">{state.workspace.roleDisplayName}</p>
-            </div>
-            {state.validRoles.length > 1 ? (
-              <Link
-                href="/role/select"
-                className="block w-full rounded-lg border border-slate-200 px-3 py-1.5 text-center text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Đổi vai trò
-              </Link>
-            ) : null}
-            <button
-              type="button"
-              onClick={logout}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              Đăng xuất
-            </button>
-          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto">{renderNav()}</div>
+          {renderFooter()}
         </aside>
 
-        <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        {mobileNavOpen ? (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <div
+              className="fixed inset-0 bg-slate-900/40"
+              onClick={() => setMobileNavOpen(false)}
+            />
+            <div className="relative z-10 flex h-dvh w-72 max-w-[85vw] flex-col bg-white shadow-xl">
+              <div className="shrink-0 flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <span className="text-sm font-bold text-slate-900">DPV TOUR — Trưởng ban</span>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="rounded-lg px-2 py-1 text-sm font-semibold text-slate-500 hover:bg-slate-100"
+                >
+                  Đóng
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto">
+                {renderNav(() => setMobileNavOpen(false))}
+              </div>
+              {renderFooter(() => setMobileNavOpen(false))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex flex-1 min-h-screen flex-col min-w-0">
           <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3 lg:px-8 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setMobileNavOpen((prev) => !prev)}
+                onClick={() => setMobileNavOpen(true)}
                 className="lg:hidden rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700"
               >
                 Menu
@@ -191,12 +230,6 @@ export function TruongBanShell({ children }: { children: ReactNode }) {
               {state.workspace.username}
             </span>
           </header>
-
-          {mobileNavOpen ? (
-            <div className="lg:hidden border-b border-slate-200 bg-white">
-              {renderNav(() => setMobileNavOpen(false))}
-            </div>
-          ) : null}
 
           <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
         </div>
