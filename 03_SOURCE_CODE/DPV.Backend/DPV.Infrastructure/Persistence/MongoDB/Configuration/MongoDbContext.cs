@@ -42,4 +42,13 @@ public sealed class MongoDbContext
 
     public IMongoCollection<NhatKyHeThongDocument> NhatKyHeThong =>
         Database.GetCollection<NhatKyHeThongDocument>(MongoCollectionNames.NhatKyHeThong);
+
+    public IMongoCollection<QuyenDocument> Quyen =>
+        Database.GetCollection<QuyenDocument>(MongoCollectionNames.Quyen);
+
+    public IMongoCollection<VaiTroQuyenDocument> VaiTroQuyen =>
+        Database.GetCollection<VaiTroQuyenDocument>(MongoCollectionNames.VaiTroQuyen);
+
+    public IMongoCollection<LichSuVaiTroDocument> LichSuVaiTro =>
+        Database.GetCollection<LichSuVaiTroDocument>(MongoCollectionNames.LichSuVaiTro);
 }
