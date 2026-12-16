@@ -55,25 +55,25 @@ const DEFAULT_ACCOUNTS = [
   {
     ten_dang_nhap: 'demo_admin',
     email: 'demo.admin@dpv-tour.local',
-    password_hash: 'AQAAAAIAAYagAAAAEKY1eiKziawyEzkGGdeap8sSwTec0qZfQrTX38PUAK+xldrKtuEoInvrD6yxDPe6CQ==',
+    password_hash: 'AQAAAAIAAYagAAAAEJ3CIKktbH2QlG1DZ+w2r+h56ZhCzcZpmkfm3947H7m/rH4D309p1ZDN5R+t6IWj0A==',
     role_code: 'ADMIN'
   },
   {
     ten_dang_nhap: 'demo_quanly',
     email: 'demo.quanly@dpv-tour.local',
-    password_hash: 'AQAAAAIAAYagAAAAEP16Xes62SpWUOWs7IBg1Mx61B0DxoFvLdNUt9JMDkPmQeK8XijKcrrnAgp9dp7KvQ==',
+    password_hash: 'AQAAAAIAAYagAAAAED/9f0zcjuos05YKbWVzcN8uB2ulJ9NnrGUvvosZ9yokYf8NyzZ8w/8Ru2f5bfTFZw==',
     role_code: 'QUAN_LY_TONG'
   },
   {
     ten_dang_nhap: 'demo_truongban',
     email: 'demo.truongban@dpv-tour.local',
-    password_hash: 'AQAAAAIAAYagAAAAEGcX9Hy5w/0uoi/9IkWCbSE7QmHGZuPXTLOye+bvOkT1lr+80+Szm3CljUqQOIbzOg==',
+    password_hash: 'AQAAAAIAAYagAAAAEEAIFPsNyyVeuuDsAZVsqobyol+l0Rk90YyvKmNBJxOYaZ6wEUcipBc4n73il4dg2w==',
     role_code: 'TRUONG_BAN'
   },
   {
     ten_dang_nhap: 'demo_hdv',
     email: 'demo.hdv@dpv-tour.local',
-    password_hash: 'AQAAAAIAAYagAAAAEDofQcytVD35+pFoaSuLuN2qjVZWp8IUMiWve2L/h2JJoXuna252yltaqOaRx/O9Kw==',
+    password_hash: 'AQAAAAIAAYagAAAAELcaG5qAp6lcrlPuzZNL4x9XSB1m5B4v3NcrkRfMhMjjh9dtYyXa6TGC/9D2CfuKgg==',
     role_code: 'HDV'
   }
 ];
