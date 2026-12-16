@@ -30,6 +30,10 @@ public static class AdminUsersServiceCollectionExtensions
         services.AddScoped<GetAuditLogsQueryHandler>();
         services.AddScoped<GetAuditLogDetailQueryHandler>();
 
+        // ADM-04
+        services.AddScoped<GetAdminSelfProfileQueryHandler>();
+        services.AddScoped<UpdateAdminSelfProfileCommandHandler>();
+
         return services;
     }
 }
