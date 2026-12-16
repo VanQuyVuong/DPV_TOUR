@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { RolePlaceholderView } from "@/features/auth/components/RolePlaceholderView";
+import { AdminHomeView } from "@/features/admin/components/AdminHomeView";
 
 export const metadata: Metadata = {
-  title: "ADMIN — DPV TOUR",
+  title: "Khu vực Quản trị (ADMIN) — DPV TOUR",
 };
 
 export default function AdminRolePage() {
-  return <RolePlaceholderView expectedRole="ADMIN" />;
+  return <AdminHomeView />;
 }
