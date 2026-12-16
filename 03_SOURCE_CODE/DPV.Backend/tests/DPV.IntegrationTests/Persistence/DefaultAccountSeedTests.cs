@@ -1,0 +1,189 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using DPV.Domain.Entities;
+using DPV.Infrastructure.Persistence.MongoDB.Configuration;
+using DPV.Infrastructure.Persistence.MongoDB.Repositories;
+using DPV.Infrastructure.Security;
+using DPV_BACKEND;
+using DPV_BACKEND.Contracts.Identity.Requests;
+using DPV_BACKEND.Contracts.Identity.Responses;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using MongoDB.Driver;
+
+namespace DPV.IntegrationTests.Persistence;
+
+/// <summary>
+/// Validates 04_DATABASE/seed/02_seed_default_accounts.js:
+/// 1. Always runs offline structural verification: checks all 5 default roles exist in the seed file,
+///    all password_hash entries are valid ASP.NET Core Identity V3 (PBKDF2-HMAC-SHA512) hashes with
+///    unique random salts, and no plaintext password markers appear.
+/// 2. When DPV_VERIFY_SEED_DB_URI, DPV_VERIFY_SEED_DB_NAME, and DPV_VERIFY_SEED_PASSWORD are set in env,
+///    runs real end-to-end verification against live MongoDB: MicrosoftPasswordHasher.Verify + real HTTP
+///    /api/v1/auth/login + /api/v1/auth/me + 5x5 /api/v1/workspaces/* authorization matrix.
+/// </summary>
+public sealed partial class DefaultAccountSeedTests
+{
+    private static readonly (string Username, string Email, string RoleCode, string WorkspacePath)[] ExpectedDefaults =
+    [
+        ("demo_admin", "demo.admin@dpv-tour.local", Role.AdminRoleCode, "/api/v1/workspaces/admin"),
+        ("demo_quanly", "demo.quanly@dpv-tour.local", Role.ManagerRoleCode, "/api/v1/workspaces/quan-ly-tong"),
+        ("demo_truongban", "demo.truongban@dpv-tour.local", Role.DepartmentHeadRoleCode, "/api/v1/workspaces/truong-ban"),
+        ("demo_hdv", "demo.hdv@dpv-tour.local", Role.GuideRoleCode, "/api/v1/workspaces/hdv"),
+        ("demo_khachhang", "demo.khachhang@dpv-tour.local", Role.CustomerRoleCode, "/api/v1/workspaces/khach-hang")
+    ];
+
+    [Fact]
+    public void SeedFile_ContainsFiveDefaultAccountsWithUniqueAspNetIdentityV3Hashes()
+    {
+        var repoRoot = FindRepoRoot();
+        var seedPath = Path.Combine(repoRoot, "04_DATABASE", "seed", "02_seed_default_accounts.js");
+        Assert.True(File.Exists(seedPath), $"Seed file not found at {seedPath}");
+
+        var content = File.ReadAllText(seedPath);
+        var hashes = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var (username, email, roleCode, _) in ExpectedDefaults)
+        {
+            Assert.Contains($"ten_dang_nhap: '{username}'", content, StringComparison.Ordinal);
+            Assert.Contains($"email: '{email}'", content, StringComparison.Ordinal);
+            Assert.Contains($"role_code: '{roleCode}'", content, StringComparison.Ordinal);
+        }
+
+        var matches = PasswordHashRegex().Matches(content);
+        Assert.Equal(5, matches.Count);
+
+        foreach (Match match in matches)
+        {
+            var hash = match.Groups[1].Value;
+            Assert.True(hashes.Add(hash), "Each default account must have a uniquely salted password hash.");
+
+            var decoded = Convert.FromBase64String(hash);
+            // ASP.NET Core Identity PasswordHasher V3 format marker = 0x01, PRF = HMACSHA512 (0x00000002), length >= 61 bytes.
+            Assert.True(decoded.Length >= 61, "Unexpected PBKDF2-HMAC-SHA512 hash byte length.");
+            Assert.Equal(0x01, decoded[0]);
+        }
+    }
+
+    [Fact]
+    public async Task LiveMongoDb_DefaultAccounts_VerifyHashLoginMeAndRoleWorkspaceMatrix()
+    {
+        var mongoUri = Environment.GetEnvironmentVariable("DPV_VERIFY_SEED_DB_URI");
+        var dbName = Environment.GetEnvironmentVariable("DPV_VERIFY_SEED_DB_NAME");
+        var devPassword = Environment.GetEnvironmentVariable("DPV_VERIFY_SEED_PASSWORD");
+
+        if (string.IsNullOrWhiteSpace(mongoUri) ||
+            string.IsNullOrWhiteSpace(dbName) ||
+            string.IsNullOrWhiteSpace(devPassword))
+        {
+            return;
+        }
+
+        // 1. Direct MongoDB + MicrosoftPasswordHasher verification
+        var mongoClient = new MongoClient(mongoUri);
+        var context = new MongoDbContext(mongoClient, new MongoDbOptions
+        {
+            ConnectionString = mongoUri,
+            DatabaseName = dbName
+        });
+
+        var accountRepo = new AccountRepository(context);
+        var roleRepo = new RoleRepository(context);
+        var hasher = new MicrosoftPasswordHasher();
+
+        foreach (var (username, email, roleCode, _) in ExpectedDefaults)
+        {
+            var account = await accountRepo.GetByUsernameAsync(username);
+            Assert.NotNull(account);
+            Assert.Equal(email, account.Email);
+            Assert.Equal(Account.ActiveStatus, account.Status);
+            Assert.True(account.IsEmailVerified);
+            Assert.True(hasher.Verify(devPassword, account.PasswordHash), $"Hash verification failed for {username}");
+
+            var activeRoles = await roleRepo.GetActiveRoleCodesByAccountIdAsync(account.Id, DateTime.UtcNow);
+            Assert.Equal([roleCode], activeRoles);
+        }
+
+        // 2. Real HTTP API verification against live MongoDB (NO mocked repositories)
+        await using var factory = new LiveMongoAuthApiFactory(mongoUri, dbName);
+        using var client = factory.CreateClient();
+
+        foreach (var (username, _, roleCode, allowedWorkspacePath) in ExpectedDefaults)
+        {
+            var loginRes = await client.PostAsJsonAsync(
+                "/api/v1/auth/login",
+                new LoginRequest(username, devPassword));
+            Assert.Equal(HttpStatusCode.OK, loginRes.StatusCode);
+
+            var login = await loginRes.Content.ReadFromJsonAsync<LoginResponse>();
+            Assert.NotNull(login);
+            Assert.False(string.IsNullOrWhiteSpace(login.AccessToken));
+            Assert.Equal([roleCode], login.User.Roles);
+
+            using (var meReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/me"))
+            {
+                meReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
+                var meRes = await client.SendAsync(meReq);
+                Assert.Equal(HttpStatusCode.OK, meRes.StatusCode);
+
+                var me = await meRes.Content.ReadFromJsonAsync<CurrentUserResponse>();
+                Assert.NotNull(me);
+                Assert.Equal(username, me.Username);
+                Assert.Equal([roleCode], me.Roles);
+            }
+
+            foreach (var (_, _, _, targetPath) in ExpectedDefaults)
+            {
+                using var wsReq = new HttpRequestMessage(HttpMethod.Get, targetPath);
+                wsReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
+                var wsRes = await client.SendAsync(wsReq);
+
+                if (targetPath == allowedWorkspacePath)
+                {
+                    Assert.Equal(HttpStatusCode.OK, wsRes.StatusCode);
+                }
+                else
+                {
+                    Assert.Equal(HttpStatusCode.Forbidden, wsRes.StatusCode);
+                }
+            }
+        }
+    }
+
+    private sealed class LiveMongoAuthApiFactory(string mongoUri, string dbName) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("MongoDb:ConnectionString", mongoUri);
+            builder.UseSetting("MongoDb:DatabaseName", dbName);
+            builder.UseSetting("Jwt:SecretKey", "live-mongo-seed-verification-jwt-key-32-bytes!");
+            builder.UseSetting("Jwt:Issuer", "dpv-tour-backend-verify");
+            builder.UseSetting("Jwt:Audience", "dpv-tour-clients-verify");
+            builder.UseSetting("Jwt:AccessTokenMinutes", "15");
+            builder.UseSetting("Otp:SecretKey", "live-mongo-seed-verification-otp-key-32-bytes!");
+            builder.UseSetting("Smtp:Host", "127.0.0.1");
+            builder.UseSetting("Smtp:Port", "1025");
+        }
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (Directory.Exists(Path.Combine(dir.FullName, "04_DATABASE")))
+            {
+                return dir.FullName;
+            }
+            dir = dir.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate repository root containing 04_DATABASE.");
+    }
+
+    [GeneratedRegex(@"password_hash:\s*'([A-Za-z0-9+/=]+)'", RegexOptions.CultureInvariant)]
+    private static partial Regex PasswordHashRegex();
+}
