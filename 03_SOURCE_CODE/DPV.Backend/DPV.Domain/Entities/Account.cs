@@ -7,6 +7,17 @@ namespace DPV.Domain.Entities;
 public sealed class Account
 {
     public const string ActiveStatus = "HOAT_DONG";
+    public const string LockedStatus = "DA_KHOA";
+
+    public static readonly IReadOnlyList<string> AllowedStatuses =
+    [
+        ActiveStatus,
+        LockedStatus
+    ];
+
+    public static bool IsValidStatus(string? status) =>
+        string.Equals(status, ActiveStatus, StringComparison.Ordinal) ||
+        string.Equals(status, LockedStatus, StringComparison.Ordinal);
 
     public string Id { get; init; } = string.Empty;
     public string Username { get; init; } = string.Empty;
@@ -96,8 +107,34 @@ public sealed class Account
     public bool IsActive() =>
         string.Equals(Status, ActiveStatus, StringComparison.Ordinal);
 
+    public bool IsAdministrativelyLocked() =>
+        string.Equals(Status, LockedStatus, StringComparison.Ordinal);
+
     public bool IsLocked(DateTime utcNow) =>
         LockedUntilUtc.HasValue && LockedUntilUtc.Value > utcNow;
+
+    /// <summary>
+    /// Applies an administrative status change (HOAT_DONG / DA_KHOA).
+    /// Locking preserves temporary lockout telemetry (FailedLoginCount, LockedUntilUtc).
+    /// Unlocking (DA_KHOA -> HOAT_DONG) also clears temporary brute-force lockout counters
+    /// so the unlocked account can authenticate immediately without hitting a stale 423 lockout.
+    /// </summary>
+    public void ApplyAdministrativeStatus(string targetStatus, DateTime utcNow)
+    {
+        if (!IsValidStatus(targetStatus))
+        {
+            throw new ArgumentException($"Trạng thái tài khoản không hợp lệ: '{targetStatus}'.", nameof(targetStatus));
+        }
+
+        Status = targetStatus;
+        UpdatedAtUtc = utcNow;
+
+        if (string.Equals(targetStatus, ActiveStatus, StringComparison.Ordinal))
+        {
+            FailedLoginCount = 0;
+            LockedUntilUtc = null;
+        }
+    }
 
     /// <summary>
     /// Records a failed password login attempt. Temporary lockout uses FailedLoginCount and LockedUntilUtc
