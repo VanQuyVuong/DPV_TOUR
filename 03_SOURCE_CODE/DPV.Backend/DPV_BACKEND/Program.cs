@@ -1,34 +1,80 @@
+using DPV.Infrastructure.DependencyInjection;
+using DPV_BACKEND.Extensions;
+using DPV_BACKEND.Middleware;
+using Microsoft.OpenApi;
+using Scalar.AspNetCore;
 
 namespace DPV_BACKEND
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task<int> Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
-
             builder.Services.AddControllers();
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-            builder.Services.AddOpenApi();
+            builder.Services.AddOpenApi(options =>
+            {
+                options.AddDocumentTransformer((document, _, _) =>
+                {
+                    document.Info.Title = "DPV TOUR — Authentication API";
+                    document.Info.Version = "v1";
+                    document.Info.Description =
+                        "API xác thực Email OTP, đăng nhập JWT và phân quyền theo 5 vai trò chính thức của DPV TOUR.";
+
+                    document.Components ??= new OpenApiComponents();
+                    document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                    document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+                    {
+                        Type = SecuritySchemeType.Http,
+                        Scheme = "bearer",
+                        BearerFormat = "JWT",
+                        In = ParameterLocation.Header,
+                        Description = "Nhập JWT Access Token nhận từ POST /api/v1/auth/login (Scalar tự động thêm tiền tố Bearer)."
+                    };
+
+                    return Task.CompletedTask;
+                });
+            });
+
+            builder.Services.AddInfrastructureServices(builder.Configuration);
+            builder.Services.AddAuthServices(builder.Configuration);
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            if (IdentitySeedCliRunner.HasSeedCommand(args))
+            {
+                return await IdentitySeedCliRunner.RunAsync(app, args);
+            }
+
+            app.UseMiddleware<GlobalExceptionMiddleware>();
+
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
+                app.MapScalarApiReference(options =>
+                {
+                    options.Title = "DPV TOUR — Authentication API";
+                    options.Theme = ScalarTheme.Default;
+                    options.AddPreferredSecuritySchemes("Bearer");
+                });
+            }
+            else
+            {
+                app.UseHttpsRedirection();
             }
 
-            app.UseHttpsRedirection();
+            app.UseCors(AuthServiceCollectionExtensions.FrontendCorsPolicy);
+            app.UseMiddleware<OtpEmailPartitionMiddleware>();
+            app.UseRateLimiter();
 
+            app.UseAuthentication();
             app.UseAuthorization();
-
 
             app.MapControllers();
 
-            app.Run();
+            await app.RunAsync();
+            return 0;
         }
     }
 }

@@ -1,57 +1,59 @@
-# MongoDB Local Development
+# MongoDB Local Development (Replica Set `rs0` + Mailpit)
 
-This guide starts an isolated **local development-only** MongoDB replica set with Docker Compose. It is optional; it does not create DPV business collections or seed customer data.
+Tài liệu này hướng dẫn chạy môi trường phát triển local bằng Docker Compose (MongoDB 8.0 Replica Set `rs0` + Mailpit SMTP local) trên database chính thức **`dpv_tour_dulich`**.
 
-## Requirements
+## Yêu cầu
 
-- Docker Desktop running with Linux containers.
+- Docker Desktop đang chạy (Linux containers).
 - Docker Compose v2 (`docker compose`).
-- PowerShell or terminal.
+- PowerShell hoặc Terminal.
 
-## Start
-
-From repository root:
+## Khởi chạy (Giữ nguyên volume hiện có)
 
 ```powershell
 cd 04_DATABASE/local-dev
 Copy-Item .env.example .env
-# Review .env; values are local-only placeholders.
 docker compose up -d
 ```
 
-Wait for container health, then initialize the single-node replica set once:
+File `compose.yaml` giữ nguyên volume `dpv_mongodb_local_data`, tự động chạy service `mongodb-rs-init` (idempotent — chỉ gọi `rs.initiate()` khi chưa khởi tạo `rs0`) và khởi chạy Mailpit:
+- MongoDB Replica Set `rs0`: `mongodb://127.0.0.1:27017/?replicaSet=rs0`
+- Mailpit SMTP: `127.0.0.1:1025`
+- Mailpit Web UI: `http://127.0.0.1:8025`
+
+## Kiểm tra trạng thái Replica Set `rs0`
 
 ```powershell
-docker exec -it dpv-mongodb mongosh --quiet --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --quiet --eval "JSON.stringify({ ok: db.adminCommand({ping:1}).ok, setName: db.hello().setName, isWritablePrimary: db.hello().isWritablePrimary })"
 ```
 
-If the replica set was already initialized, MongoDB may return an already-initialized error; inspect `rs.status()` instead of reinitializing blindly.
-
-## Verify
-
-```powershell
-docker exec -it dpv-mongodb mongosh --quiet --eval "db.adminCommand({ping:1})"
-docker exec -it dpv-mongodb mongosh --quiet --eval "rs.status().ok"
+Kết quả đạt chuẩn:
+```json
+{"ok":1,"setName":"rs0","isWritablePrimary":true}
 ```
 
-Expected ping response contains `ok: 1`; replica status should report `1` when initialized and healthy. Save actual output in a setup worklog; do not claim it passed without running it.
+## Khởi tạo Schema & Seed vào `dpv_tour_dulich`
 
-## Connect Compass
+1. Schema thuần cấu trúc (57 collections):
+   ```powershell
+   mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\Mongodb\schema\DPV_TourDuLich_MONGODB_SCHEMA_V2_57_COLLECTIONS.js"
+   ```
+2. Mandatory Reference Seed (5 `VAI_TRO` + 6 `LOAI_TOUR`):
+   ```powershell
+   mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
+   ```
+3. Default Internal Account Seed (4 tài khoản nội bộ mặc định `demo_admin`, `demo_quanly`, `demo_truongban`, `demo_hdv` — không cần chạy `--seed-admin` ở môi trường dev; khách hàng tự đăng ký Email OTP sau khi cấu hình SMTP):
+   ```powershell
+   mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\02_seed_default_accounts.js"
+   ```
+   *(Tùy chọn danh mục mẫu `03_seed_demo_catalog.js` và CLI `--seed-admin` xem tại `04_DATABASE/seed/README.md`.)*
 
-`mongodb://localhost:27017/?replicaSet=rs0`
-
-Database name reserved for local dev: `dpv_tour_dulich_dev`. No production connection string belongs in this file.
-
-## Stop / remove
+## Dừng dịch vụ an toàn
 
 ```powershell
 docker compose stop
-# To remove only the local container/network but preserve volume:
+# Xóa container nhưng GIỮ NGUYÊN volume dữ liệu:
 docker compose down
-# DESTRUCTIVE: removes local database volume. Only use when you intentionally want to erase local dev data:
-docker compose down -v
 ```
 
-## Security warning
-
-This compose profile has no authentication and binds to localhost. It is only for an isolated developer machine. Never expose port 27017 to LAN/Internet or reuse this configuration for staging/production. Production requires authentication, TLS, private networking, least-privilege users, backups, monitoring and restore drills.
+> **Cảnh báo bảo mật:** Cấu hình compose local không bật authentication và chỉ bind `127.0.0.1`. Tuyệt đối không mở ra mạng LAN/Internet hoặc dùng cho staging/production.

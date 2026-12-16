@@ -1,13 +1,13 @@
-# KHACH_HANG — FUNCTION DOCUMENTS
+# KHACH_HANG — Mini Web Function Documents
 
-Mỗi chức năng có hai file:
-- `*_SPEC.md`: mục tiêu, luồng, quy tắc, data scope và tiêu chí nghiệm thu.
-- `*_AI_TASK.md`: prompt khảo sát, lập kế hoạch, triển khai, kiểm thử và báo cáo.
+**Authoritative files:** use only the `_MINI_WEB_SPEC.md` and `_MINI_WEB_AI_TASK.md` pairs below.
 
-- **CUS-01 — Đăng ký và xác minh email OTP**
-- **CUS-02 — Đăng nhập OTP, refresh, logout và /me**
-- **CUS-03 — Xem tour và đợt khởi hành công khai**
-- **CUS-04 — Quản lý hồ sơ cá nhân**
-- **CUS-05 — Tạo và xem booking của tôi**
+| ID | Function | SPEC | AI_TASK |
+|---|---|---|---|
+| CUS-01 | Đăng ký Email + Password | [SPEC](CUS-01_MINI_WEB_SPEC.md) | [AI_TASK](CUS-01_MINI_WEB_AI_TASK.md) |
+| CUS-02 | Đăng nhập, đăng xuất và tài khoản hiện tại | [SPEC](CUS-02_MINI_WEB_SPEC.md) | [AI_TASK](CUS-02_MINI_WEB_AI_TASK.md) |
+| CUS-03 | Xem tour và đợt khởi hành công khai | [SPEC](CUS-03_MINI_WEB_SPEC.md) | [AI_TASK](CUS-03_MINI_WEB_AI_TASK.md) |
+| CUS-04 | Hồ sơ cá nhân | [SPEC](CUS-04_MINI_WEB_SPEC.md) | [AI_TASK](CUS-04_MINI_WEB_AI_TASK.md) |
+| CUS-05 | Tạo và xem booking của tôi | [SPEC](CUS-05_MINI_WEB_SPEC.md) | [AI_TASK](CUS-05_MINI_WEB_AI_TASK.md) |
 
-Đọc `15_MONGODB_DEMO/TEAM_HANDOFF.md` và toàn bộ `15_MONGODB_DEMO/COMMON/` trước khi giao AI.
+The old files without `_MINI_WEB_` in their names are legacy POC docs. Do not execute them. Read root `AGENTS.md`, Mini Web Blueprint, COMMON docs, and current canonical project decisions before assigning a task.

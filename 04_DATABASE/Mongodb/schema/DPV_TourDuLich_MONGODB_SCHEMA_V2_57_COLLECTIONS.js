@@ -1,12 +1,14 @@
-﻿/*
- * DPV TOURDULICH â€” MONGODB DATABASE SCHEMA
- * Version: 2.0.0 (organization normalized)
+/*
+ * DPV TOURDULICH — MONGODB DATABASE SCHEMA (STRUCTURE ONLY)
+ * Version: 2.1.0 (organization normalized + AUTH-03 OTP pending registration)
  * Target: MongoDB 7.0+ / mongosh 2.x
  * Database: dpv_tour_dulich
  *
  * PURPOSE
- *   One-file, repeatable database bootstrap: collections, JSON Schema validators,
- *   indexes, and idempotent reference seeds.
+ *   One-file, repeatable, structure-only database bootstrap: 57 collections,
+ *   JSON Schema validators, indexes, and TTL index for DANG_KY_CHO_XAC_MINH.
+ *   Reference seed data (VAI_TRO, LOAI_TOUR) and account bootstrap are intentionally
+ *   separated into 04_DATABASE/seed/ and Backend CLI (--seed-admin).
  *
  * SOURCE BASELINE
  *   - DPV_TourDuLich SQL FINAL V2 (56 relational tables; supplied source)
@@ -16,7 +18,9 @@
  *   - DPV Technical Blueprint & Project Rules v1.0
  *
  * IMPORTANT DATA-MODEL DECISION
- *   Direct mapping: all 56 SQL tables become 56 MongoDB collections.
+ *   Direct mapping: all 56 SQL tables become 56 MongoDB collections, plus
+ *   DANG_KY_CHO_XAC_MINH (collection #57, approved in AUTH-03 D1-D3) for
+ *   email OTP registration pending verification with TTL expiration.
  *   This keeps detail records separate for a clear, lossless first migration.
  *   Embedding can be considered later after API lifecycle and update patterns
  *   are measured.
@@ -25,7 +29,7 @@
  *   - Targets dpv_tour_dulich, keeping the existing DPV_TourDuLich database untouched.
  *   - Does NOT drop the database, collections, indexes, or existing documents.
  *   - Safe to re-run: createCollection is skipped when collection exists;
- *     indexes use stable names; seed data uses upsert.
+ *     indexes use stable names; existing documents are never modified or deleted.
  *   - Existing collections receive collMod validators. This does not rewrite or
  *     delete existing documents, but future writes must satisfy known field types.
  *   - Run first against a new/local database. Back up before applying to a DB
@@ -42,9 +46,11 @@
 
 'use strict';
 
-const DATABASE_NAME = 'dpv_tour_dulich';
+const DATABASE_NAME = (typeof process !== 'undefined' && process.env && process.env.DPV_MONGODB_DATABASE)
+  ? process.env.DPV_MONGODB_DATABASE
+  : 'dpv_tour_dulich';
 const TARGET_DB = db.getSiblingDB(DATABASE_NAME);
-const SCHEMA_VERSION = '2.0.0';
+const SCHEMA_VERSION = '2.1.0';
 
 const T = {
   s: { bsonType: 'string' },
@@ -110,7 +116,7 @@ const embedded = {
   }, ['_id', 'ten_hang_muc', 'so_tien_du_kien'])
 };
 
-// 56 collections: one collection for each SQL table in the V2 baseline.
+// 57 collections: 56 SQL-mapped collections from V2 baseline + DANG_KY_CHO_XAC_MINH (AUTH-03).
 const COLLECTIONS = [
   ['TAI_KHOAN', ['ten_dang_nhap','email','password_hash','trang_thai'], {
     ten_dang_nhap:T.s, email:T.s, password_hash:T.s, trang_thai:T.s,
@@ -347,6 +353,23 @@ const COLLECTIONS = [
     tai_khoan_id:T.oid, vai_tro_id:T.oid, hanh_dong:T.s,
     thoi_gian_bat_dau:T.dN, thoi_gian_ket_thuc:T.dN,
     nguoi_thuc_hien_id:T.oidN, ly_do:T.sN, ngay_tao:T.d
+  }],
+  ['DANG_KY_CHO_XAC_MINH', [
+    'ten_dang_nhap','email','password_hash','otp_hash',
+    'thoi_gian_het_han_otp','so_lan_nhap_sai','so_lan_gui_otp',
+    'thoi_gian_gui_lai_tiep_theo','trang_thai_gui_otp',
+    'ngay_tao','ngay_cap_nhat','thoi_gian_het_han'
+  ], {
+    ten_dang_nhap:T.s, email:T.s, password_hash:T.s, otp_hash:T.s,
+    thoi_gian_het_han_otp:T.d,
+    so_lan_nhap_sai:{ bsonType: ['int', 'long'], minimum: 0 },
+    so_lan_gui_otp:{ bsonType: ['int', 'long'], minimum: 0 },
+    thoi_gian_gui_lai_tiep_theo:T.d,
+    trang_thai_gui_otp:{ bsonType: 'string', enum: ['DANG_GUI', 'DA_GUI', 'GUI_THAT_BAI'] },
+    otp_hash_truoc:T.sN,
+    thoi_gian_het_han_otp_truoc:T.dN,
+    so_lan_nhap_sai_truoc:T.iN,
+    ngay_tao:T.d, ngay_cap_nhat:T.d, thoi_gian_het_han:T.d
   }]
 ];
 
@@ -495,7 +518,12 @@ const INDEXES = {
     [{token_hash:1},{unique:true,name:'uq_dat_lai_mat_khau_token_hash'}],
     [{tai_khoan_id:1,trang_thai:1},{name:'ix_dat_lai_mat_khau_account'}]
   ],
-  LICH_SU_VAI_TRO: [[{tai_khoan_id:1,ngay_tao:-1},{name:'ix_lich_su_vai_tro_account'}]]
+  LICH_SU_VAI_TRO: [[{tai_khoan_id:1,ngay_tao:-1},{name:'ix_lich_su_vai_tro_account'}]],
+  DANG_KY_CHO_XAC_MINH: [
+    [{email:1},{unique:true,name:'uq_dang_ky_cho_xac_minh_email'}],
+    [{ten_dang_nhap:1},{name:'ix_dang_ky_cho_xac_minh_ten_dang_nhap'}],
+    [{thoi_gian_het_han:1},{expireAfterSeconds:0,name:'ttl_dang_ky_cho_xac_minh_het_han'}]
+  ]
 };
 
 print('=== DPV TourDuLich MongoDB schema setup ===');
@@ -539,44 +567,17 @@ for (const [collectionName, definitions] of Object.entries(INDEXES)) {
 print('');
 print('[INDEXES] Ensured ' + indexCount + ' indexes.');
 
-// Reference data: only stable role names and tour categories from the supplied SQL.
-// Permissions are intentionally NOT invented here; seed them from the approved
-// permission matrix/API contract and then connect them through VAI_TRO_QUYEN.
-const roleSeeds = [
-  ['ADMIN','Quáº£n trá»‹ viÃªn','Quáº£n lÃ½ toÃ n bá»™ há»‡ thá»‘ng'],
-  ['QUAN_LY_TONG','Quáº£n lÃ½ tá»•ng','Quáº£n lÃ½ tá»•ng thá»ƒ'],
-  ['TRUONG_BAN','TrÆ°á»Ÿng ban','Quáº£n lÃ½ má»™t ban'],
-  ['HDV','HÆ°á»›ng dáº«n viÃªn','Thá»±c hiá»‡n tour'],
-  ['KHACH_HANG','KhÃ¡ch hÃ ng','NgÆ°á»i sá»­ dá»¥ng dá»‹ch vá»¥']
-];
-for (const [code, name, description] of roleSeeds) {
-  TARGET_DB.VAI_TRO.updateOne(
-    { ma_vai_tro: code },
-    { $setOnInsert: { ma_vai_tro: code, ten_vai_tro: name, mo_ta: description } },
-    { upsert: true }
-  );
-}
+// Seed data (VAI_TRO, LOAI_TOUR, ADMIN bootstrap, optional demo catalog) is intentionally
+// separated from schema initialization. Run 04_DATABASE/seed/01_seed_reference_data.js
+// after schema setup.
 
-const tourTypeSeeds = [
-  ['THAM_QUAN','Tham quan','Tour tham quan, khÃ¡m phÃ¡ cÃ¡c Ä‘iá»ƒm Ä‘áº¿n'],
-  ['NGHI_DUONG','Nghá»‰ dÆ°á»¡ng','Tour nghá»‰ dÆ°á»¡ng'],
-  ['KHAI_PHA','KhÃ¡m phÃ¡','Tour khÃ¡m phÃ¡, tráº£i nghiá»‡m'],
-  ['VAN_HOA','VÄƒn hÃ³a','Tour tráº£i nghiá»‡m vÄƒn hÃ³a, lá»‹ch sá»­'],
-  ['MAO_HIEM','Máº¡o hiá»ƒm','Tour tráº£i nghiá»‡m, hoáº¡t Ä‘á»™ng máº¡o hiá»ƒm'],
-  ['TOUR_RIENG','Tour riÃªng','Tour Ä‘Æ°á»£c thiáº¿t káº¿ theo yÃªu cáº§u khÃ¡ch hÃ ng']
-];
-for (const [code, name, description] of tourTypeSeeds) {
-  TARGET_DB.LOAI_TOUR.updateOne(
-    { ma_loai_tour: code },
-    { $setOnInsert: { ma_loai_tour: code, ten_loai_tour: name, mo_ta: description, trang_thai: 'HOAT_DONG' } },
-    { upsert: true }
-  );
-}
-
-// Store a schema marker for diagnostics; never overwrite a newer version.
+// Store a schema marker for diagnostics; never overwrite existing initialization timestamp.
 TARGET_DB.getCollection('SCHEMA_VERSION').updateOne(
   { _id: 'DPV_TOUR_DULICH' },
-  { $setOnInsert: { version: SCHEMA_VERSION, database: DATABASE_NAME, initialized_at: new Date() } },
+  {
+    $setOnInsert: { database: DATABASE_NAME, initialized_at: new Date() },
+    $set: { version: SCHEMA_VERSION, updated_at: new Date() }
+  },
   { upsert: true }
 );
 
@@ -587,22 +588,19 @@ const counts = {};
 for (const name of expectedNames) counts[name] = TARGET_DB.getCollection(name).countDocuments({});
 
 print('');
-print('=== VERIFICATION ===');
-print('Expected SQL-mapped collections: ' + expectedNames.length);
+print('=== VERIFICATION (SCHEMA STRUCTURE ONLY) ===');
+print('Expected domain collections: ' + expectedNames.length);
 print('Created in this run: ' + createdCount);
 print('Existing validators updated: ' + updatedValidatorCount);
 print('Indexes ensured: ' + indexCount);
-print('Seed roles: ' + TARGET_DB.VAI_TRO.countDocuments({}));
-print('Seed tour types: ' + TARGET_DB.LOAI_TOUR.countDocuments({}));
 print('Missing expected collections: ' + (missing.length ? missing.join(', ') : 'none'));
-print('Total documents in expected collections: ' + Object.values(counts).reduce((a,b) => a+b,0));
+print('Total existing documents preserved across expected collections: ' + Object.values(counts).reduce((a,b) => a+b,0));
 
 if (missing.length) {
   throw new Error('Schema verification failed. Missing collections: ' + missing.join(', '));
 }
 
 print('');
-print('SUCCESS: DPV TourDuLich MongoDB schema is initialized.');
-print('NOTE: SCHEMA_VERSION is a metadata collection; SQL-mapped collection count remains ' + expectedNames.length + '.');
-print('NEXT: configure ASP.NET Core MongoDB ObjectId/Decimal128/DateTime mappings and implement transactional business services.');
-
+print('SUCCESS: DPV TourDuLich MongoDB schema (57 collections) is initialized.');
+print('NOTE: SCHEMA_VERSION is a metadata collection; official schema collection count is ' + expectedNames.length + '.');
+print('NEXT: run 04_DATABASE/seed/01_seed_reference_data.js for mandatory reference data, then Backend CLI --seed-admin.');
