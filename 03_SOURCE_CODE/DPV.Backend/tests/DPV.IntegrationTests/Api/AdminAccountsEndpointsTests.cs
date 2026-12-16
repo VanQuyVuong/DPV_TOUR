@@ -232,6 +232,92 @@ public sealed class AdminAccountsEndpointsTests : IClassFixture<AdminAccountsEnd
         }
     }
 
+    [Fact]
+    public async Task PatchStatus_LockLastActiveAdmin_Returns409CannotLockLastAdmin_KeepsTargetActive_AndWritesNoAuditLog()
+    {
+        await using var isolatedFactory = new AdminAccountsApiFactory();
+        using var client = isolatedFactory.CreateClient();
+
+        var actorAdminId = isolatedFactory.SeedAccount("last_adm_actor", "last.adm.actor@dpv.local", "AdminPass1", [Role.AdminRoleCode]);
+        var targetAdminId = isolatedFactory.SeedAccount("last_adm_target", "last.adm.target@dpv.local", "AdminPass1", [Role.AdminRoleCode]);
+        isolatedFactory.SeedAccountWithCustomState(
+            "already_locked_adm",
+            "locked.adm@dpv.local",
+            "AdminPass1",
+            [Role.AdminRoleCode],
+            Account.LockedStatus);
+
+        var actorToken = await LoginAndGetTokenAsync(client, "last_adm_actor", "AdminPass1");
+
+        // Simulate concurrent lock of actorAdmin right after RequireAdminPolicy succeeds
+        // and just before UpdateAccountStatusCommandHandler enters its transaction,
+        // leaving targetAdmin as the sole active ADMIN in the system.
+        isolatedFactory.SetBeforeNextTransactionHook(() =>
+        {
+            isolatedFactory.ForceAccountStatus(actorAdminId, Account.LockedStatus);
+        });
+
+        using var lockLastAdminReq = CreateAuthorizedRequest(
+            HttpMethod.Patch,
+            $"/api/v1/admin/accounts/{targetAdminId}/status",
+            actorToken);
+        lockLastAdminReq.Content = JsonContent.Create(
+            new UpdateAccountStatusRequest(Account.LockedStatus, "Concurrent attempt to lock sole active admin"));
+
+        var res = await client.SendAsync(lockLastAdminReq);
+
+        Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+        var error = await res.Content.ReadFromJsonAsync<ApiError>();
+        Assert.NotNull(error);
+        Assert.Equal("CANNOT_LOCK_LAST_ADMIN", error.Code);
+
+        var targetAccount = isolatedFactory.GetAccountSnapshot(targetAdminId);
+        Assert.NotNull(targetAccount);
+        Assert.Equal(Account.ActiveStatus, targetAccount.Status);
+        Assert.Empty(isolatedFactory.GetAuditLogs());
+    }
+
+    [Fact]
+    public async Task PatchStatus_UnsupportedSourceStatusInDatabase_Returns409InvalidTransition_AndPreservesLockoutAndNoAudit()
+    {
+        await using var isolatedFactory = new AdminAccountsApiFactory();
+        using var client = isolatedFactory.CreateClient();
+
+        isolatedFactory.SeedAccount("adm_src_guard", "adm.src.guard@dpv.local", "AdminPass1", [Role.AdminRoleCode]);
+        var lockedUntil = DateTime.UtcNow.AddMinutes(10);
+        var legacyAccountId = isolatedFactory.SeedAccountWithCustomState(
+            "legacy_inactive",
+            "legacy.inactive@dpv.local",
+            "UserPass1",
+            [Role.CustomerRoleCode],
+            status: "NGUNG_HOAT_DONG",
+            failedLoginCount: 4,
+            lockedUntilUtc: lockedUntil);
+
+        var adminToken = await LoginAndGetTokenAsync(client, "adm_src_guard", "AdminPass1");
+
+        using var unlockReq = CreateAuthorizedRequest(
+            HttpMethod.Patch,
+            $"/api/v1/admin/accounts/{legacyAccountId}/status",
+            adminToken);
+        unlockReq.Content = JsonContent.Create(
+            new UpdateAccountStatusRequest(Account.ActiveStatus, "Try activating unsupported source status"));
+
+        var res = await client.SendAsync(unlockReq);
+
+        Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+        var error = await res.Content.ReadFromJsonAsync<ApiError>();
+        Assert.NotNull(error);
+        Assert.Equal("INVALID_ACCOUNT_STATUS_TRANSITION", error.Code);
+
+        var snapshot = isolatedFactory.GetAccountSnapshot(legacyAccountId);
+        Assert.NotNull(snapshot);
+        Assert.Equal("NGUNG_HOAT_DONG", snapshot.Status);
+        Assert.Equal(4, snapshot.FailedLoginCount);
+        Assert.Equal(lockedUntil, snapshot.LockedUntilUtc);
+        Assert.Empty(isolatedFactory.GetAuditLogs());
+    }
+
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string path, string accessToken)
     {
         var req = new HttpRequestMessage(method, path);
@@ -267,6 +353,42 @@ public sealed class AdminAccountsEndpointsTests : IClassFixture<AdminAccountsEnd
             _store.SeedAccountWithRoles(account, roleCodes, utcNow);
             return accountId;
         }
+
+        public string SeedAccountWithCustomState(
+            string username,
+            string email,
+            string plainPassword,
+            IReadOnlyList<string> roleCodes,
+            string status,
+            int failedLoginCount = 0,
+            DateTime? lockedUntilUtc = null)
+        {
+            using var scope = Services.CreateScope();
+            var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+            var utcNow = DateTime.UtcNow;
+            var accountId = _store.GenerateId();
+            var account = new Account(
+                id: accountId,
+                username: username,
+                email: email.Trim().ToLowerInvariant(),
+                passwordHash: hasher.Hash(plainPassword),
+                status: status,
+                isEmailVerified: true,
+                phoneNumber: null,
+                failedLoginCount: failedLoginCount,
+                lockedUntilUtc: lockedUntilUtc,
+                lastLoginAtUtc: null,
+                createdAtUtc: utcNow,
+                updatedAtUtc: utcNow);
+            _store.SeedAccountWithRoles(account, roleCodes, utcNow);
+            return accountId;
+        }
+
+        public void SetBeforeNextTransactionHook(Action hook) => _store.SetBeforeNextTransactionHook(hook);
+
+        public void ForceAccountStatus(string accountId, string status) => _store.ForceAccountStatus(accountId, status);
+
+        public Account? GetAccountSnapshot(string accountId) => _store.GetAccountSnapshot(accountId);
 
         public void SeedCustomerProfile(string accountId, string customerCode, string fullName, string phoneNumber)
         {
@@ -325,9 +447,31 @@ public sealed class AdminAccountsEndpointsTests : IClassFixture<AdminAccountsEnd
         private readonly List<AccountRoleAssignment> _assignments = [];
         private readonly Dictionary<string, LinkedCustomerProfileSummaryDto> _customerProfiles = new(StringComparer.Ordinal);
         private readonly List<SystemAuditLog> _auditLogs = [];
+        private Action? _beforeNextTransactionHook;
 
         public string GenerateId() => MongoDB.Bson.ObjectId.GenerateNewId().ToString();
         public string GenerateAssignmentId() => MongoDB.Bson.ObjectId.GenerateNewId().ToString();
+
+        public void SetBeforeNextTransactionHook(Action hook)
+        {
+            lock (_lock) _beforeNextTransactionHook = hook;
+        }
+
+        public void ForceAccountStatus(string accountId, string status)
+        {
+            lock (_lock)
+            {
+                if (_accounts.TryGetValue(accountId, out var existing))
+                {
+                    existing.ApplyAdministrativeStatus(status, DateTime.UtcNow);
+                }
+            }
+        }
+
+        public Account? GetAccountSnapshot(string accountId)
+        {
+            lock (_lock) return _accounts.TryGetValue(accountId, out var acc) ? acc : null;
+        }
 
         public void SeedAccountWithRoles(Account account, IReadOnlyList<string> roleCodes, DateTime utcNow)
         {
@@ -547,7 +691,18 @@ public sealed class AdminAccountsEndpointsTests : IClassFixture<AdminAccountsEnd
 
         public Task<TResult> ExecuteInTransactionAsync<TResult>(
             Func<CancellationToken, Task<TResult>> operation,
-            CancellationToken ct = default) => operation(ct);
+            CancellationToken ct = default)
+        {
+            Action? hook;
+            lock (_lock)
+            {
+                hook = _beforeNextTransactionHook;
+                _beforeNextTransactionHook = null;
+            }
+
+            hook?.Invoke();
+            return operation(ct);
+        }
 
         private IReadOnlyList<string> GetActiveRoleCodesUnsafe(string accountId, DateTime utcNow)
         {

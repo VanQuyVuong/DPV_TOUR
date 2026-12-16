@@ -274,6 +274,69 @@ public sealed class AdminAccountHandlersTests
         Assert.Empty(store.AuditLogs);
     }
 
+    [Theory]
+    [InlineData("NGUNG_HOAT_DONG", Account.ActiveStatus)]
+    [InlineData("CHO_XAC_THUC", Account.LockedStatus)]
+    public async Task UpdateAccountStatus_UnsupportedSourceStatus_Throws409AndPreservesLockoutAndWritesNoAudit(
+        string sourceStatus,
+        string targetStatus)
+    {
+        var clock = new FakeDateTimeProvider(new DateTime(2026, 12, 16, 10, 0, 0, DateTimeKind.Utc));
+        var store = new InMemoryAdminAccountStore();
+        var admin = store.AddAccount("admin-1", "demo_admin", "admin@dpv.local", Account.ActiveStatus, [Role.AdminRoleCode], clock.UtcNow);
+        var lockedUntil = clock.UtcNow.AddMinutes(10);
+        store.AddAccount(
+            "user-legacy",
+            "legacy_user",
+            "legacy@dpv.local",
+            sourceStatus,
+            [Role.CustomerRoleCode],
+            clock.UtcNow.AddDays(-2),
+            failedLoginCount: 4,
+            lockedUntilUtc: lockedUntil);
+
+        var currentUser = new FakeCurrentUserService(true, admin.Id, admin.Email, [Role.AdminRoleCode]);
+        var handler = new UpdateAccountStatusCommandHandler(currentUser, store, store, store, store, store, clock);
+
+        var ex = await Assert.ThrowsAsync<ConflictAppException>(() =>
+            handler.HandleAsync(new UpdateAccountStatusCommand("user-legacy", targetStatus, "Attempt invalid transition")));
+
+        Assert.Equal(409, ex.StatusCode);
+        Assert.Equal("INVALID_ACCOUNT_STATUS_TRANSITION", ex.ErrorCode);
+        Assert.Empty(store.AuditLogs);
+
+        var untouched = await store.GetByIdAsync("user-legacy");
+        Assert.NotNull(untouched);
+        Assert.Equal(sourceStatus, untouched.Status);
+        Assert.Equal(4, untouched.FailedLoginCount);
+        Assert.Equal(lockedUntil, untouched.LockedUntilUtc);
+    }
+
+    [Fact]
+    public void AccountDomain_ApplyAdministrativeStatus_WithInvalidSourceStatus_ThrowsInvalidOperationException()
+    {
+        var utcNow = new DateTime(2026, 12, 16, 10, 0, 0, DateTimeKind.Utc);
+        var account = new Account(
+            id: "acc-legacy",
+            username: "legacy",
+            email: "legacy@dpv.local",
+            passwordHash: "HASH",
+            status: "NGUNG_HOAT_DONG",
+            isEmailVerified: true,
+            phoneNumber: null,
+            failedLoginCount: 3,
+            lockedUntilUtc: utcNow.AddMinutes(5),
+            lastLoginAtUtc: null,
+            createdAtUtc: utcNow.AddDays(-1),
+            updatedAtUtc: utcNow.AddDays(-1));
+
+        Assert.False(account.CanTransitionAdministrativeStatusTo(Account.ActiveStatus));
+        Assert.Throws<InvalidOperationException>(() => account.ApplyAdministrativeStatus(Account.ActiveStatus, utcNow));
+        Assert.Equal("NGUNG_HOAT_DONG", account.Status);
+        Assert.Equal(3, account.FailedLoginCount);
+        Assert.NotNull(account.LockedUntilUtc);
+    }
+
     [Fact]
     public async Task UpdateAccountStatus_InvalidStatusOrUnauthenticated_ThrowsExpectedErrors()
     {
