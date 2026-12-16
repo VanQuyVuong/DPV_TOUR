@@ -141,3 +141,20 @@ Git:
 - Use specific commit messages, for example `feat(hdv): add assigned departure schedule`.
 - Do not bundle unrelated changes into one commit.
 - Do not reset, clean, rebase or force-push shared branches without explicit approval.
+
+## 11. Platform delivery: WPF Desktop and Web
+
+For the current demonstration, provide the minimum HDV workflow on both existing clients so the role can be demonstrated from Desktop and browser:
+
+**WPF Desktop**
+- My assigned schedule.
+- Assigned departure detail.
+- Minimum passenger manifest.
+- Optional operational update only after explicit approval.
+
+**Next.js Web**
+- The same schedule, departure detail and minimum passenger manifest in the existing Web application.
+- Optional attendance/status/note actions remain disabled until approved.
+- Apply the same guide-assignment checks and field filtering as WPF.
+
+Both clients must call the same ASP.NET Core API and operate on the same MongoDB records. Do not duplicate business logic in WPF and Web. No mobile application is included in this reduced delivery.
