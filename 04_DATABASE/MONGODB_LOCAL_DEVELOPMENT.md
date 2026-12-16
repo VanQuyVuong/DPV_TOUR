@@ -42,7 +42,11 @@ Kết quả đạt chuẩn:
    ```powershell
    mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
    ```
-3. Bootstrap ADMIN & (tùy chọn) Demo Users: xem `04_DATABASE/seed/README.md`.
+3. Default Dev/Test Account Seed (5 tài khoản mặc định dùng chung cho cả 5 vai trò — không cần chạy `--seed-admin` trên máy dev):
+   ```powershell
+   mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\02_seed_default_accounts.js"
+   ```
+   *(Tùy chọn danh mục mẫu `03_seed_demo_catalog.js` và CLI `--seed-admin` xem tại `04_DATABASE/seed/README.md`.)*
 
 ## Dừng dịch vụ an toàn
 

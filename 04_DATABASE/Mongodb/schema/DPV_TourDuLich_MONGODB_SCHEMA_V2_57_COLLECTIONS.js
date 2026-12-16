@@ -46,7 +46,9 @@
 
 'use strict';
 
-const DATABASE_NAME = 'dpv_tour_dulich';
+const DATABASE_NAME = (typeof process !== 'undefined' && process.env && process.env.DPV_MONGODB_DATABASE)
+  ? process.env.DPV_MONGODB_DATABASE
+  : 'dpv_tour_dulich';
 const TARGET_DB = db.getSiblingDB(DATABASE_NAME);
 const SCHEMA_VERSION = '2.1.0';
 

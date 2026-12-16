@@ -40,25 +40,24 @@ mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\Mongod
 
 # Bước 2: Mandatory Reference Seed (5 VAI_TRO + 6 LOAI_TOUR, UTF-8 chuẩn)
 mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
+
+# Bước 3: Default Dev/Test Account Seed (5 tài khoản mặc định dùng chung cho cả 5 vai trò)
+mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\02_seed_default_accounts.js"
 ```
 
-### Bootstrap ADMIN đầu tiên & (tùy chọn) 5 tài khoản demo (sau khi nạp `user-secrets` ở Mục 2)
+### (Tùy chọn) Bootstrap ADMIN riêng bằng Backend CLI (`--seed-admin`)
+
+Khi đã chạy Bước 3 (`02_seed_default_accounts.js`), bạn có sẵn `demo_admin`, `demo_quanly`, `demo_truongban`, `demo_hdv`, `demo_khachhang` để kiểm thử ngay mà không bắt buộc chạy `--seed-admin` / `--seed-demo-users`. Nếu muốn tạo thêm tài khoản ADMIN riêng với mật khẩu tự chọn:
 
 ```powershell
 cd 03_SOURCE_CODE/DPV.Backend/DPV_BACKEND
-
-# Tạo tài khoản ADMIN đầu tiên (dùng MicrosoftPasswordHasher + Transaction rs0)
 dotnet user-secrets set "Seed:Admin:Username" "admin_dpv"
 dotnet user-secrets set "Seed:Admin:Email" "admin@dpv-tour.local"
 dotnet user-secrets set "Seed:Admin:Password" "<MatKhauManhTuChon123>"
 dotnet run -- --seed-admin
-
-# (Tùy chọn) Tạo 5 tài khoản demo cho đủ 5 vai trò để kiểm thử /role/*
-dotnet user-secrets set "Seed:DemoUsers:DefaultPassword" "<MatKhauDemoTuChon123>"
-dotnet run -- --seed-demo-users
 ```
 
-*(Chi tiết thêm về cấu hình Windows MongoDB Replica Set `rs0` và Optional Demo Catalog Seed xem tại `04_DATABASE/MONGODB_SETUP_GUIDE.md` và `04_DATABASE/seed/README.md`.)*
+*(Chi tiết thêm về cấu hình Windows MongoDB Replica Set `rs0` và Optional Demo Catalog Seed `03_seed_demo_catalog.js` xem tại `04_DATABASE/MONGODB_SETUP_GUIDE.md` và `04_DATABASE/seed/README.md`.)*
 
 Kiểm tra nhanh collection `DANG_KY_CHO_XAC_MINH` và 5 vai trò trong `VAI_TRO`:
 

@@ -5,7 +5,7 @@
 - **Công cụ:** MongoDB Shell (`mongosh`) + Replica Set `rs0` (bắt buộc cho MongoDB Transaction)
 - **Nguyên tắc tách biệt:** File Schema chỉ tạo collections, JSON Schema validators và 101 indexes (gồm TTL index). **Không** chứa dữ liệu seed hay tài khoản.
 
-## Quy trình khởi tạo chuẩn cho thành viên mới (3 bước bắt buộc)
+## Quy trình khởi tạo chuẩn cho thành viên mới (3 bước nhanh)
 
 ### Bước 1 — Khởi tạo cấu trúc Schema (57 Collections)
 
@@ -19,8 +19,12 @@ mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\Mongod
 mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
 ```
 
-### Bước 3 — Bootstrap tài khoản `ADMIN` đầu tiên (qua Backend CLI)
+### Bước 3 — Chạy Default Dev/Test Account Seed (5 tài khoản mặc định cho cả 5 vai trò)
 
-Xem hướng dẫn chi tiết tại `04_DATABASE/seed/README.md` (sử dụng `dotnet user-secrets` + `--seed-admin`, tuyệt đối không lưu mật khẩu plaintext vào Git).
+```powershell
+mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\02_seed_default_accounts.js"
+```
+
+*(Chi tiết danh sách tài khoản, danh mục mẫu tùy chọn `03_seed_demo_catalog.js` và CLI `--seed-admin` cho Staging/Production xem tại `04_DATABASE/seed/README.md`.)*
 
 > **Ghi chú an toàn:** Tất cả script đều idempotent (`createCollection` bỏ qua nếu đã tồn tại, `updateOne` + `$setOnInsert` không ghi đè dữ liệu hiện có, không bao giờ drop database hay xóa dữ liệu). File backup V2 cũ đã được lưu trữ tại `99_ARCHIVE/legacy-database/DPV_TourDuLich_MONGODB_SCHEMA_V2_56_COLLECTIONS.js.bak`.

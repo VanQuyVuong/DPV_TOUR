@@ -78,8 +78,11 @@ Chạy đúng thứ tự 3 bước sau từ thư mục gốc repository:
    ```powershell
    mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
    ```
-3. **Bootstrap ADMIN đầu tiên & (tùy chọn) Demo Users / Demo Catalog:**
-   Xem chi tiết tại `04_DATABASE/seed/README.md`.
+3. **Default Dev/Test Account Seed (5 tài khoản mặc định dùng chung cho team):**
+   ```powershell
+   mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\02_seed_default_accounts.js"
+   ```
+   *(Chi tiết danh sách tài khoản, danh mục mẫu tùy chọn `03_seed_demo_catalog.js` và CLI `--seed-admin` xem tại `04_DATABASE/seed/README.md`.)*
 
 ## Lưu ý an toàn
 
