@@ -40,6 +40,7 @@ namespace DPV_BACKEND
             builder.Services.AddInfrastructureServices(builder.Configuration);
             builder.Services.AddAuthServices(builder.Configuration);
             builder.Services.AddAdminUserServices();
+            builder.Services.AddGuideServices();
 
             var app = builder.Build();
 
