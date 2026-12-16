@@ -18,6 +18,8 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { href: "/role/admin/accounts", label: "Quản lý tài khoản", code: "ADM-01" },
   { href: "/role/admin/roles", label: "Quản lý vai trò", code: "ADM-02" },
   { href: "/role/admin/audit-logs", label: "Nhật ký hệ thống", code: "ADM-03" },
+  { href: "/role/admin/profile", label: "Hồ sơ quản trị", code: "ADM-04" },
+  { href: "/role/admin/catalogs", label: "Danh mục quản trị", code: "ADM-05" },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
