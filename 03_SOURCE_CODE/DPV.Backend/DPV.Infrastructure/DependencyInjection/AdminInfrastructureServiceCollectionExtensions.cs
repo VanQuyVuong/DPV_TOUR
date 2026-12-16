@@ -18,6 +18,7 @@ public static class AdminInfrastructureServiceCollectionExtensions
         services.AddScoped<IAdminRoleManagementRepository, AdminRoleManagementRepository>();
         services.AddScoped<IAdminAuditLogQueryRepository, AdminAuditLogQueryRepository>();
         services.AddScoped<IAdminProfileRepository, AdminProfileRepository>();
+        services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
 
         return services;
     }

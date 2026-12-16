@@ -34,6 +34,10 @@ public static class AdminUsersServiceCollectionExtensions
         services.AddScoped<GetAdminSelfProfileQueryHandler>();
         services.AddScoped<UpdateAdminSelfProfileCommandHandler>();
 
+        // ADM-05
+        services.AddScoped<GetAdminDashboardQueryHandler>();
+        services.AddScoped<GetAdminCatalogQueryHandler>();
+
         return services;
     }
 }
