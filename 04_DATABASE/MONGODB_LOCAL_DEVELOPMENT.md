@@ -42,7 +42,7 @@ Kết quả đạt chuẩn:
    ```powershell
    mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
    ```
-3. Default Dev/Test Account Seed (5 tài khoản mặc định dùng chung cho cả 5 vai trò — không cần chạy `--seed-admin` trên máy dev):
+3. Default Internal Account Seed (4 tài khoản nội bộ mặc định `demo_admin`, `demo_quanly`, `demo_truongban`, `demo_hdv` — không cần chạy `--seed-admin` ở môi trường dev; khách hàng tự đăng ký Email OTP sau khi cấu hình SMTP):
    ```powershell
    mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\02_seed_default_accounts.js"
    ```

@@ -1,12 +1,16 @@
 /*
- * DPV TOURDULICH — DEFAULT DEV/TEST ACCOUNT SEED (5 OFFICIAL ROLES)
+ * DPV TOURDULICH — DEFAULT INTERNAL ACCOUNT SEED (4 INTERNAL ROLES — DEV/TEST ONLY)
  * Target Database: dpv_tour_dulich (override via DPV_MONGODB_DATABASE env for isolated test DBs)
  *
  * PURPOSE
- *   Provides a shared set of 5 default Development/Testing accounts so any teammate
- *   can clone the repository, initialize MongoDB, run seeds, and immediately log in
- *   to verify all 5 official roles (/role/admin, /role/quan-ly-tong, /role/truong-ban,
- *   /role/hdv, /role/khach-hang).
+ *   Provides a shared set of 4 default internal Development/Testing accounts:
+ *   - demo_admin     -> ADMIN
+ *   - demo_quanly    -> QUAN_LY_TONG
+ *   - demo_truongban -> TRUONG_BAN
+ *   - demo_hdv       -> HDV
+ *
+ *   KHACH_HANG is intentionally NOT seeded here; customers self-register via
+ *   the public Email OTP registration flow (/auth/register -> request-otp -> verify-otp).
  *
  * SECURITY & INTEGRITY GUARANTEES
  *   - FOR DEVELOPMENT / TESTING ONLY — aborts automatically if production environment is detected.
@@ -14,12 +18,13 @@
  *     (ASP.NET Core Identity PBKDF2-HMAC-SHA512 V3 with unique random 128-bit salts).
  *   - ZERO plaintext passwords are stored in this file or in Git.
  *     Obtain the shared dev password via the team's internal channel.
- *   - Strictly idempotent & edit-safe:
- *       * Checks existing TAI_KHOAN by BOTH ten_dang_nhap and email before creating.
- *       * Never overwrites password_hash, status, or any field of an existing account.
- *       * Never re-assigns roles to an already existing account (preserves admin role edits).
+ *   - Strict idempotency & conflict safety:
+ *       * If an account with the exact matching ten_dang_nhap AND email already exists:
+ *         skips cleanly without overwriting password_hash, trang_thai, or assigned roles.
+ *       * If ten_dang_nhap OR email already exists on a mismatched record:
+ *         throws an explicit [CONFLICT] error instead of silently mutating existing data.
  *   - Uses MongoDB Transaction automatically when Replica Set (rs0) is active, with safe
- *     compensating cleanup if executed on a standalone local instance.
+ *     compensating rollback if executed on a standalone local instance.
  *   - Does NOT create HO_SO_NHAN_SU, KHACH_HANG, TOUR, or BOOKING records.
  */
 
@@ -50,36 +55,30 @@ const DEFAULT_ACCOUNTS = [
   {
     ten_dang_nhap: 'demo_admin',
     email: 'demo.admin@dpv-tour.local',
-    password_hash: 'AQAAAAIAAYagAAAAEBbhpyUaTivsdwu0AYKql+4ZSRDj6TgRXmgeEIiQN5M2VtGdQivByYxSgZN5ZdNZyw==',
+    password_hash: 'AQAAAAIAAYagAAAAEKY1eiKziawyEzkGGdeap8sSwTec0qZfQrTX38PUAK+xldrKtuEoInvrD6yxDPe6CQ==',
     role_code: 'ADMIN'
   },
   {
     ten_dang_nhap: 'demo_quanly',
     email: 'demo.quanly@dpv-tour.local',
-    password_hash: 'AQAAAAIAAYagAAAAEBWwXNbQTU0YyZvbFLxgk4tTWVGgGNiLxvZCT9TvSPivhDwmoDKx0sCkWOSRJ+096A==',
+    password_hash: 'AQAAAAIAAYagAAAAEP16Xes62SpWUOWs7IBg1Mx61B0DxoFvLdNUt9JMDkPmQeK8XijKcrrnAgp9dp7KvQ==',
     role_code: 'QUAN_LY_TONG'
   },
   {
     ten_dang_nhap: 'demo_truongban',
     email: 'demo.truongban@dpv-tour.local',
-    password_hash: 'AQAAAAIAAYagAAAAEC93F4kd2rnlAykTi/c79/T9liv4UEnS1n6IEaW5ajrFsatYOKfbJg1KFPYlgWBaKw==',
+    password_hash: 'AQAAAAIAAYagAAAAEGcX9Hy5w/0uoi/9IkWCbSE7QmHGZuPXTLOye+bvOkT1lr+80+Szm3CljUqQOIbzOg==',
     role_code: 'TRUONG_BAN'
   },
   {
     ten_dang_nhap: 'demo_hdv',
     email: 'demo.hdv@dpv-tour.local',
-    password_hash: 'AQAAAAIAAYagAAAAELeQqT0XM/bkkOHE58UQCBiBzhvFfYFxWDMEAHdQiTrdgCYb5g+D3o/H2mdCVkyQ8w==',
+    password_hash: 'AQAAAAIAAYagAAAAEDofQcytVD35+pFoaSuLuN2qjVZWp8IUMiWve2L/h2JJoXuna252yltaqOaRx/O9Kw==',
     role_code: 'HDV'
-  },
-  {
-    ten_dang_nhap: 'demo_khachhang',
-    email: 'demo.khachhang@dpv-tour.local',
-    password_hash: 'AQAAAAIAAYagAAAAEOG5mzSzuH4VbiLeDBZN7czLnxvN1VThOlMIkq7ZbhLDp4mkgabXGB56T9lZgCpHVA==',
-    role_code: 'KHACH_HANG'
   }
 ];
 
-// Step 1: Verify all 5 official roles exist in VAI_TRO before creating any account.
+// Step 1: Verify all 4 required internal roles exist in VAI_TRO before creating any account.
 const roleByCode = {};
 for (const item of DEFAULT_ACCOUNTS) {
   if (roleByCode[item.role_code]) continue;
@@ -96,17 +95,41 @@ for (const item of DEFAULT_ACCOUNTS) {
 const hello = db.getSiblingDB('admin').runCommand({ hello: 1 });
 const supportsTransactions = Boolean(hello && hello.setName);
 
+function inspectExistingAccount(collection, username, normalizedEmail) {
+  const byUsername = collection.findOne({ ten_dang_nhap: username });
+  const byEmail = collection.findOne({ email: normalizedEmail });
+
+  if (byUsername && byEmail && byUsername._id.equals(byEmail._id)) {
+    return { status: 'MATCHED_EXISTING', accountId: byUsername._id };
+  }
+
+  if (byUsername && (!byEmail || !byUsername._id.equals(byEmail._id))) {
+    throw new Error(
+      `[CONFLICT] Username '${username}' đã tồn tại trong ${DATABASE_NAME}.TAI_KHOAN ` +
+      `nhưng email hiện có ('${byUsername.email}') không khớp với email mặc định ('${normalizedEmail}'). ` +
+      'Dừng seed để không sửa âm thầm dữ liệu tài khoản hiện hữu.'
+    );
+  }
+
+  if (byEmail && (!byUsername || !byEmail._id.equals(byUsername._id))) {
+    throw new Error(
+      `[CONFLICT] Email '${normalizedEmail}' đã tồn tại trong ${DATABASE_NAME}.TAI_KHOAN ` +
+      `nhưng username hiện có ('${byEmail.ten_dang_nhap}') không khớp với username mặc định ('${username}'). ` +
+      'Dừng seed để không sửa âm thầm dữ liệu tài khoản hiện hữu.'
+    );
+  }
+
+  return { status: 'NOT_FOUND', accountId: null };
+}
+
 function insertAccountAndRole(acc, roleDoc) {
   const normalizedEmail = acc.email.trim().toLowerCase();
   const username = acc.ten_dang_nhap.trim();
 
-  // Strictly check BOTH username and email before creating.
-  // If account already exists, do NOT overwrite password_hash/fields and do NOT re-grant roles.
-  const existing = TARGET_DB.TAI_KHOAN.findOne({
-    $or: [{ ten_dang_nhap: username }, { email: normalizedEmail }]
-  });
-  if (existing) {
-    return { created: false, accountId: existing._id, reason: 'existing' };
+  // Check BOTH username and email; throw [CONFLICT] on mismatch, skip safely on exact match.
+  const precheck = inspectExistingAccount(TARGET_DB.TAI_KHOAN, username, normalizedEmail);
+  if (precheck.status === 'MATCHED_EXISTING') {
+    return { created: false, accountId: precheck.accountId, reason: 'existing' };
   }
 
   const accountDoc = {
@@ -129,11 +152,9 @@ function insertAccountAndRole(acc, roleDoc) {
       let outcome = { created: false, accountId: null, reason: 'existing' };
       session.withTransaction(() => {
         const sDb = session.getDatabase(DATABASE_NAME);
-        const recheck = sDb.TAI_KHOAN.findOne({
-          $or: [{ ten_dang_nhap: username }, { email: normalizedEmail }]
-        });
-        if (recheck) {
-          outcome = { created: false, accountId: recheck._id, reason: 'existing' };
+        const recheck = inspectExistingAccount(sDb.TAI_KHOAN, username, normalizedEmail);
+        if (recheck.status === 'MATCHED_EXISTING') {
+          outcome = { created: false, accountId: recheck.accountId, reason: 'existing' };
           return;
         }
 
@@ -148,8 +169,8 @@ function insertAccountAndRole(acc, roleDoc) {
           : null;
 
         if (!newAccountId) {
-          const found = sDb.TAI_KHOAN.findOne({ ten_dang_nhap: username });
-          outcome = { created: false, accountId: found ? found._id : null, reason: 'existing' };
+          const post = inspectExistingAccount(sDb.TAI_KHOAN, username, normalizedEmail);
+          outcome = { created: false, accountId: post.accountId, reason: 'existing' };
           return;
         }
 
@@ -159,7 +180,7 @@ function insertAccountAndRole(acc, roleDoc) {
           ngay_gan: now,
           ngay_ket_thuc: null,
           nguoi_gan_id: null,
-          ly_do: 'Default development/testing account seeded by 02_seed_default_accounts.js'
+          ly_do: 'Default internal development/testing account seeded by 02_seed_default_accounts.js'
         });
 
         outcome = { created: true, accountId: newAccountId, reason: 'created-tx' };
@@ -182,8 +203,8 @@ function insertAccountAndRole(acc, roleDoc) {
     : null;
 
   if (!newAccountId) {
-    const found = TARGET_DB.TAI_KHOAN.findOne({ ten_dang_nhap: username });
-    return { created: false, accountId: found ? found._id : null, reason: 'existing' };
+    const post = inspectExistingAccount(TARGET_DB.TAI_KHOAN, username, normalizedEmail);
+    return { created: false, accountId: post.accountId, reason: 'existing' };
   }
 
   try {
@@ -193,7 +214,7 @@ function insertAccountAndRole(acc, roleDoc) {
       ngay_gan: now,
       ngay_ket_thuc: null,
       nguoi_gan_id: null,
-      ly_do: 'Default development/testing account seeded by 02_seed_default_accounts.js'
+      ly_do: 'Default internal development/testing account seeded by 02_seed_default_accounts.js'
     });
     return { created: true, accountId: newAccountId, reason: 'created-standalone' };
   } catch (err) {
@@ -205,10 +226,19 @@ function insertAccountAndRole(acc, roleDoc) {
 let createdCount = 0;
 let skippedCount = 0;
 
-print('=== DPV DEFAULT DEV/TEST ACCOUNT SEED ===');
+print('=== DPV DEFAULT INTERNAL DEV/TEST ACCOUNT SEED (4 ROLES) ===');
 print('Database: ' + DATABASE_NAME);
 print('Transaction mode: ' + (supportsTransactions ? 'Replica Set (' + hello.setName + ')' : 'Standalone (compensating fallback)'));
 print('');
+
+// Step 2: Fail-fast pre-check all 4 default accounts so any username/email conflict aborts before partial writes.
+for (const acc of DEFAULT_ACCOUNTS) {
+  inspectExistingAccount(
+    TARGET_DB.TAI_KHOAN,
+    acc.ten_dang_nhap.trim(),
+    acc.email.trim().toLowerCase()
+  );
+}
 
 for (const acc of DEFAULT_ACCOUNTS) {
   const roleDoc = roleByCode[acc.role_code];
@@ -218,7 +248,7 @@ for (const acc of DEFAULT_ACCOUNTS) {
     print('[CREATED] ' + acc.ten_dang_nhap + ' (' + acc.role_code + ') -> _id=' + res.accountId);
   } else {
     skippedCount++;
-    print('[SKIPPED] ' + acc.ten_dang_nhap + ' already exists -> preserved existing password & roles.');
+    print('[SKIPPED] ' + acc.ten_dang_nhap + ' already exists -> preserved existing password, status & roles.');
   }
 }
 
@@ -226,4 +256,4 @@ print('');
 print('Summary -> created: ' + createdCount + ', skipped (preserved): ' + skippedCount);
 print('Total TAI_KHOAN: ' + TARGET_DB.TAI_KHOAN.countDocuments({}));
 print('Total TAI_KHOAN_VAI_TRO: ' + TARGET_DB.TAI_KHOAN_VAI_TRO.countDocuments({}));
-print('SUCCESS: Default dev/test accounts seed completed idempotently.');
+print('SUCCESS: Default 4 internal accounts seed completed idempotently.');

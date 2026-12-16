@@ -4,7 +4,7 @@ Thư mục này chứa toàn bộ quy trình seed chính thức đã được t�
 
 > **Nguyên tắc bảo mật & an toàn dữ liệu:**
 > - Toàn bộ script nhắm duy nhất database chính thức `dpv_tour_dulich` (hỗ trợ override qua biến môi trường `DPV_MONGODB_DATABASE` khi chạy kiểm thử trên DB riêng).
-> - Tất cả script đều **idempotent** (`$setOnInsert` / kiểm tra trùng trước khi tạo), có thể chạy lại an toàn mà không tạo trùng lặp, không ghi đè mật khẩu hay vai trò đã chỉnh sửa.
+> - Tất cả script đều **idempotent**, có thể chạy lại an toàn mà không tạo trùng lặp, không ghi đè mật khẩu, trạng thái hay vai trò đã chỉnh sửa.
 > - **Tuyệt đối không** lưu mật khẩu plaintext, secret hay App Password vào Git.
 
 ---
@@ -21,18 +21,20 @@ Thư mục này chứa toàn bộ quy trình seed chính thức đã được t�
    ```powershell
    mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
    ```
-5. **Chạy Default Dev/Test Account Seed (5 tài khoản mặc định dùng chung cho cả 5 vai trò):**
+5. **Chạy Default Internal Account Seed (4 tài khoản nội bộ mặc định dùng chung):**
    ```powershell
    mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\02_seed_default_accounts.js"
    ```
-6. **Khởi động Backend (`DPV_BACKEND`) và Frontend (`DPV.Web`).**
-7. **Đăng nhập ngay** bằng 1 trong 5 tài khoản mặc định dưới đây *(nhận mật khẩu dev dùng chung qua kênh nội bộ của nhóm — không lưu mật khẩu plaintext trong Git)*.
+6. **Cấu hình & khởi động Backend (`DPV_BACKEND`) và Frontend (`DPV.Web`):**
+   - Nạp `MongoDb:ConnectionString`, `Jwt:SecretKey`, `Otp:SecretKey` qua `dotnet user-secrets` (xem `03_SOURCE_CODE/DPV.Backend/AUTH_SCALAR_TESTING_GUIDE.md`).
+   - Nếu muốn dùng chức năng đăng ký Khách hàng qua Email OTP, cấu hình thêm SMTP (Mailpit local tại `127.0.0.1:1025` hoặc Gmail App Password qua `dotnet user-secrets`).
+7. **Đăng nhập ngay** bằng 1 trong 4 tài khoản nội bộ mặc định dưới đây *(nhận mật khẩu dev dùng chung qua kênh nội bộ của nhóm — không lưu mật khẩu plaintext trong Git)*.
 
-*(Khi đã chạy thành công `02_seed_default_accounts.js`, các thành viên **không bắt buộc** phải tự chạy `--seed-admin` hay `--seed-demo-users` trên từng máy nữa.)*
+*(Khi đã chạy thành công `02_seed_default_accounts.js`, thành viên **không bắt buộc** phải chạy `--seed-admin` hay `--seed-demo-users` trong quy trình khởi tạo thông thường nữa.)*
 
 ---
 
-## Danh sách 5 tài khoản mặc định (Development / Testing Only)
+## Danh sách 4 tài khoản nội bộ mặc định (Development / Testing Only)
 
 | Tên đăng nhập (`ten_dang_nhap`) | Email | Vai trò (`VAI_TRO`) | Route Web sau đăng nhập |
 |---|---|---|---|
@@ -40,11 +42,13 @@ Thư mục này chứa toàn bộ quy trình seed chính thức đã được t�
 | `demo_quanly` | `demo.quanly@dpv-tour.local` | `QUAN_LY_TONG` | `/role/quan-ly-tong` |
 | `demo_truongban` | `demo.truongban@dpv-tour.local` | `TRUONG_BAN` | `/role/truong-ban` |
 | `demo_hdv` | `demo.hdv@dpv-tour.local` | `HDV` | `/role/hdv` |
-| `demo_khachhang` | `demo.khachhang@dpv-tour.local` | `KHACH_HANG` | `/role/khach-hang` |
 
-- Toàn bộ `password_hash` trong `02_seed_default_accounts.js` được sinh trực tiếp bằng `MicrosoftPasswordHasher` (ASP.NET Core Identity PBKDF2-HMAC-SHA512 V3) của Backend, mỗi tài khoản có salt ngẫu nhiên riêng.
+- **Khách hàng (`KHACH_HANG`) không tạo sẵn trong Seed:** Khách hàng tự đăng ký qua quy trình **Email OTP** công khai (`/auth/register` → `request-otp` → `verify-otp`) rồi đăng nhập để vào `/role/khach-hang`.
+- Toàn bộ 4 `password_hash` trong `02_seed_default_accounts.js` được sinh trực tiếp bằng `MicrosoftPasswordHasher` (ASP.NET Core Identity PBKDF2-HMAC-SHA512 V3) của Backend, mỗi tài khoản có salt ngẫu nhiên riêng.
 - **Bảo vệ môi trường Production:** Script tự động từ chối chạy nếu phát hiện biến môi trường `NODE_ENV=production`, `ASPNETCORE_ENVIRONMENT=Production`, `DPV_ENV=production` hoặc tên DB chứa `prod`.
-- **Bảo toàn chỉnh sửa:** Nếu tài khoản đã tồn tại (trùng `ten_dang_nhap` hoặc `email`), script bỏ qua hoàn toàn — **không** ghi đè mật khẩu và **không** tự ý cấp lại vai trò.
+- **Bảo toàn dữ liệu & chống lệch cấu trúc:**
+  - Nếu cả `ten_dang_nhap` và `email` khớp đúng tài khoản đã tồn tại → bỏ qua an toàn (**không** ghi đè mật khẩu, trạng thái hay vai trò).
+  - Nếu `ten_dang_nhap` hoặc `email` đã tồn tại nhưng dữ liệu không khớp → báo lỗi `[CONFLICT]` rõ ràng, tuyệt đối không tự ý sửa tài khoản.
 - **Không** tạo `HO_SO_NHAN_SU`, `KHACH_HANG`, `TOUR` hay `BOOKING`.
 
 ---
@@ -52,8 +56,6 @@ Thư mục này chứa toàn bộ quy trình seed chính thức đã được t�
 ## Các Script & CLI Bổ sung (Tùy chọn)
 
 ### 1. Sửa lỗi UTF-8 tại chỗ cho DB khởi tạo từ bản schema cũ (`00_repair_utf8_reference_data.js`)
-
-Chỉ cần chạy nếu DB trước đó bị lưu sai mã hóa tiếng Việt (`Quáº£n trá»‹ viÃªn`); cập nhật tại chỗ theo `ma_vai_tro`/`ma_loai_tour`, giữ nguyên 100% `_id`:
 
 ```powershell
 mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\00_repair_utf8_reference_data.js"
@@ -67,9 +69,7 @@ Tạo danh mục mẫu tùy chọn (`BAN`, `QUOC_GIA`, `TINH_THANH`, `DIA_DIEM`,
 mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\03_seed_demo_catalog.js"
 ```
 
-### 3. Backend CLI `--seed-admin` & `--seed-demo-users` (Dùng khi muốn tự bootstrap ADMIN với mật khẩu riêng)
-
-Dành cho môi trường Staging/Production (tạo tài khoản ADMIN thật không dùng tài khoản dev mặc định) hoặc khi cần tùy biến tài khoản qua `dotnet user-secrets`:
+### 3. Backend CLI `--seed-admin` (Tùy chọn cho Staging/Production hoặc tạo ADMIN riêng)
 
 ```powershell
 cd 03_SOURCE_CODE/DPV.Backend/DPV_BACKEND

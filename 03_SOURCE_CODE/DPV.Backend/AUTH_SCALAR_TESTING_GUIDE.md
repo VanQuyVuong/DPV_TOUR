@@ -41,13 +41,13 @@ mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\Mongod
 # Bước 2: Mandatory Reference Seed (5 VAI_TRO + 6 LOAI_TOUR, UTF-8 chuẩn)
 mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
 
-# Bước 3: Default Dev/Test Account Seed (5 tài khoản mặc định dùng chung cho cả 5 vai trò)
+# Bước 3: Default Internal Account Seed (4 tài khoản nội bộ mặc định dùng chung)
 mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\02_seed_default_accounts.js"
 ```
 
 ### (Tùy chọn) Bootstrap ADMIN riêng bằng Backend CLI (`--seed-admin`)
 
-Khi đã chạy Bước 3 (`02_seed_default_accounts.js`), bạn có sẵn `demo_admin`, `demo_quanly`, `demo_truongban`, `demo_hdv`, `demo_khachhang` để kiểm thử ngay mà không bắt buộc chạy `--seed-admin` / `--seed-demo-users`. Nếu muốn tạo thêm tài khoản ADMIN riêng với mật khẩu tự chọn:
+Khi đã chạy Bước 3 (`02_seed_default_accounts.js`), bạn có sẵn 4 tài khoản nội bộ (`demo_admin`, `demo_quanly`, `demo_truongban`, `demo_hdv`) để kiểm thử ngay mà không bắt buộc chạy `--seed-admin` / `--seed-demo-users`. Khách hàng (`KHACH_HANG`) tự đăng ký bằng quy trình Email OTP ở Mục 3 bên dưới (cần cấu hình SMTP Mailpit hoặc Gmail ở Mục 2). Nếu muốn tạo thêm tài khoản ADMIN riêng với mật khẩu tự chọn:
 
 ```powershell
 cd 03_SOURCE_CODE/DPV.Backend/DPV_BACKEND

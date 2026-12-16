@@ -19,12 +19,12 @@ mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\Mongod
 mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
 ```
 
-### Bước 3 — Chạy Default Dev/Test Account Seed (5 tài khoản mặc định cho cả 5 vai trò)
+### Bước 3 — Chạy Default Internal Account Seed (4 tài khoản nội bộ mặc định)
 
 ```powershell
 mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\02_seed_default_accounts.js"
 ```
 
-*(Chi tiết danh sách tài khoản, danh mục mẫu tùy chọn `03_seed_demo_catalog.js` và CLI `--seed-admin` cho Staging/Production xem tại `04_DATABASE/seed/README.md`.)*
+*(Khách hàng tự đăng ký qua Email OTP; thành viên cần cấu hình SMTP theo `AUTH_SCALAR_TESTING_GUIDE.md` nếu dùng luồng gửi OTP. Chi tiết danh sách 4 tài khoản, `03_seed_demo_catalog.js` và CLI `--seed-admin` xem tại `04_DATABASE/seed/README.md`.)*
 
 > **Ghi chú an toàn:** Tất cả script đều idempotent (`createCollection` bỏ qua nếu đã tồn tại, `updateOne` + `$setOnInsert` không ghi đè dữ liệu hiện có, không bao giờ drop database hay xóa dữ liệu). File backup V2 cũ đã được lưu trữ tại `99_ARCHIVE/legacy-database/DPV_TourDuLich_MONGODB_SCHEMA_V2_56_COLLECTIONS.js.bak`.

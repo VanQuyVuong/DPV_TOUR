@@ -78,11 +78,11 @@ Chạy đúng thứ tự 3 bước sau từ thư mục gốc repository:
    ```powershell
    mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\01_seed_reference_data.js"
    ```
-3. **Default Dev/Test Account Seed (5 tài khoản mặc định dùng chung cho team):**
+3. **Default Internal Account Seed (4 tài khoản nội bộ mặc định cho team; khách hàng tự đăng ký Email OTP sau khi cấu hình SMTP):**
    ```powershell
    mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\02_seed_default_accounts.js"
    ```
-   *(Chi tiết danh sách tài khoản, danh mục mẫu tùy chọn `03_seed_demo_catalog.js` và CLI `--seed-admin` xem tại `04_DATABASE/seed/README.md`.)*
+   *(Chi tiết danh sách 4 tài khoản, danh mục mẫu tùy chọn `03_seed_demo_catalog.js` và CLI `--seed-admin` xem tại `04_DATABASE/seed/README.md`.)*
 
 ## Lưu ý an toàn
 
