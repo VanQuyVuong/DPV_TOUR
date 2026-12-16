@@ -4,6 +4,87 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
+export function isValidUsername(username: string): boolean {
+  const trimmed = username.trim();
+  return trimmed.length >= 3 && trimmed.length <= 100 && !/\s/.test(trimmed);
+}
+
+export interface UsernameLoginFieldErrors {
+  username?: string;
+  password?: string;
+}
+
+export function validateUsernameLoginFields(
+  username: string,
+  password: string
+): UsernameLoginFieldErrors {
+  const errors: UsernameLoginFieldErrors = {};
+  const trimmed = username.trim();
+  if (!trimmed) {
+    errors.username = "Vui lòng nhập tên đăng nhập.";
+  } else if (!isValidUsername(trimmed)) {
+    errors.username = "Tên đăng nhập phải từ 3 đến 100 ký tự và không chứa khoảng trắng.";
+  }
+
+  if (!password) {
+    errors.password = "Vui lòng nhập mật khẩu.";
+  }
+
+  return errors;
+}
+
+export interface OtpRegisterFieldErrors {
+  username?: string;
+  email?: string;
+  password?: string;
+  confirmPassword?: string;
+  agreedTerms?: string;
+}
+
+export function validateOtpRegisterFields(input: {
+  username: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  agreedTerms: boolean;
+}): OtpRegisterFieldErrors {
+  const errors: OtpRegisterFieldErrors = {};
+
+  const trimmedUsername = input.username.trim();
+  if (!trimmedUsername) {
+    errors.username = "Vui lòng nhập tên đăng nhập.";
+  } else if (!isValidUsername(trimmedUsername)) {
+    errors.username = "Tên đăng nhập phải từ 3 đến 100 ký tự và không chứa khoảng trắng.";
+  }
+
+  if (!input.email.trim()) {
+    errors.email = "Vui lòng nhập địa chỉ Email.";
+  } else if (input.email.trim().length > 255 || !isValidEmail(input.email)) {
+    errors.email = "Địa chỉ Email chưa đúng định dạng (VD: ten@email.com).";
+  }
+
+  const pwd = evaluatePasswordRules(input.password);
+  if (!input.password) {
+    errors.password = "Vui lòng nhập mật khẩu.";
+  } else if (!pwd.isValid) {
+    errors.password =
+      "Mật khẩu cần tối thiểu 8 ký tự, gồm chữ in hoa, chữ thường và chữ số.";
+  }
+
+  if (!input.confirmPassword) {
+    errors.confirmPassword = "Vui lòng xác nhận lại mật khẩu.";
+  } else if (input.password !== input.confirmPassword) {
+    errors.confirmPassword = "Mật khẩu xác nhận không trùng khớp.";
+  }
+
+  if (!input.agreedTerms) {
+    errors.agreedTerms =
+      "Vui lòng xác nhận đồng ý với Điều khoản sử dụng và Chính sách bảo mật.";
+  }
+
+  return errors;
+}
+
 /**
  * Kiểm tra định dạng số điện thoại liên hệ Việt Nam (9–15 ký tự số, cho phép khoảng trắng/dấu gạch).
  */

@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { savePendingOtpSession } from "../services/auth.mock";
+import {
+  AuthApiError,
+  requestRegisterOtp,
+  setPendingRegisterEmail,
+} from "@/lib/api/auth-client";
 import {
   evaluatePasswordRules,
-  validateRegisterFields,
-  type RegisterFieldErrors,
+  validateOtpRegisterFields,
+  type OtpRegisterFieldErrors,
 } from "../services/auth.validation";
 import { AuthAlertBanner, AuthSplitCard, AuthStepProgress } from "./AuthCard";
 import { FormField } from "./FormField";
@@ -17,30 +21,34 @@ import { PasswordStrength } from "./PasswordStrength";
 export function RegisterScreen() {
   const router = useRouter();
 
-  const [fullName, setFullName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
+  const [fieldErrors, setFieldErrors] = useState<OtpRegisterFieldErrors>({});
+  const [serverError, setServerError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const passwordRules = evaluatePasswordRules(password);
-  const hasAnyError = Object.values(fieldErrors).some(Boolean);
+  const hasAnyFieldError = Object.values(fieldErrors).some(Boolean);
 
-  const clearFieldError = (field: keyof RegisterFieldErrors) => {
+  const clearFieldError = (field: keyof OtpRegisterFieldErrors) => {
     if (fieldErrors[field]) {
       setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     }
+    if (serverError) {
+      setServerError("");
+    }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const errors = validateRegisterFields({
-      fullName,
+    setServerError("");
+
+    const errors = validateOtpRegisterFields({
+      username,
       email,
-      phone,
       password,
       confirmPassword,
       agreedTerms,
@@ -52,19 +60,37 @@ export function RegisterScreen() {
     }
 
     setIsSubmitting(true);
-    window.setTimeout(() => {
-      // Chỉ lưu ngữ cảnh xác minh Email OTP không nhạy cảm — TUYỆT ĐỐI không lưu mật khẩu
-      savePendingOtpSession({
-        email: email.trim(),
-        fullName: fullName.trim(),
-        phone: phone.trim(),
-        purpose: "REGISTER_EMAIL",
+    try {
+      const result = await requestRegisterOtp({
+        username,
+        email,
+        password,
       });
+
+      // Chỉ lưu email chuẩn hóa vào sessionStorage, tuyệt đối không lưu mật khẩu.
+      setPendingRegisterEmail(result.email);
       setPassword("");
       setConfirmPassword("");
+      router.push(
+        `/auth/verify-email?email=${encodeURIComponent(result.email)}&cooldown=${result.resendAfterSeconds}`
+      );
+    } catch (err) {
+      if (err instanceof AuthApiError) {
+        if (err.fieldErrors) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            username: err.fieldErrors?.username?.[0] ?? prev.username,
+            email: err.fieldErrors?.email?.[0] ?? prev.email,
+            password: err.fieldErrors?.password?.[0] ?? prev.password,
+          }));
+        }
+        setServerError(err.message);
+      } else {
+        setServerError("Không thể gửi yêu cầu đăng ký. Vui lòng thử lại sau.");
+      }
+    } finally {
       setIsSubmitting(false);
-      router.push(`/auth/verify-email?email=${encodeURIComponent(email.trim())}`);
-    }, 350);
+    }
   };
 
   return (
@@ -74,31 +100,30 @@ export function RegisterScreen() {
         <>
           <div className="space-y-4">
             <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
-              Đăng ký Khách hàng • Web
+              Đăng ký Khách hàng • Email OTP
             </span>
             <h2 className="text-2xl font-bold text-slate-900 leading-snug">
               Khởi tạo tài khoản &amp; xác minh Email OTP
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Chức năng tự đăng ký áp dụng cho nền tảng Web/Mobile (Khách hàng). Các vai trò nội bộ như
-              ADMIN, QUAN_LY_TONG và TRUONG_BAN được cấp tài khoản qua quản trị hệ thống, không tự đăng
-              ký trên Desktop.
+              Đăng ký công khai áp dụng cho vai trò Khách hàng (KHACH_HANG). Tài khoản chính thức trong
+              MongoDB chỉ được khởi tạo sau khi bạn xác minh Email OTP thành công.
             </p>
           </div>
 
           <ul className="space-y-3 pt-6">
             {[
               {
-                title: "Bước 1 — Nhập thông tin hồ sơ",
-                desc: "Kiểm tra hợp lệ Họ tên, Email, Số điện thoại và chính sách mật khẩu ngay tại từng trường.",
+                title: "Bước 1 — Nhập tên đăng nhập, Email và mật khẩu",
+                desc: "Backend kiểm tra hợp lệ và gửi mã OTP 6 chữ số đến hộp thư Email của bạn.",
               },
               {
-                title: "Bước 2 — Xác thực Email OTP riêng biệt",
-                desc: "Điều hướng sang DPVWEBAuthXacThucOTP để xác minh quyền sở hữu Email bằng mã 6 chữ số mô phỏng.",
+                title: "Bước 2 — Xác thực mã OTP (hiệu lực 5 phút)",
+                desc: "Nhập đúng mã OTP để Backend tạo đồng thời TAI_KHOAN và TAI_KHOAN_VAI_TRO (KHACH_HANG) trong MongoDB Transaction.",
               },
               {
-                title: "Bước 3 — Hoàn tất & Đăng nhập",
-                desc: "Không tự tạo tài khoản thật hay lưu mật khẩu văn bản trên trình duyệt trong giai đoạn Template.",
+                title: "Bước 3 — Đăng nhập thủ công",
+                desc: "Sau khi đăng ký thành công, chuyển sang trang Đăng nhập bằng tên đăng nhập và mật khẩu vừa tạo.",
               },
             ].map((item) => (
               <li key={item.title} className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -109,7 +134,7 @@ export function RegisterScreen() {
           </ul>
 
           <p className="text-[11px] text-slate-400 pt-4">
-            API tham chiếu: <code className="font-mono">POST /api/auth/register</code> (luồng OTP bổ sung sẽ thống nhất với Backend).
+            API thực tế: <code className="font-mono">POST /api/v1/auth/register/request-otp</code>
           </p>
         </>
       }
@@ -117,11 +142,11 @@ export function RegisterScreen() {
       <div className="max-w-lg mx-auto space-y-5">
         <div>
           <span className="inline-flex rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-[11px] font-bold text-blue-700 font-mono">
-            DPVWEBAuthDangKy • ĐĂNG KÝ WEB
+            DPVWEBAuthDangKy • ĐĂNG KÝ KHÁCH HÀNG
           </span>
           <h1 className="mt-2.5 text-2xl font-bold text-slate-900">Tạo tài khoản DPV</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Điền thông tin bên dưới để nhận mã xác thực Email OTP mô phỏng.
+            Nhập tên đăng nhập, địa chỉ Email và mật khẩu để nhận mã xác thực OTP qua Email.
           </p>
         </div>
 
@@ -130,7 +155,13 @@ export function RegisterScreen() {
           currentIndex={0}
         />
 
-        {hasAnyError ? (
+        {serverError ? (
+          <AuthAlertBanner
+            tone="ERROR"
+            title="Không thể gửi mã OTP"
+            message={serverError}
+          />
+        ) : hasAnyFieldError ? (
           <AuthAlertBanner
             tone="ERROR"
             title="Thông tin đăng ký chưa hợp lệ"
@@ -139,56 +170,39 @@ export function RegisterScreen() {
         ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <FormField id="reg-fullname" label="Họ và tên" required error={fieldErrors.fullName}>
-              <input
-                id="reg-fullname"
-                type="text"
-                autoComplete="name"
-                value={fullName}
-                disabled={isSubmitting}
-                aria-invalid={Boolean(fieldErrors.fullName)}
-                onChange={(e) => {
-                  setFullName(e.target.value);
-                  clearFieldError("fullName");
-                }}
-                placeholder="Nguyễn Hoàng Nam"
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none ${
-                  fieldErrors.fullName
-                    ? "border-red-300 bg-red-50/40 focus:border-red-500"
-                    : "border-slate-200 bg-slate-50 focus:border-blue-500"
-                }`}
-              />
-            </FormField>
-
-            <FormField id="reg-phone" label="Số điện thoại" required error={fieldErrors.phone}>
-              <input
-                id="reg-phone"
-                type="tel"
-                autoComplete="tel"
-                value={phone}
-                disabled={isSubmitting}
-                aria-invalid={Boolean(fieldErrors.phone)}
-                onChange={(e) => {
-                  setPhone(e.target.value);
-                  clearFieldError("phone");
-                }}
-                placeholder="0918 889 922"
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none ${
-                  fieldErrors.phone
-                    ? "border-red-300 bg-red-50/40 focus:border-red-500"
-                    : "border-slate-200 bg-slate-50 focus:border-blue-500"
-                }`}
-              />
-            </FormField>
-          </div>
+          <FormField
+            id="reg-username"
+            label="Tên đăng nhập"
+            required
+            error={fieldErrors.username}
+            hint="Từ 3 đến 100 ký tự, không chứa khoảng trắng. Dùng để đăng nhập sau khi xác minh."
+          >
+            <input
+              id="reg-username"
+              type="text"
+              autoComplete="username"
+              value={username}
+              disabled={isSubmitting}
+              aria-invalid={Boolean(fieldErrors.username)}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                clearFieldError("username");
+              }}
+              placeholder="khachhang01"
+              className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none ${
+                fieldErrors.username
+                  ? "border-red-300 bg-red-50/40 focus:border-red-500"
+                  : "border-slate-200 bg-slate-50 focus:border-blue-500"
+              }`}
+            />
+          </FormField>
 
           <FormField
             id="reg-email"
             label="Địa chỉ Email"
             required
             error={fieldErrors.email}
-            hint="Mã xác thực Email OTP mô phỏng sẽ được gửi tới địa chỉ này."
+            hint="Mã OTP 6 chữ số sẽ được gửi tới hộp thư này."
           >
             <input
               id="reg-email"
@@ -273,30 +287,12 @@ export function RegisterScreen() {
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setFullName("Nguyễn Hoàng Nam");
-                setPhone("0918 889 922");
-                setEmail("hoangnam.dev@gmail.com");
-                setAgreedTerms(true);
-                setFieldErrors({});
-              }}
-              className="font-semibold text-blue-700 hover:underline cursor-pointer"
-            >
-              Điền nhanh thông tin hồ sơ mẫu (không điền mật khẩu)
-            </button>
-          </div>
-
           <button
             type="submit"
             disabled={isSubmitting}
             className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer"
           >
-            {isSubmitting
-              ? "Đang gửi yêu cầu xác minh Email (Mô phỏng)..."
-              : "Tiếp tục xác thực Email OTP →"}
+            {isSubmitting ? "Đang gửi mã OTP qua Email..." : "Gửi mã xác thực Email OTP →"}
           </button>
         </form>
 
