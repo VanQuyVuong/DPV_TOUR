@@ -17,26 +17,34 @@ namespace DPV.IntegrationTests.Persistence;
 
 /// <summary>
 /// Validates 04_DATABASE/seed/02_seed_default_accounts.js:
-/// 1. Always runs offline structural verification: checks all 5 default roles exist in the seed file,
-///    all password_hash entries are valid ASP.NET Core Identity V3 (PBKDF2-HMAC-SHA512) hashes with
-///    unique random salts, and no plaintext password markers appear.
+/// 1. Always runs offline structural verification: checks exactly 4 internal default accounts
+///    (demo_admin, demo_quanly, demo_truongban, demo_hdv), verifies demo_khachhang is NOT seeded,
+///    and checks all 4 password_hash values are uniquely salted ASP.NET Core Identity V3 hashes.
 /// 2. When DPV_VERIFY_SEED_DB_URI, DPV_VERIFY_SEED_DB_NAME, and DPV_VERIFY_SEED_PASSWORD are set in env,
 ///    runs real end-to-end verification against live MongoDB: MicrosoftPasswordHasher.Verify + real HTTP
-///    /api/v1/auth/login + /api/v1/auth/me + 5x5 /api/v1/workspaces/* authorization matrix.
+///    /api/v1/auth/login + /api/v1/auth/me + 4x5 /api/v1/workspaces/* authorization matrix.
 /// </summary>
 public sealed partial class DefaultAccountSeedTests
 {
-    private static readonly (string Username, string Email, string RoleCode, string WorkspacePath)[] ExpectedDefaults =
+    private static readonly (string Username, string Email, string RoleCode, string WorkspacePath)[] ExpectedInternalDefaults =
     [
         ("demo_admin", "demo.admin@dpv-tour.local", Role.AdminRoleCode, "/api/v1/workspaces/admin"),
         ("demo_quanly", "demo.quanly@dpv-tour.local", Role.ManagerRoleCode, "/api/v1/workspaces/quan-ly-tong"),
         ("demo_truongban", "demo.truongban@dpv-tour.local", Role.DepartmentHeadRoleCode, "/api/v1/workspaces/truong-ban"),
-        ("demo_hdv", "demo.hdv@dpv-tour.local", Role.GuideRoleCode, "/api/v1/workspaces/hdv"),
-        ("demo_khachhang", "demo.khachhang@dpv-tour.local", Role.CustomerRoleCode, "/api/v1/workspaces/khach-hang")
+        ("demo_hdv", "demo.hdv@dpv-tour.local", Role.GuideRoleCode, "/api/v1/workspaces/hdv")
+    ];
+
+    private static readonly string[] AllFiveWorkspacePaths =
+    [
+        "/api/v1/workspaces/admin",
+        "/api/v1/workspaces/quan-ly-tong",
+        "/api/v1/workspaces/truong-ban",
+        "/api/v1/workspaces/hdv",
+        "/api/v1/workspaces/khach-hang"
     ];
 
     [Fact]
-    public void SeedFile_ContainsFiveDefaultAccountsWithUniqueAspNetIdentityV3Hashes()
+    public void SeedFile_ContainsExactlyFourInternalAccountsWithUniqueAspNetIdentityV3Hashes()
     {
         var repoRoot = FindRepoRoot();
         var seedPath = Path.Combine(repoRoot, "04_DATABASE", "seed", "02_seed_default_accounts.js");
@@ -45,15 +53,18 @@ public sealed partial class DefaultAccountSeedTests
         var content = File.ReadAllText(seedPath);
         var hashes = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var (username, email, roleCode, _) in ExpectedDefaults)
+        foreach (var (username, email, roleCode, _) in ExpectedInternalDefaults)
         {
             Assert.Contains($"ten_dang_nhap: '{username}'", content, StringComparison.Ordinal);
             Assert.Contains($"email: '{email}'", content, StringComparison.Ordinal);
             Assert.Contains($"role_code: '{roleCode}'", content, StringComparison.Ordinal);
         }
 
+        // Customers must self-register via Email OTP; demo_khachhang must NOT be seeded.
+        Assert.DoesNotContain("demo_khachhang", content, StringComparison.Ordinal);
+
         var matches = PasswordHashRegex().Matches(content);
-        Assert.Equal(5, matches.Count);
+        Assert.Equal(4, matches.Count);
 
         foreach (Match match in matches)
         {
@@ -61,14 +72,14 @@ public sealed partial class DefaultAccountSeedTests
             Assert.True(hashes.Add(hash), "Each default account must have a uniquely salted password hash.");
 
             var decoded = Convert.FromBase64String(hash);
-            // ASP.NET Core Identity PasswordHasher V3 format marker = 0x01, PRF = HMACSHA512 (0x00000002), length >= 61 bytes.
+            // ASP.NET Core Identity PasswordHasher V3 format marker = 0x01, length >= 61 bytes.
             Assert.True(decoded.Length >= 61, "Unexpected PBKDF2-HMAC-SHA512 hash byte length.");
             Assert.Equal(0x01, decoded[0]);
         }
     }
 
     [Fact]
-    public async Task LiveMongoDb_DefaultAccounts_VerifyHashLoginMeAndRoleWorkspaceMatrix()
+    public async Task LiveMongoDb_FourInternalDefaultAccounts_VerifyHashLoginMeAndRoleWorkspaceMatrix()
     {
         var mongoUri = Environment.GetEnvironmentVariable("DPV_VERIFY_SEED_DB_URI");
         var dbName = Environment.GetEnvironmentVariable("DPV_VERIFY_SEED_DB_NAME");
@@ -93,7 +104,10 @@ public sealed partial class DefaultAccountSeedTests
         var roleRepo = new RoleRepository(context);
         var hasher = new MicrosoftPasswordHasher();
 
-        foreach (var (username, email, roleCode, _) in ExpectedDefaults)
+        // Confirm demo_khachhang was NOT created by the default internal account seed.
+        Assert.Null(await accountRepo.GetByUsernameAsync("demo_khachhang"));
+
+        foreach (var (username, email, roleCode, _) in ExpectedInternalDefaults)
         {
             var account = await accountRepo.GetByUsernameAsync(username);
             Assert.NotNull(account);
@@ -110,7 +124,7 @@ public sealed partial class DefaultAccountSeedTests
         await using var factory = new LiveMongoAuthApiFactory(mongoUri, dbName);
         using var client = factory.CreateClient();
 
-        foreach (var (username, _, roleCode, allowedWorkspacePath) in ExpectedDefaults)
+        foreach (var (username, _, roleCode, allowedWorkspacePath) in ExpectedInternalDefaults)
         {
             var loginRes = await client.PostAsJsonAsync(
                 "/api/v1/auth/login",
@@ -134,7 +148,7 @@ public sealed partial class DefaultAccountSeedTests
                 Assert.Equal([roleCode], me.Roles);
             }
 
-            foreach (var (_, _, _, targetPath) in ExpectedDefaults)
+            foreach (var targetPath in AllFiveWorkspacePaths)
             {
                 using var wsReq = new HttpRequestMessage(HttpMethod.Get, targetPath);
                 wsReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
