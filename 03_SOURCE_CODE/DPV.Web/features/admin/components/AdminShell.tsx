@@ -16,6 +16,8 @@ interface AdminNavItem {
 const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { href: "/role/admin", label: "Khu vực quản trị", code: "HOME", exact: true },
   { href: "/role/admin/accounts", label: "Quản lý tài khoản", code: "ADM-01" },
+  { href: "/role/admin/roles", label: "Quản lý vai trò", code: "ADM-02" },
+  { href: "/role/admin/audit-logs", label: "Nhật ký hệ thống", code: "ADM-03" },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
