@@ -1,3 +1,4 @@
+using DPV.Application.Features.Reports.Queries;
 using DPV.Application.Features.RolesAndPermissions.Commands;
 using DPV.Application.Features.RolesAndPermissions.Queries;
 using DPV.Application.Features.Users.Commands;
@@ -24,6 +25,10 @@ public static class AdminUsersServiceCollectionExtensions
         services.AddScoped<GetAccountRoleAssignmentsQueryHandler>();
         services.AddScoped<AssignAccountRoleCommandHandler>();
         services.AddScoped<RevokeAccountRoleCommandHandler>();
+
+        // ADM-03
+        services.AddScoped<GetAuditLogsQueryHandler>();
+        services.AddScoped<GetAuditLogDetailQueryHandler>();
 
         return services;
     }

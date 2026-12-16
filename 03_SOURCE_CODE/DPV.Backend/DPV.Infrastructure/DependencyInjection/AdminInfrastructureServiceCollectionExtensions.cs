@@ -16,6 +16,7 @@ public static class AdminInfrastructureServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<IAdminRoleManagementRepository, AdminRoleManagementRepository>();
+        services.AddScoped<IAdminAuditLogQueryRepository, AdminAuditLogQueryRepository>();
 
         return services;
     }
