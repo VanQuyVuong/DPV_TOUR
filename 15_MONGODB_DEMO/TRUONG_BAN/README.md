@@ -141,3 +141,20 @@ Git:
 - Use specific commit messages, for example `feat(truong-ban): add department review queue`.
 - Do not bundle unrelated changes into one commit.
 - Do not reset, clean, rebase or force-push shared branches without explicit approval.
+
+## 11. Platform delivery: WPF Desktop and Web
+
+For this role, the approved reduced workflow is required on both existing internal clients:
+
+**WPF Desktop**
+- Department overview screen.
+- Tour review queue screen.
+- Tour review detail screen with approve/request-changes actions.
+- Department tour and departure overview screens.
+
+**Next.js Web**
+- Provide the same role workflow in the existing Web application if the internal Web workspace is enabled for this role.
+- Keep the same actions, status rules and department scope as WPF.
+- Do not implement a separate business rule or separate data store for Web.
+
+Both clients must call the same ASP.NET Core API and operate on the same MongoDB records. Reuse each platform's existing shell, navigation, components and API client. If a screen already exists on one platform, inspect and extend it rather than creating a duplicate route or a new application.
