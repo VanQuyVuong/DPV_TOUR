@@ -10,9 +10,11 @@ interface AccountDetailModalProps {
   open: boolean;
   loading: boolean;
   error: string | null;
+  refreshWarning: string | null;
   detail: AdminAccountDetail | null;
   currentAdminAccountId: string;
   onClose: () => void;
+  onRetryDetail: () => void;
   onRequestToggleStatus: (detail: AdminAccountDetail) => void;
 }
 
@@ -30,9 +32,11 @@ export function AccountDetailModal({
   open,
   loading,
   error,
+  refreshWarning,
   detail,
   currentAdminAccountId,
   onClose,
+  onRetryDetail,
   onRequestToggleStatus,
 }: AccountDetailModalProps) {
   if (!open) return null;
@@ -75,8 +79,28 @@ export function AccountDetailModal({
           ) : null}
 
           {!loading && error ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-              {error}
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 flex flex-wrap items-center justify-between gap-3">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={onRetryDetail}
+                className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+              >
+                Tải lại chi tiết
+              </button>
+            </div>
+          ) : null}
+
+          {!loading && !error && refreshWarning ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 flex flex-wrap items-center justify-between gap-3">
+              <span>{refreshWarning}</span>
+              <button
+                type="button"
+                onClick={onRetryDetail}
+                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
+              >
+                Tải lại chi tiết
+              </button>
             </div>
           ) : null}
 

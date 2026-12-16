@@ -20,7 +20,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { state, logout } = useAdminGuard();
+  const { state, logout, reportForbidden } = useAdminGuard();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   if (state.kind === "LOADING") {
@@ -149,6 +149,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         workspace: state.workspace,
         validRoles: state.validRoles,
         logout,
+        reportForbidden,
       }}
     >
       <div className="min-h-screen bg-slate-50 text-slate-900 flex">

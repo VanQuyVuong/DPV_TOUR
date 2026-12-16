@@ -24,7 +24,10 @@ export interface AdminBannerMessage {
   text: string;
 }
 
-export function useAdminAccounts(accessToken: string | null) {
+export function useAdminAccounts(
+  accessToken: string | null,
+  onForbidden: (message?: string) => void
+) {
   const router = useRouter();
 
   const [searchInput, setSearchInput] = useState("");
@@ -40,9 +43,11 @@ export function useAdminAccounts(accessToken: string | null) {
   const [listError, setListError] = useState<string | null>(null);
   const [banner, setBanner] = useState<AdminBannerMessage | null>(null);
 
+  const [selectedDetailAccountId, setSelectedDetailAccountId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<AdminAccountDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailRefreshWarning, setDetailRefreshWarning] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
   const [statusTarget, setStatusTarget] = useState<{
@@ -82,9 +87,16 @@ export function useAdminAccounts(accessToken: string | null) {
         setLoadedKey(queryKey);
       } catch (err) {
         if (!active) return;
-        if (err instanceof AuthApiError && err.status === 401) {
-          handleUnauthorized();
-          return;
+        if (err instanceof AuthApiError) {
+          if (err.status === 401) {
+            handleUnauthorized();
+            return;
+          }
+
+          if (err.status === 403) {
+            onForbidden(err.message);
+            return;
+          }
         }
 
         const message =
@@ -101,7 +113,17 @@ export function useAdminAccounts(accessToken: string | null) {
     return () => {
       active = false;
     };
-  }, [accessToken, appliedSearch, roleFilter, statusFilter, page, pageSize, queryKey, handleUnauthorized]);
+  }, [
+    accessToken,
+    appliedSearch,
+    roleFilter,
+    statusFilter,
+    page,
+    pageSize,
+    queryKey,
+    handleUnauthorized,
+    onForbidden,
+  ]);
 
   const reload = useCallback(() => {
     setReloadTick((n) => n + 1);
@@ -134,18 +156,28 @@ export function useAdminAccounts(accessToken: string | null) {
   const openDetail = async (accountId: string) => {
     if (!accessToken) return;
 
+    setSelectedDetailAccountId(accountId);
     setDetailOpen(true);
     setDetailLoading(true);
     setDetailError(null);
+    setDetailRefreshWarning(null);
     setSelectedDetail(null);
 
     try {
       const detail = await fetchAdminAccountDetail(accessToken, accountId);
       setSelectedDetail(detail);
     } catch (err) {
-      if (err instanceof AuthApiError && err.status === 401) {
-        handleUnauthorized();
-        return;
+      if (err instanceof AuthApiError) {
+        if (err.status === 401) {
+          handleUnauthorized();
+          return;
+        }
+
+        if (err.status === 403) {
+          setDetailOpen(false);
+          onForbidden(err.message);
+          return;
+        }
       }
 
       setDetailError(
@@ -158,10 +190,17 @@ export function useAdminAccounts(accessToken: string | null) {
     }
   };
 
+  const reloadDetail = async () => {
+    if (!selectedDetailAccountId) return;
+    await openDetail(selectedDetailAccountId);
+  };
+
   const closeDetail = () => {
     setDetailOpen(false);
+    setSelectedDetailAccountId(null);
     setSelectedDetail(null);
     setDetailError(null);
+    setDetailRefreshWarning(null);
   };
 
   const openStatusDialog = (account: AdminAccountSummary) => {
@@ -183,33 +222,33 @@ export function useAdminAccounts(accessToken: string | null) {
     setSubmittingStatus(true);
     setStatusDialogError(null);
 
+    const updatedAccountId = statusTarget.account.accountId;
+    let patchResult;
+
+    // 1. Isolated PATCH request — errors here belong strictly to the status change operation.
     try {
-      const result = await updateAdminAccountStatus(
+      patchResult = await updateAdminAccountStatus(
         accessToken,
-        statusTarget.account.accountId,
+        updatedAccountId,
         {
           status: statusTarget.targetStatus,
           reason,
         }
       );
-
-      setBanner({
-        kind: "success",
-        text: `${result.message} (${result.username}: ${result.previousStatus} → ${result.status} • Mã nhật ký: ${result.auditLogId})`,
-      });
-
-      const updatedAccountId = statusTarget.account.accountId;
-      setStatusTarget(null);
-      reload();
-
-      if (detailOpen && selectedDetail?.accountId === updatedAccountId) {
-        const refreshedDetail = await fetchAdminAccountDetail(accessToken, updatedAccountId);
-        setSelectedDetail(refreshedDetail);
-      }
     } catch (err) {
-      if (err instanceof AuthApiError && err.status === 401) {
-        handleUnauthorized();
-        return;
+      if (err instanceof AuthApiError) {
+        if (err.status === 401) {
+          setSubmittingStatus(false);
+          handleUnauthorized();
+          return;
+        }
+
+        if (err.status === 403) {
+          setSubmittingStatus(false);
+          setStatusTarget(null);
+          onForbidden(err.message);
+          return;
+        }
       }
 
       setStatusDialogError(
@@ -217,8 +256,61 @@ export function useAdminAccounts(accessToken: string | null) {
           ? err.message
           : "Không thể cập nhật trạng thái tài khoản."
       );
-    } finally {
       setSubmittingStatus(false);
+      return;
+    }
+
+    // PATCH succeeded: close dialog, report success, update opened detail snapshot, and trigger list reload.
+    setStatusTarget(null);
+    setSubmittingStatus(false);
+    setBanner({
+      kind: "success",
+      text: `${patchResult.message} (${patchResult.username}: ${patchResult.previousStatus} → ${patchResult.status} • Mã nhật ký: ${patchResult.auditLogId})`,
+    });
+    reload();
+
+    if (detailOpen && selectedDetail?.accountId === updatedAccountId) {
+      const confirmedLockedUntil = patchResult.lockedUntilUtc;
+      const isTempLockedNow =
+        confirmedLockedUntil !== null &&
+        new Date(confirmedLockedUntil).getTime() > Date.now();
+
+      setSelectedDetail((prev) =>
+        prev && prev.accountId === updatedAccountId
+          ? {
+              ...prev,
+              status: patchResult.status,
+              failedLoginCount: patchResult.failedLoginCount,
+              lockedUntilUtc: confirmedLockedUntil,
+              isTemporarilyLocked: isTempLockedNow,
+              updatedAtUtc: patchResult.updatedAtUtc,
+            }
+          : prev
+      );
+
+      // 2. Isolated detail refresh — failures here NEVER report the PATCH as failed.
+      try {
+        const refreshedDetail = await fetchAdminAccountDetail(accessToken, updatedAccountId);
+        setSelectedDetail(refreshedDetail);
+        setDetailRefreshWarning(null);
+      } catch (refreshErr) {
+        if (refreshErr instanceof AuthApiError) {
+          if (refreshErr.status === 401) {
+            handleUnauthorized();
+            return;
+          }
+
+          if (refreshErr.status === 403) {
+            setDetailOpen(false);
+            onForbidden(refreshErr.message);
+            return;
+          }
+        }
+
+        setDetailRefreshWarning(
+          "Trạng thái tài khoản đã được cập nhật thành công, nhưng chưa thể tải lại toàn bộ chi tiết mới nhất. Bạn có thể bấm 'Tải lại chi tiết' để đồng bộ."
+        );
+      }
     }
   };
 
@@ -244,8 +336,10 @@ export function useAdminAccounts(accessToken: string | null) {
     detailOpen,
     detailLoading,
     detailError,
+    detailRefreshWarning,
     selectedDetail,
     openDetail,
+    reloadDetail,
     closeDetail,
     statusTarget,
     submittingStatus,

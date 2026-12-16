@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   AuthApiError,
   OFFICIAL_ROLE_ROUTES,
@@ -110,10 +110,47 @@ export function useAdminGuard() {
     };
   }, [router]);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     clearAuthSession();
     router.replace("/auth/login");
-  };
+  }, [router]);
 
-  return { state, logout };
+  const reportForbidden = useCallback((customMessage?: string) => {
+    const token = getStoredAccessToken();
+    const defaultMessage =
+      "Phiên quản trị không còn quyền ADMIN hoặc tài khoản đã bị khóa. Backend đã từ chối yêu cầu (HTTP 403).";
+
+    setState((prev) => ({
+      kind: "FORBIDDEN",
+      message: customMessage?.trim() || defaultMessage,
+      fallbackRoute: null,
+      username: prev.kind === "AUTHORIZED" ? prev.workspace.username : null,
+    }));
+
+    if (!token) {
+      return;
+    }
+
+    void fetchCurrentUser(token)
+      .then((me) => {
+        const myRoles = getValidOfficialRoles(me.roles);
+        const fallbackRoute =
+          myRoles.length === 1
+            ? OFFICIAL_ROLE_ROUTES[myRoles[0]]
+            : myRoles.length > 1
+              ? "/role/select"
+              : null;
+
+        setState((prev) =>
+          prev.kind === "FORBIDDEN"
+            ? { ...prev, username: me.username, fallbackRoute }
+            : prev
+        );
+      })
+      .catch(() => {
+        // Account may be locked (403 ACCOUNT_NOT_ACTIVE); keep FORBIDDEN state without fallback route.
+      });
+  }, []);
+
+  return { state, logout, reportForbidden };
 }

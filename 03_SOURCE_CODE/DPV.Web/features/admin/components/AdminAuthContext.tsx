@@ -11,6 +11,7 @@ export interface AdminAuthContextValue {
   workspace: RoleWorkspaceAccessResponse;
   validRoles: OfficialRoleCode[];
   logout: () => void;
+  reportForbidden: (message?: string) => void;
 }
 
 const AdminAuthContext = createContext<AdminAuthContextValue | null>(null);

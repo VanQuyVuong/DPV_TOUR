@@ -46,8 +46,8 @@ function detailToSummary(detail: AdminAccountDetail): AdminAccountSummary {
 }
 
 export function AdminAccountsView() {
-  const { accessToken, workspace } = useAdminAuth();
-  const vm = useAdminAccounts(accessToken);
+  const { accessToken, workspace, reportForbidden } = useAdminAuth();
+  const vm = useAdminAccounts(accessToken, reportForbidden);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -393,9 +393,11 @@ export function AdminAccountsView() {
         open={vm.detailOpen}
         loading={vm.detailLoading}
         error={vm.detailError}
+        refreshWarning={vm.detailRefreshWarning}
         detail={vm.selectedDetail}
         currentAdminAccountId={workspace.accountId}
         onClose={vm.closeDetail}
+        onRetryDetail={() => void vm.reloadDetail()}
         onRequestToggleStatus={(detail) => vm.openStatusDialog(detailToSummary(detail))}
       />
 
