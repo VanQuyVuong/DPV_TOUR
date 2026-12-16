@@ -90,6 +90,13 @@ public sealed class UpdateAccountStatusCommandHandler
                     $"Tài khoản hiện đã ở trạng thái '{targetStatus}'.");
             }
 
+            if (!target.CanTransitionAdministrativeStatusTo(targetStatus))
+            {
+                throw new ConflictAppException(
+                    "INVALID_ACCOUNT_STATUS_TRANSITION",
+                    $"Không thể chuyển trạng thái tài khoản từ '{target.Status}' sang '{targetStatus}'. Chỉ hỗ trợ chuyển đổi giữa '{Account.ActiveStatus}' và '{Account.LockedStatus}'.");
+            }
+
             if (string.Equals(targetStatus, Account.LockedStatus, StringComparison.Ordinal) &&
                 target.IsActive())
             {
