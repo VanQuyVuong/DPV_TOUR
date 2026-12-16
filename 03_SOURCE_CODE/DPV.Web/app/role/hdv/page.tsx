@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { RolePlaceholderView } from "@/features/auth/components/RolePlaceholderView";
+import { GuideScheduleView } from "@/features/guide/components/GuideScheduleView";
 
 export const metadata: Metadata = {
-  title: "HDV — DPV TOUR",
+  title: "HDV-01: Lịch phân công của tôi — DPV TOUR",
 };
 
 export default function GuideRolePage() {
-  return <RolePlaceholderView expectedRole="HDV" />;
+  return <GuideScheduleView />;
 }
