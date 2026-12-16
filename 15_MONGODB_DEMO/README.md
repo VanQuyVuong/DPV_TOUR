@@ -1,53 +1,36 @@
-# 15 — MongoDB Demo (độc lập)
+# DPV TOUR Mini Web — Bộ tài liệu phạm vi và triển khai
 
-## Mục đích
+> Mini Web là một vertical slice thu gọn của DPV TOUR gốc. Không phải ứng dụng demo độc lập và không có database/schema riêng.
 
-Đây là **bản demo/POC nhỏ** để học và minh họa cách MongoDB có thể lưu dữ liệu cho một phần hệ thống DPV TourDuLich. Nó tách biệt với schema đầy đủ ở `04_DATABASE/MONGODB`.
+## Bắt đầu
 
-Demo tập trung vào:
+1. Đọc root `AGENTS.md`, `00_PROJECT_CONTROL/START_HERE.md`, `PROJECT_STATUS.md`, `SOURCE_OF_TRUTH.md`.
+2. Đọc `00_MINI_WEB_IMPLEMENTATION_BLUEPRINT.md`.
+3. Đọc `COMMON/` và README của role được giao.
+4. Chọn đúng cặp `*_MINI_WEB_SPEC.md` + `*_MINI_WEB_AI_TASK.md` theo Function ID.
+5. Không chạy file cũ không có hậu tố `_MINI_WEB_`.
 
-1. COMMON: tài khoản, vai trò, xác thực email OTP, phiên đăng nhập/refresh token, nhật ký.
-2. ADMIN: quản trị tài khoản và danh mục cơ bản.
-3. MANAGER: phòng ban, tour và đợt khởi hành mẫu.
-4. CUSTOMER: hồ sơ khách hàng và booking mẫu.
+## Bộ chức năng Mini Web
 
-## Phạm vi vai trò demo
+- ADMIN: ADM-01 đến ADM-05.
+- QUAN_LY_TONG: MGR-01 đến MGR-03.
+- KHACH_HANG: CUS-01 đến CUS-05.
 
-Demo chỉ dùng 3 vai trò: `ADMIN`, `QUAN_LY_TONG`, `KHACH_HANG`. Đây là phạm vi thu gọn để trình diễn, **không thay thế 5 vai trò của hệ thống đầy đủ**.
+Danh sách và link đầy đủ: `FUNCTION_DOCS_REBUILD_PLAN.md`.
 
-## Database riêng
+## Ranh giới bắt buộc
 
-Script tạo database `DPV_MongoDB_Demo`. Không sử dụng `DPV_TourDuLich`, `DPV_TourDuLich_V2` hoặc database hiện có của bạn.
+- Runtime flow: Next.js Web → ASP.NET Core .NET 10 Backend → MongoDB của DPV TOUR sau khi schema chính được phê duyệt.
+- Không tạo database `DPV_MongoDB_Demo` hay database riêng cho Mini Web.
+- Không dùng `scripts/01_init_demo.js`, `scripts/02_verify_demo.js`, `data/` hoặc POC collections `accounts`, `customer_profiles`, `email_otp_challenges`, `refresh_sessions`, `audit_logs` làm implementation source.
+- Không tự tạo collection, field, API, role, permission, state hoặc workflow.
+- Không có payment, revenue, refund trong Mini Web scope.
+- Web chỉ gọi Backend API; không truy cập MongoDB trực tiếp.
 
-## Chạy demo
+## Trạng thái readiness — đọc kỹ
 
-1. Đảm bảo MongoDB Server đang chạy và `mongosh` đã cài.
-2. Mở CMD/PowerShell tại thư mục repository gốc.
-3. Chạy khởi tạo:
+Theo `00_PROJECT_CONTROL/PROJECT_STATUS.md` (2026-11-28), MongoDB chưa khởi chạy, schema chính chưa approved, business requirements chưa revalidated, API Master Contract chưa frozen và business implementation chưa bắt đầu. Vì vậy, các SPEC/AI_TASK mới cung cấp đủ bối cảnh để AI **khảo sát, đối chiếu, lập kế hoạch và chỉ triển khai phần đã được duyệt**. Những phần phụ thuộc quyết định còn DRAFT/CANDIDATE/TBD phải dừng ở trạng thái BLOCKED; không được bịa để tuyên bố có thể code ngay.
 
-```powershell
-mongosh "mongodb://127.0.0.1:27017" --file ".\15_MONGODB_DEMO\scripts\01_init_demo.js"
-```
+## Tài liệu legacy
 
-4. Kiểm tra:
-
-```powershell
-mongosh "mongodb://127.0.0.1:27017" --file ".\15_MONGODB_DEMO\scripts\02_verify_demo.js"
-```
-
-5. Mở MongoDB Compass, kết nối `mongodb://127.0.0.1:27017`, chọn database `DPV_MongoDB_Demo`.
-
-## Luồng Auth minh họa
-
-- Đăng ký công khai chỉ tạo tài khoản `KHACH_HANG`.
-- Email OTP phải được gửi qua email provider thật ở backend. Không hardcode OTP, không trả OTP trong API response và không ghi OTP rõ vào log.
-- Database chỉ lưu `otp_hash`, mục đích, thời hạn, số lần thử và trạng thái sử dụng.
-- Đăng nhập OTP tạo access JWT ngắn hạn; access JWT không cần lưu nguyên văn trong MongoDB.
-- Refresh token thô chỉ gửi cho client qua cookie `HttpOnly`, `Secure` (HTTPS) và `SameSite` phù hợp. Database chỉ lưu hash của refresh token.
-- Refresh phải rotation: token cũ bị thu hồi, token mới có hash mới; phát hiện reuse thì thu hồi token family.
-- Logout thu hồi session; `/me` đọc danh tính từ access JWT và tải thông tin tài khoản.
-- `ADMIN` và `QUAN_LY_TONG` được tạo qua seed/bootstrap nội bộ, không được tự chọn từ form đăng ký công khai.
-
-## Giới hạn
-
-Đây là demo dữ liệu MongoDB, không phải backend gửi email hoặc phát JWT hoàn chỉnh. Email provider, JWT signing key, cookie policy, rate limit, transaction và authorization phải được triển khai ở ASP.NET Core. Không dùng dữ liệu cá nhân/thanh toán thật.
+Các file script/data và function docs cũ được giữ nguyên để bảo toàn lịch sử. Chúng không phải nguồn hướng dẫn Mini Web hiện hành. Luôn dùng các file có hậu tố `_MINI_WEB_`.

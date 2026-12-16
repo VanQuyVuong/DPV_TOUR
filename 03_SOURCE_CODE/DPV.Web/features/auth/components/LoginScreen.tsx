@@ -1,94 +1,106 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
-  DESKTOP_ONLY_DEMO_ACCOUNTS,
-  WEB_DEMO_ACCOUNTS,
-  readRememberedEmail,
-  saveRememberedEmail,
-  saveStoredMockUser,
-  simulateWebLogin,
-} from "../services/auth.mock";
-import { validateLoginFields, type LoginFieldErrors } from "../services/auth.validation";
+  AuthApiError,
+  OFFICIAL_ROLE_LABELS,
+  OFFICIAL_ROLE_ROUTES,
+  clearAuthSession,
+  fetchCurrentUser,
+  getRememberedUsername,
+  getValidOfficialRoles,
+  loginWithUsername,
+  setRememberedUsername,
+  setStoredAccessToken,
+} from "@/lib/api/auth-client";
+import {
+  validateUsernameLoginFields,
+  type UsernameLoginFieldErrors,
+} from "../services/auth.validation";
 import { AuthAlertBanner, AuthSplitCard } from "./AuthCard";
 import { FormField } from "./FormField";
 import { PasswordInput } from "./PasswordInput";
 
 export function LoginScreen() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const nextParam = searchParams.get("next");
 
-  const [email, setEmail] = useState(() => readRememberedEmail());
+  const [username, setUsername] = useState(() => getRememberedUsername());
   const [password, setPassword] = useState("");
-  const [rememberAccount, setRememberAccount] = useState(true);
-  const [simulateError, setSimulateError] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
+  const [rememberUsername, setRememberUsername] = useState(true);
+  const [fieldErrors, setFieldErrors] = useState<UsernameLoginFieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [desktopNotice, setDesktopNotice] = useState<{
-    roleLabel: string;
-    fullName: string;
-    message: string;
-  } | null>(null);
   const [successMessage, setSuccessMessage] = useState("");
 
-  const handleSelectDemoEmail = (selectedEmail: string) => {
-    setEmail(selectedEmail);
-    setSimulateError(false);
-    setFieldErrors((prev) => ({ ...prev, email: undefined }));
-    setErrorMessage("");
-    setDesktopNotice(null);
-  };
-
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
-    setDesktopNotice(null);
     setSuccessMessage("");
 
-    const errors = validateLoginFields(email, password);
+    const errors = validateUsernameLoginFields(username, password);
     setFieldErrors(errors);
-    if (errors.email || errors.password) {
+    if (errors.username || errors.password) {
       return;
     }
 
     setIsSubmitting(true);
-    window.setTimeout(() => {
-      const outcome = simulateWebLogin({
-        email,
-        simulateInvalid: simulateError,
-        preferredNext: nextParam,
-      });
+    try {
+      const loginResult = await loginWithUsername({ username, password });
+      setStoredAccessToken(loginResult.accessToken);
 
-      setIsSubmitting(false);
+      // Gọi GET /api/v1/auth/me để lấy vai trò thực tế do Backend xác thực từ MongoDB.
+      const currentUser = await fetchCurrentUser(loginResult.accessToken);
+      const validRoles = getValidOfficialRoles(currentUser.roles);
 
-      if (outcome.status === "INVALID_CREDENTIALS") {
-        setErrorMessage(outcome.message);
+      if (validRoles.length === 0) {
+        clearAuthSession();
+        setErrorMessage(
+          "Tài khoản hiện không có vai trò hợp lệ trong hệ thống. Vui lòng liên hệ quản trị viên."
+        );
         return;
       }
 
-      if (outcome.status === "DESKTOP_ONLY_ROLE") {
-        setDesktopNotice({
-          roleLabel: outcome.roleLabel,
-          fullName: outcome.fullName,
-          message: outcome.message,
-        });
-        return;
-      }
-
-      // Chỉ lưu thông tin phiên không nhạy cảm và email ghi nhớ (không lưu mật khẩu)
-      saveRememberedEmail(rememberAccount ? outcome.user.email : null);
-      saveStoredMockUser(outcome.user);
+      setRememberedUsername(rememberUsername ? currentUser.username : null);
       setPassword("");
-      setSuccessMessage(outcome.message);
 
-      window.setTimeout(() => {
-        router.push(outcome.targetRoute);
-      }, 350);
-    }, 350);
+      if (validRoles.length === 1) {
+        const role = validRoles[0];
+        setSuccessMessage(
+          `Đăng nhập thành công (${currentUser.username} — ${OFFICIAL_ROLE_LABELS[role]}). Đang chuyển hướng...`
+        );
+        router.push(OFFICIAL_ROLE_ROUTES[role]);
+        return;
+      }
+
+      setSuccessMessage(
+        `Đăng nhập thành công (${currentUser.username}). Vui lòng chọn vai trò làm việc...`
+      );
+      router.push("/role/select");
+    } catch (err) {
+      clearAuthSession();
+      if (err instanceof AuthApiError) {
+        if (err.fieldErrors) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            username: err.fieldErrors?.username?.[0] ?? prev.username,
+            password: err.fieldErrors?.password?.[0] ?? prev.password,
+          }));
+        }
+
+        if (err.code === "ACCOUNT_LOCKED" && err.lockedUntilUtc) {
+          const unlockAt = new Date(err.lockedUntilUtc).toLocaleString("vi-VN");
+          setErrorMessage(`${err.message} (Mở khóa lúc: ${unlockAt})`);
+        } else {
+          setErrorMessage(err.message);
+        }
+      } else {
+        setErrorMessage("Đăng nhập thất bại. Vui lòng thử lại sau.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -98,35 +110,39 @@ export function LoginScreen() {
         <>
           <div className="space-y-4">
             <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              Shared Auth • Nền tảng Web DPV
+              DPV TOUR • Xác thực thật (MongoDB + JWT)
             </span>
             <h1 className="text-3xl font-bold leading-tight">
-              Một cổng đăng nhập, phân luồng đúng theo vai trò
+              Đăng nhập &amp; phân luồng theo vai trò chính thức
             </h1>
             <p className="text-sm text-blue-100 leading-relaxed">
-              Đăng nhập dùng chung trên Web cho Khách hàng, Hướng dẫn viên và Trưởng ban. Hệ thống tự động
-              điều hướng tới đúng khu vực làm việc theo quyền hạn sau khi xác thực.
+              Sử dụng tên đăng nhập (ten_dang_nhap) và mật khẩu. Sau khi đăng nhập, hệ thống gọi{" "}
+              <code className="font-mono">/api/v1/auth/me</code> để xác định vai trò thực tế từ
+              MongoDB và điều hướng đến đúng không gian vai trò được Backend bảo vệ.
             </p>
           </div>
 
           <div className="space-y-2.5 pt-8">
             <p className="text-[11px] font-bold uppercase tracking-wider text-blue-100">
-              Định tuyến vai trò Web hiện hành
+              5 vai trò chính thức trong Schema V2
             </p>
             <div className="space-y-2">
-              {WEB_DEMO_ACCOUNTS.map((acc) => (
-                <div key={acc.id} className="rounded-2xl bg-white/12 backdrop-blur-xs px-3.5 py-2.5">
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold">
-                    <span>{acc.roleLabel}</span>
-                    <span className="font-mono text-[11px] text-cyan-200">{acc.targetRoute}</span>
-                  </div>
-                  <p className="text-[11px] text-blue-100 mt-0.5">{acc.description}</p>
+              {(
+                Object.entries(OFFICIAL_ROLE_ROUTES) as Array<
+                  [keyof typeof OFFICIAL_ROLE_ROUTES, string]
+                >
+              ).map(([roleCode, route]) => (
+                <div
+                  key={roleCode}
+                  className="rounded-2xl bg-white/12 backdrop-blur-xs px-3.5 py-2 text-xs flex items-center justify-between gap-2"
+                >
+                  <span className="font-bold">
+                    {roleCode} — {OFFICIAL_ROLE_LABELS[roleCode]}
+                  </span>
+                  <span className="font-mono text-[11px] text-cyan-200">{route}</span>
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-blue-100/90 pt-1">
-              ADMIN &amp; QUAN_LY_TONG đăng nhập trên ứng dụng nội bộ DPV Desktop (WPF).
-            </p>
           </div>
         </>
       }
@@ -134,11 +150,11 @@ export function LoginScreen() {
       <div className="max-w-md mx-auto space-y-5">
         <div>
           <span className="inline-flex rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-[11px] font-bold text-blue-700 font-mono">
-            DPVWEBAuthDangNhap • WEB SHARED AUTH
+            DPVWEBAuthDangNhap • ĐĂNG NHẬP
           </span>
           <h2 className="mt-2.5 text-2xl font-bold text-slate-900">Đăng nhập hệ thống DPV</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Nhập Email và mật khẩu để truy cập đúng khu vực theo vai trò của bạn.
+            Nhập tên đăng nhập và mật khẩu để truy cập đúng vai trò được phân quyền.
           </p>
         </div>
 
@@ -146,39 +162,34 @@ export function LoginScreen() {
           <AuthAlertBanner tone="ERROR" title="Đăng nhập không thành công" message={errorMessage} />
         ) : null}
 
-        {desktopNotice ? (
-          <AuthAlertBanner
-            tone="WARNING"
-            title={`Tài khoản nội bộ Desktop: ${desktopNotice.fullName} (${desktopNotice.roleLabel})`}
-            message={desktopNotice.message}
-          >
-            <p className="text-[11px] text-amber-800">
-              Gợi ý: Chạy project WPF tại <code className="font-mono">03_SOURCE_CODE/DPV.Desktop</code> để
-              đăng nhập bằng giao diện <code className="font-mono">DPVDESKAuthDangNhap</code>.
-            </p>
-          </AuthAlertBanner>
-        ) : null}
-
         {successMessage ? (
-          <AuthAlertBanner tone="SUCCESS" title="Xác thực mô phỏng thành công" message={successMessage} />
+          <AuthAlertBanner tone="SUCCESS" title="Xác thực thành công" message={successMessage} />
         ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <FormField id="login-email" label="Địa chỉ Email" required error={fieldErrors.email}>
+          <FormField
+            id="login-username"
+            label="Tên đăng nhập"
+            required
+            error={fieldErrors.username}
+          >
             <input
-              id="login-email"
-              type="email"
-              autoComplete="email"
-              value={email}
+              id="login-username"
+              type="text"
+              autoComplete="username"
+              value={username}
               disabled={isSubmitting}
-              aria-invalid={Boolean(fieldErrors.email)}
+              aria-invalid={Boolean(fieldErrors.username)}
               onChange={(e) => {
-                setEmail(e.target.value);
-                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                setUsername(e.target.value);
+                if (fieldErrors.username) {
+                  setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                }
+                if (errorMessage) setErrorMessage("");
               }}
-              placeholder="vidu@dpv.vn"
+              placeholder="Nhập tên đăng nhập (VD: khachhang01)"
               className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none disabled:opacity-60 ${
-                fieldErrors.email
+                fieldErrors.username
                   ? "border-red-300 bg-red-50/40 focus:border-red-500"
                   : "border-slate-200 bg-slate-50 focus:border-blue-500"
               }`}
@@ -190,18 +201,16 @@ export function LoginScreen() {
             label="Mật khẩu"
             required
             error={fieldErrors.password}
-            rightSlot={
-              <Link href="/auth/forgot-password" className="text-xs font-semibold text-blue-700 hover:underline">
-                Quên mật khẩu?
-              </Link>
-            }
           >
             <PasswordInput
               id="login-password"
               value={password}
               onChange={(val) => {
                 setPassword(val);
-                if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                if (fieldErrors.password) {
+                  setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                }
+                if (errorMessage) setErrorMessage("");
               }}
               placeholder="Nhập mật khẩu của bạn"
               autoComplete="current-password"
@@ -210,16 +219,16 @@ export function LoginScreen() {
             />
           </FormField>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
               <input
                 type="checkbox"
-                checked={rememberAccount}
+                checked={rememberUsername}
                 disabled={isSubmitting}
-                onChange={(e) => setRememberAccount(e.target.checked)}
+                onChange={(e) => setRememberUsername(e.target.checked)}
                 className="h-4 w-4 rounded border-slate-300 text-blue-600"
               />
-              Ghi nhớ Email đăng nhập (không lưu mật khẩu)
+              Ghi nhớ tên đăng nhập (không lưu mật khẩu)
             </label>
           </div>
 
@@ -228,64 +237,20 @@ export function LoginScreen() {
             disabled={isSubmitting}
             className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
-            {isSubmitting ? "Đang xác thực vai trò (Mô phỏng)..." : "Đăng nhập"}
+            {isSubmitting ? "Đang xác thực với Backend..." : "Đăng nhập"}
           </button>
         </form>
-
-        {/* Role Routing Demo Selector (no plaintext password stored) */}
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <p className="text-[11px] font-bold text-slate-600 uppercase">
-              Chọn nhanh Email theo vai trò (Mock Data)
-            </p>
-            <span className="text-[11px] text-slate-400">API tham chiếu: POST /api/auth/login</span>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {WEB_DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.id}
-                type="button"
-                onClick={() => handleSelectDemoEmail(acc.email)}
-                className="rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer"
-              >
-                {acc.roleLabel}
-              </button>
-            ))}
-            {DESKTOP_ONLY_DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.role}
-                type="button"
-                onClick={() => handleSelectDemoEmail(acc.email)}
-                className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50 cursor-pointer"
-              >
-                {acc.role} (Desktop)
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
-            <label className="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={simulateError}
-                onChange={(e) => setSimulateError(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-300 text-red-600"
-              />
-              Mô phỏng phản hồi sai thông tin đăng nhập
-            </label>
-          </div>
-          <p className="text-[11px] text-slate-500 leading-relaxed">
-            Nhập bất kỳ mật khẩu ≥ 6 ký tự để thử điều hướng. Giao diện không lưu mật khẩu dạng văn bản
-            trong Mock Data hoặc trình duyệt.
-          </p>
-        </div>
 
         <p className="text-center text-sm text-slate-600">
           Chưa có tài khoản Khách hàng?{" "}
           <Link href="/auth/register" className="font-bold text-blue-700 hover:underline">
             Đăng ký ngay →
           </Link>
+        </p>
+
+        <p className="text-[11px] text-slate-400 text-center">
+          API thực tế: <code className="font-mono">POST /api/v1/auth/login</code> &amp;{" "}
+          <code className="font-mono">GET /api/v1/auth/me</code>
         </p>
       </div>
     </AuthSplitCard>

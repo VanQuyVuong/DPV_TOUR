@@ -1,11 +1,12 @@
-# COMMON — shared identity and security data
+# COMMON — Mini Web implementation contracts
 
-Collections created by `scripts/01_init_demo.js`:
+Đọc theo thứ tự:
 
-- `roles`: role catalogue.
-- `accounts`: normalized email, status, role codes.
-- `email_otp_challenges`: OTP hash, purpose, expiry, attempts and consumption state.
-- `refresh_sessions`: refresh-token hash, token family, expiry and revocation state.
-- `audit_logs`: security and administrative audit events.
+1. `../00_MINI_WEB_IMPLEMENTATION_BLUEPRINT.md`
+2. `01_DEMO_DATA_CONTRACT.md` — dùng data model chính đã được duyệt; không dùng POC DB.
+3. `02_AUTH_AND_SECURITY.md` — Auth Email + Password phase 1.
+4. `03_ROLE_PERMISSION_MATRIX.md` — role subset và authorization.
+5. `04_VIBE_CODING_RULES.md` — quy tắc AI/Antigravity.
+6. `05_INTEGRATION_AND_TESTS.md` — FE ↔ API ↔ Backend ↔ MongoDB và test.
 
-OTP and refresh-token plaintext must never be persisted. Email sending, OTP verification, JWT signing and cookie handling belong to ASP.NET Core, not MongoDB scripts.
+Các file trong COMMON là hợp đồng dùng chung cho mọi Function SPEC/AI_TASK. Khi mâu thuẫn, kiểm tra root `AGENTS.md`, Source of Truth, ADR và quyết định đã APPROVED; không tự chọn.

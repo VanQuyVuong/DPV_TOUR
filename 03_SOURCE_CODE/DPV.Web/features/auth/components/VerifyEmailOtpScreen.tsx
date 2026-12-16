@@ -2,51 +2,139 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
-  readPendingOtpSession,
-  savePendingOtpSession,
-} from "../services/auth.mock";
+  AuthApiError,
+  getPendingRegisterEmail,
+  resendRegisterOtp,
+  setPendingRegisterEmail,
+  verifyRegisterOtp,
+  type VerifyRegisterOtpResponse,
+} from "@/lib/api/auth-client";
 import { isValidEmail } from "../services/auth.validation";
 import { AuthAlertBanner, AuthCenteredCard, AuthStepProgress } from "./AuthCard";
-import { EmailOtpStep } from "./EmailOtpStep";
 import { FormField } from "./FormField";
+import { OtpInput } from "./OtpInput";
+
+const OTP_LENGTH = 6;
+const DEFAULT_COOLDOWN_SECONDS = 60;
 
 export function VerifyEmailOtpScreen() {
   const searchParams = useSearchParams();
   const queryEmail = searchParams.get("email") || "";
-  const pending = readPendingOtpSession("REGISTER_EMAIL");
-  const initialEmail = isValidEmail(queryEmail)
-    ? queryEmail.trim()
-    : pending?.email && isValidEmail(pending.email)
-      ? pending.email
-      : "";
+  const queryCooldown = Number.parseInt(searchParams.get("cooldown") || "", 10);
 
-  const [email, setEmail] = useState(initialEmail);
+  const [email, setEmail] = useState(() => {
+    if (isValidEmail(queryEmail)) {
+      return queryEmail.trim().toLowerCase();
+    }
+    const stored = getPendingRegisterEmail();
+    return isValidEmail(stored) ? stored : "";
+  });
+
+  const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"ENTER_EMAIL" | "OTP" | "COMPLETED">(() =>
-    initialEmail ? "OTP" : "ENTER_EMAIL"
+    isValidEmail(queryEmail) || isValidEmail(getPendingRegisterEmail()) ? "OTP" : "ENTER_EMAIL"
+  );
+  const [cooldownSeconds, setCooldownSeconds] = useState(() =>
+    !Number.isNaN(queryCooldown) && queryCooldown > 0 ? queryCooldown : DEFAULT_COOLDOWN_SECONDS
   );
   const [emailError, setEmailError] = useState("");
-  const [registeredFullName] = useState(pending?.fullName || "");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [infoMessage, setInfoMessage] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [verifiedAccount, setVerifiedAccount] = useState<VerifyRegisterOtpResponse | null>(null);
+
+  useEffect(() => {
+    if (step !== "OTP" || cooldownSeconds <= 0) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [step, cooldownSeconds]);
 
   const handleConfirmEmail = (e: FormEvent) => {
     e.preventDefault();
     setEmailError("");
+    setErrorMessage("");
+    setInfoMessage("");
+
     if (!isValidEmail(email)) {
-      setEmailError("Vui lòng nhập địa chỉ Email hợp lệ để gửi mã OTP đăng ký.");
+      setEmailError("Vui lòng nhập địa chỉ Email đã dùng khi đăng ký.");
       return;
     }
-    savePendingOtpSession({
-      email: email.trim(),
-      fullName: registeredFullName || undefined,
-      purpose: "REGISTER_EMAIL",
-    });
+
+    const normalized = email.trim().toLowerCase();
+    setEmail(normalized);
+    setPendingRegisterEmail(normalized);
+    setCooldownSeconds(0);
     setStep("OTP");
   };
 
-  const handleVerified = () => {
-    savePendingOtpSession(null);
-    setStep("COMPLETED");
+  const handleVerifySubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMessage("");
+    setInfoMessage("");
+
+    const trimmedOtp = otp.trim();
+    if (trimmedOtp.length !== OTP_LENGTH || !/^\d{6}$/.test(trimmedOtp)) {
+      setErrorMessage("Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số.");
+      return;
+    }
+
+    setIsVerifying(true);
+    try {
+      const result = await verifyRegisterOtp({ email, otp: trimmedOtp });
+      setPendingRegisterEmail(null);
+      setVerifiedAccount(result);
+      setOtp("");
+      setStep("COMPLETED");
+    } catch (err) {
+      if (err instanceof AuthApiError) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage("Không thể xác thực mã OTP. Vui lòng thử lại.");
+      }
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (cooldownSeconds > 0 || isResending) {
+      return;
+    }
+
+    setErrorMessage("");
+    setInfoMessage("");
+    setIsResending(true);
+
+    try {
+      const result = await resendRegisterOtp({ email });
+      setCooldownSeconds(result.resendAfterSeconds || DEFAULT_COOLDOWN_SECONDS);
+      setOtp("");
+      const remainingNote =
+        typeof result.remainingResends === "number"
+          ? ` (còn ${result.remainingResends} lượt gửi trong giờ này)`
+          : "";
+      setInfoMessage(`${result.message}${remainingNote}`);
+    } catch (err) {
+      if (err instanceof AuthApiError) {
+        if (err.retryAfterSeconds && err.retryAfterSeconds > 0 && err.code === "OTP_COOLDOWN_ACTIVE") {
+          setCooldownSeconds(err.retryAfterSeconds);
+        }
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage("Không thể gửi lại mã OTP lúc này. Vui lòng thử lại.");
+      }
+    } finally {
+      setIsResending(false);
+    }
   };
 
   return (
@@ -54,7 +142,7 @@ export function VerifyEmailOtpScreen() {
       screenCode="DPVWEBAuthXacThucOTP"
       badgeIcon="OTP"
       title="Xác thực Email đăng ký"
-      subtitle="Nhập mã xác thực OTP 6 chữ số mô phỏng để hoàn tất xác minh địa chỉ Email cho tài khoản mới."
+      subtitle="Nhập mã xác thực OTP 6 chữ số đã gửi về hộp thư của bạn để kích hoạt tài khoản."
       footer={
         <div className="flex items-center justify-between gap-2 text-xs">
           <Link href="/auth/register" className="font-semibold text-slate-600 hover:text-slate-900">
@@ -75,8 +163,8 @@ export function VerifyEmailOtpScreen() {
         <form onSubmit={handleConfirmEmail} className="space-y-4" noValidate>
           <AuthAlertBanner
             tone="INFO"
-            title="Chưa có thông tin Email đăng ký"
-            message="Nhập địa chỉ Email bạn vừa đăng ký để mô phỏng nhận mã xác thực Email OTP."
+            title="Nhập Email đang chờ xác minh"
+            message="Nhập lại địa chỉ Email bạn vừa dùng ở bước đăng ký để nhập mã OTP hoặc yêu cầu gửi lại mã."
           />
 
           <FormField id="verify-email-input" label="Địa chỉ Email đăng ký" required error={emailError}>
@@ -88,7 +176,7 @@ export function VerifyEmailOtpScreen() {
                 setEmail(e.target.value);
                 if (emailError) setEmailError("");
               }}
-              placeholder="hoangnam.dev@gmail.com"
+              placeholder="khachhang@email.com"
               className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none ${
                 emailError
                   ? "border-red-300 bg-red-50/40 focus:border-red-500"
@@ -101,62 +189,104 @@ export function VerifyEmailOtpScreen() {
             type="submit"
             className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 transition-colors cursor-pointer"
           >
-            Gửi mã xác thực Email OTP (Mô phỏng) →
+            Tiếp tục nhập mã OTP →
           </button>
         </form>
       ) : null}
 
       {step === "OTP" ? (
-        <div className="space-y-4">
-          {registeredFullName ? (
-            <p className="text-xs text-slate-600 text-center">
-              Hồ sơ đăng ký: <strong className="text-slate-900">{registeredFullName}</strong>
-            </p>
+        <form onSubmit={handleVerifySubmit} className="space-y-4" noValidate>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-center text-xs text-slate-600">
+            Mã OTP 6 chữ số đã được gửi tới{" "}
+            <strong className="text-slate-900 break-all">{email}</strong> (hiệu lực 5 phút).
+          </div>
+
+          {errorMessage ? (
+            <AuthAlertBanner tone="ERROR" title="Xác thực OTP thất bại" message={errorMessage} />
           ) : null}
 
-          <EmailOtpStep
-            email={email}
-            purpose="REGISTER_EMAIL"
-            purposeLabel="Xác minh Email đăng ký"
-            submitLabel="Xác nhận OTP & Hoàn tất đăng ký"
-            onVerified={handleVerified}
-            onBack={() => setStep("ENTER_EMAIL")}
-            backLabel="← Đổi Email"
-          />
-        </div>
+          {infoMessage ? (
+            <AuthAlertBanner tone="INFO" title="Thông báo OTP" message={infoMessage} />
+          ) : null}
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-700 text-center">
+              Nhập mã OTP gồm 6 chữ số
+            </label>
+            <OtpInput
+              value={otp}
+              onChange={(val) => {
+                setOtp(val);
+                if (errorMessage) setErrorMessage("");
+              }}
+              length={OTP_LENGTH}
+              disabled={isVerifying}
+              hasError={Boolean(errorMessage)}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isVerifying || otp.length < OTP_LENGTH}
+            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            {isVerifying ? "Đang xác thực mã OTP..." : "Xác nhận OTP & Tạo tài khoản"}
+          </button>
+
+          <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMessage("");
+                setInfoMessage("");
+                setStep("ENTER_EMAIL");
+              }}
+              className="font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+            >
+              ← Đổi Email
+            </button>
+
+            <button
+              type="button"
+              disabled={cooldownSeconds > 0 || isResending}
+              onClick={handleResendOtp}
+              className="font-bold text-blue-700 hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+            >
+              {isResending
+                ? "Đang gửi lại..."
+                : cooldownSeconds > 0
+                  ? `Gửi lại mã sau ${cooldownSeconds}s`
+                  : "Gửi lại mã OTP"}
+            </button>
+          </div>
+        </form>
       ) : null}
 
-      {step === "COMPLETED" ? (
+      {step === "COMPLETED" && verifiedAccount ? (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/75 p-5 text-center space-y-3">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 text-white text-xl font-bold">
             ✓
           </div>
-          <h2 className="text-lg font-bold text-emerald-950">
-            Xác minh Email &amp; Đăng ký thành công (Mô phỏng)
-          </h2>
+          <h2 className="text-lg font-bold text-emerald-950">Đăng ký tài khoản thành công</h2>
           <p className="text-xs sm:text-sm text-emerald-900 leading-relaxed">
-            Địa chỉ <strong>{email}</strong> đã hoàn tất xác thực Email OTP mô phỏng. Không có tài khoản
-            thật hay Email thật nào được tạo trong giai đoạn UI Template.
+            Tài khoản <strong>{verifiedAccount.username}</strong> ({verifiedAccount.email}) đã được
+            xác minh Email và gán vai trò <strong>{verifiedAccount.roles.join(", ")}</strong>. Vui
+            lòng chuyển sang trang đăng nhập bằng tên đăng nhập và mật khẩu của bạn.
           </p>
-          <div className="pt-2 flex flex-col sm:flex-row gap-2">
+          <div className="pt-2">
             <Link
               href="/auth/login"
-              className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+              className="inline-flex w-full justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
             >
-              Đi tới Đăng nhập →
-            </Link>
-            <Link
-              href="/customer/home"
-              className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Khám phá Tour
+              Đi tới trang Đăng nhập →
             </Link>
           </div>
         </div>
       ) : null}
 
       <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-        Lưu ý tích hợp: Endpoint gửi &amp; xác thực OTP đăng ký cần thống nhất chính thức với Backend.
+        API thực tế: <code className="font-mono">POST /api/v1/auth/register/verify-otp</code> &amp;{" "}
+        <code className="font-mono">resend-otp</code>
       </p>
     </AuthCenteredCard>
   );
