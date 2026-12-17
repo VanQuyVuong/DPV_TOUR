@@ -39,4 +39,7 @@ public sealed class MongoDbContext
 
     public IMongoCollection<DepartureDocument> Departures =>
         Database.GetCollection<DepartureDocument>(MongoCollectionNames.Departures);
+
+    public IMongoCollection<CustomerProfileDocument> CustomerProfiles =>
+        Database.GetCollection<CustomerProfileDocument>(MongoCollectionNames.CustomerProfiles);
 }
