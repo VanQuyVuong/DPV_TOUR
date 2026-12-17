@@ -113,7 +113,22 @@ const embedded = {
   }, ['_id', 'ten_hang_muc', 'so_luong', 'don_gia', 'thanh_tien']),
   budgetItems: embeddedArray({
     _id: T.oid, ten_hang_muc: T.s, so_tien_du_kien: T.dec, ghi_chu: T.sN
-  }, ['_id', 'ten_hang_muc', 'so_tien_du_kien'])
+  }, ['_id', 'ten_hang_muc', 'so_tien_du_kien']),
+  tourImages: {
+    bsonType: ['array', 'null'],
+    items: {
+      bsonType: 'object',
+      required: ['url', 'vi_tri', 'thu_tu'],
+      properties: {
+        url: T.s,
+        tieu_de: T.sN,
+        mo_ta: T.sN,
+        vi_tri: { bsonType: 'string', enum: ['GALLERY', 'GIOI_THIEU', 'DIEM_DEN', 'LICH_TRINH'] },
+        thu_tu: T.i
+      },
+      additionalProperties: true
+    }
+  }
 };
 
 // 57 collections: 56 SQL-mapped collections from V2 baseline + DANG_KY_CHO_XAC_MINH (AUTH-03).
@@ -178,7 +193,8 @@ const COLLECTIONS = [
     gia_em_be:T.decN, so_nguoi_toi_thieu:T.i, so_nguoi_toi_da:T.iN,
     loai_tour_id:T.oid, ban_id:T.oid, trang_thai:{bsonType:'string', enum:['NHAP','CHO_DUYET','DA_DUYET','TU_CHOI','CONG_KHAI','NGUNG_BAN']},
     nguoi_tao_id:T.oid, nguoi_duyet_id:T.oidN, ngay_tao:T.d,
-    ngay_duyet:T.dN, ly_do_tu_choi:T.sN
+    ngay_duyet:T.dN, ly_do_tu_choi:T.sN,
+    anh_bia:T.sN, hinh_anh:embedded.tourImages
   }],
   ['DOT_KHOI_HANH', ['tour_id','ma_dot','ngay_khoi_hanh','ngay_ket_thuc','so_cho_toi_da','so_cho_da_dat','gia_nguoi_lon','trang_thai'], {
     tour_id:T.oid, ma_dot:T.s, ngay_khoi_hanh:T.d, ngay_ket_thuc:T.d,

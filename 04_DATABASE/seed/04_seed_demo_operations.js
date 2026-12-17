@@ -235,6 +235,83 @@ const tourHaLong = TARGET_DB.TOUR.findOne({ ma_tour: 'TOUR-DEMO-HL01' });
 const tourDaLat = TARGET_DB.TOUR.findOne({ ma_tour: 'TOUR-DEMO-DL02' });
 const tourDaNang = TARGET_DB.TOUR.findOne({ ma_tour: 'TOUR-DEMO-DN03' });
 
+// 3b. Ensure optional cover & multi-slot images on demo tours (never overwrites existing custom media)
+function ensureDemoTourMedia(maTour, anhBia, hinhAnh) {
+  TARGET_DB.TOUR.updateOne(
+    { ma_tour: maTour, $or: [{ anh_bia: { $exists: false } }, { anh_bia: null }, { anh_bia: '' }] },
+    { $set: { anh_bia: anhBia } }
+  );
+  TARGET_DB.TOUR.updateOne(
+    { ma_tour: maTour, $or: [{ hinh_anh: { $exists: false } }, { hinh_anh: null }, { hinh_anh: { $size: 0 } }] },
+    { $set: { hinh_anh: hinhAnh } }
+  );
+}
+
+ensureDemoTourMedia('TOUR-DEMO-DN03', '/uploads/tours/da-nang-cover.svg', [
+  {
+    url: '/uploads/tours/ba-na-golden-bridge.svg',
+    tieu_de: 'Cầu Vàng Bà Nà Hills trên mây',
+    mo_ta: 'Check-in biểu tượng kiến trúc nổi tiếng nhất Đà Nẵng ở độ cao 1.400m.',
+    vi_tri: 'GALLERY',
+    thu_tu: NumberInt(1)
+  },
+  {
+    url: '/uploads/tours/hoi-an-lanterns.svg',
+    tieu_de: 'Phố cổ Hội An rực rỡ đêm đèn lồng',
+    mo_ta: 'Thả hoa đăng trên sông Hoài và dạo bước qua Chùa Cầu cổ kính.',
+    vi_tri: 'GALLERY',
+    thu_tu: NumberInt(2)
+  },
+  {
+    url: '/uploads/tours/my-khe-beach.svg',
+    tieu_de: 'Biển Mỹ Khê nắng vàng cát mịn',
+    mo_ta: 'Nghỉ dưỡng khách sạn 4 sao sát biển, tắm biển bình minh và thưởng thức hải sản tươi sống.',
+    vi_tri: 'GIOI_THIEU',
+    thu_tu: NumberInt(3)
+  },
+  {
+    url: '/uploads/tours/ba-na-golden-bridge.svg',
+    tieu_de: 'Tuyến cáp treo Bà Nà & Làng Pháp',
+    mo_ta: 'Điểm nhấn ngày 2 của hành trình với buffet trưa trên đỉnh núi Chúa.',
+    vi_tri: 'DIEM_DEN',
+    thu_tu: NumberInt(4)
+  },
+  {
+    url: '/uploads/tours/hoi-an-lanterns.svg',
+    tieu_de: 'Đêm phố cổ & đặc sản Cao Lầu',
+    mo_ta: 'Trải nghiệm ẩm thực phố Hội trong tối ngày 3 của lịch trình.',
+    vi_tri: 'LICH_TRINH',
+    thu_tu: NumberInt(5)
+  }
+]);
+
+ensureDemoTourMedia('TOUR-DEMO-HL01', '/uploads/tours/ha-long-cover.svg', [
+  {
+    url: '/uploads/tours/ha-long-cover.svg',
+    tieu_de: 'Du thuyền 5 sao giữa Vịnh Hạ Long',
+    mo_ta: 'Ngắm hàng nghìn đảo đá vôi kỳ vĩ trên mặt nước ngọc bích.',
+    vi_tri: 'GALLERY',
+    thu_tu: NumberInt(1)
+  },
+  {
+    url: '/uploads/tours/my-khe-beach.svg',
+    tieu_de: 'Chèo kayak và ngắm hoàng hôn trên vịnh',
+    mo_ta: 'Trải nghiệm thư giãn trên boong tàu kèm tiệc trà chiều ngắm biển.',
+    vi_tri: 'GIOI_THIEU',
+    thu_tu: NumberInt(2)
+  }
+]);
+
+ensureDemoTourMedia('TOUR-DEMO-DL02', '/uploads/tours/da-lat-cover.svg', [
+  {
+    url: '/uploads/tours/da-lat-cover.svg',
+    tieu_de: 'Săn mây bình minh đồi chè Cầu Đất',
+    mo_ta: 'Đón ánh nắng đầu ngày xuyên qua biển mây bồng bềnh giữa đồi thông.',
+    vi_tri: 'GALLERY',
+    thu_tu: NumberInt(1)
+  }
+]);
+
 // 4. TOUR_DIA_DIEM
 let insertedTourPlaces = 0;
 insertedTourPlaces += upsertIdempotent(
@@ -253,7 +330,7 @@ insertedTourPlaces += upsertIdempotent(
   { tour_id: tourDaNang._id, dia_diem_id: placeBaNa._id, thu_tu: NumberInt(1), ghi_chu: 'Cáp treo Bà Nà Hills & Cầu Vàng' }
 );
 
-// 5. DOT_KHOI_HANH (2 upcoming departures for TB-06 & HDV-01..03)
+// 5. DOT_KHOI_HANH (3 upcoming departures for multi-schedule departure cards, TB-06 & HDV-01..03)
 let insertedDepartures = 0;
 insertedDepartures += upsertIdempotent(
   TARGET_DB.DOT_KHOI_HANH,
@@ -270,6 +347,23 @@ insertedDepartures += upsertIdempotent(
     gia_em_be: dec('600000.00'),
     trang_thai: 'MO_DANG_KY',
     ngay_tao: daysFromNow(-9)
+  }
+);
+insertedDepartures += upsertIdempotent(
+  TARGET_DB.DOT_KHOI_HANH,
+  { ma_dot: 'DEP-DEMO-DN03' },
+  {
+    tour_id: tourDaNang._id,
+    ma_dot: 'DEP-DEMO-DN03',
+    ngay_khoi_hanh: daysFromNow(14),
+    ngay_ket_thuc: daysFromNow(17),
+    so_cho_toi_da: NumberInt(22),
+    so_cho_da_dat: NumberInt(4),
+    gia_nguoi_lon: dec('5250000.00'),
+    gia_tre_em: dec('3750000.00'),
+    gia_em_be: dec('600000.00'),
+    trang_thai: 'MO_DANG_KY',
+    ngay_tao: daysFromNow(-7)
   }
 );
 insertedDepartures += upsertIdempotent(
@@ -291,9 +385,10 @@ insertedDepartures += upsertIdempotent(
 );
 
 const depDn01 = TARGET_DB.DOT_KHOI_HANH.findOne({ ma_dot: 'DEP-DEMO-DN01' });
+const depDn03 = TARGET_DB.DOT_KHOI_HANH.findOne({ ma_dot: 'DEP-DEMO-DN03' });
 const depDn02 = TARGET_DB.DOT_KHOI_HANH.findOne({ ma_dot: 'DEP-DEMO-DN02' });
 
-// 6. PHAN_CONG_HDV (assign demo_hdv to both departures)
+// 6. PHAN_CONG_HDV (assign demo_hdv to departures)
 let insertedGuideAssign = 0;
 insertedGuideAssign += upsertIdempotent(
   TARGET_DB.PHAN_CONG_HDV,
@@ -309,6 +404,18 @@ insertedGuideAssign += upsertIdempotent(
 );
 insertedGuideAssign += upsertIdempotent(
   TARGET_DB.PHAN_CONG_HDV,
+  { dot_khoi_hanh_id: depDn03._id, nhan_su_id: staffHdv._id },
+  {
+    dot_khoi_hanh_id: depDn03._id,
+    nhan_su_id: staffHdv._id,
+    vai_tro: 'HDV_CHINH',
+    ngay_phan_cong: daysFromNow(-4),
+    trang_thai: 'DA_XAC_NHAN',
+    ghi_chu: 'Đợt khởi hành giữa tháng, xác nhận vé cáp treo Bà Nà và bàn ăn Hội An.'
+  }
+);
+insertedGuideAssign += upsertIdempotent(
+  TARGET_DB.PHAN_CONG_HDV,
   { dot_khoi_hanh_id: depDn02._id, nhan_su_id: staffHdv._id },
   {
     dot_khoi_hanh_id: depDn02._id,
@@ -320,36 +427,65 @@ insertedGuideAssign += upsertIdempotent(
   }
 );
 
-// 7. LICH_TRINH & TIEN_TRINH_TOUR for DEP-DEMO-DN01 (HDV-02)
+// 7. LICH_TRINH & TIEN_TRINH_TOUR (full 4-day itinerary for all 3 demo departures)
 let insertedItinerary = 0;
-insertedItinerary += upsertIdempotent(
-  TARGET_DB.LICH_TRINH,
-  { dot_khoi_hanh_id: depDn01._id, ngay_thu: NumberInt(1), thu_tu: NumberInt(1) },
+const ITINERARY_TEMPLATE = [
   {
-    dot_khoi_hanh_id: depDn01._id,
-    ngay_thu: NumberInt(1),
-    tieu_de: 'Đón khách tại sân bay Đà Nẵng & nhận phòng khách sạn',
-    noi_dung: 'HDV đón đoàn tại sảnh đến quốc nội, di chuyển về trung tâm nhận phòng và ăn trưa đặc sản.',
+    ngay_thu: 1,
+    thu_tu: 1,
+    tieu_de: 'Đón khách tại sân bay Đà Nẵng & nhận phòng khách sạn ven biển',
+    noi_dung: 'HDV đón đoàn tại sảnh đến quốc nội, di chuyển về trung tâm nhận phòng, ăn trưa đặc sản Mì Quảng và tự do tắm biển Mỹ Khê.',
     dia_diem_id: null,
     gio_bat_dau: '09:00',
-    gio_ket_thuc: '12:30',
-    thu_tu: NumberInt(1)
-  }
-);
-insertedItinerary += upsertIdempotent(
-  TARGET_DB.LICH_TRINH,
-  { dot_khoi_hanh_id: depDn01._id, ngay_thu: NumberInt(2), thu_tu: NumberInt(1) },
+    gio_ket_thuc: '17:30'
+  },
   {
-    dot_khoi_hanh_id: depDn01._id,
-    ngay_thu: NumberInt(2),
+    ngay_thu: 2,
+    thu_tu: 1,
     tieu_de: 'Tham quan Bà Nà Hills — Cầu Vàng — Làng Pháp',
-    noi_dung: 'Khởi hành đi khu du lịch Bà Nà Hills, đi tuyến cáp treo, tham quan Cầu Vàng và dùng buffet trưa.',
+    noi_dung: 'Khởi hành đi khu du lịch Bà Nà Hills, đi tuyến cáp treo, check-in Cầu Vàng, vườn hoa Le Jardin và dùng buffet trưa.',
     dia_diem_id: placeBaNa._id,
     gio_bat_dau: '07:30',
-    gio_ket_thuc: '16:30',
-    thu_tu: NumberInt(1)
+    gio_ket_thuc: '16:30'
+  },
+  {
+    ngay_thu: 3,
+    thu_tu: 1,
+    tieu_de: 'Ngũ Hành Sơn — Phố cổ Hội An đêm đèn lồng',
+    noi_dung: 'Tham quan danh thắng Ngũ Hành Sơn, làng đá Non Nước; chiều dạo phố cổ Hội An, Chùa Cầu, thưởng thức Cao Lầu và thả hoa đăng sông Hoài.',
+    dia_diem_id: null,
+    gio_bat_dau: '08:30',
+    gio_ket_thuc: '21:00'
+  },
+  {
+    ngay_thu: 4,
+    thu_tu: 1,
+    tieu_de: 'Chợ Hàn mua sắm đặc sản — Tiễn sân bay Đà Nẵng',
+    noi_dung: 'Dùng buffet sáng tại khách sạn, tự do mua sắm đặc sản miền Trung tại Chợ Hàn, làm thủ tục trả phòng và tiễn đoàn ra sân bay.',
+    dia_diem_id: null,
+    gio_bat_dau: '08:00',
+    gio_ket_thuc: '13:00'
   }
-);
+];
+
+for (const dep of [depDn01, depDn03, depDn02]) {
+  for (const step of ITINERARY_TEMPLATE) {
+    insertedItinerary += upsertIdempotent(
+      TARGET_DB.LICH_TRINH,
+      { dot_khoi_hanh_id: dep._id, ngay_thu: NumberInt(step.ngay_thu), thu_tu: NumberInt(step.thu_tu) },
+      {
+        dot_khoi_hanh_id: dep._id,
+        ngay_thu: NumberInt(step.ngay_thu),
+        tieu_de: step.tieu_de,
+        noi_dung: step.noi_dung,
+        dia_diem_id: step.dia_diem_id,
+        gio_bat_dau: step.gio_bat_dau,
+        gio_ket_thuc: step.gio_ket_thuc,
+        thu_tu: NumberInt(step.thu_tu)
+      }
+    );
+  }
+}
 
 const firstItinerary = TARGET_DB.LICH_TRINH.findOne({ dot_khoi_hanh_id: depDn01._id, ngay_thu: NumberInt(2), thu_tu: NumberInt(1) });
 let insertedNotes = 0;

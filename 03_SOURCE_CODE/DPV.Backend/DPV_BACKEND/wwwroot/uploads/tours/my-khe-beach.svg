@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="65%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0e7490"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="720" fill="url(#sky)"/>
+  <circle cx="960" cy="170" r="68" fill="#fef08a"/>
+  <rect x="0" y="380" width="1200" height="190" fill="url(#water)"/>
+  <path d="M0 530 Q340 490 660 545 T1200 520 L1200 720 L0 720 Z" fill="#fef3c7"/>
+  <path d="M0 515 Q340 475 660 530 T1200 505" fill="none" stroke="#ffffff" stroke-width="10" opacity="0.8"/>
+  <!-- Sailboat -->
+  <polygon points="480,385 520,255 520,385" fill="#ffffff"/>
+  <polygon points="528,385 528,285 572,385" fill="#fde68a"/>
+  <path d="M465 390 L585 390 L565 415 L485 415 Z" fill="#0f172a"/>
+  <rect x="44" y="42" rx="20" width="290" height="44" fill="#083344" opacity="0.45"/>
+  <text x="66" y="70" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600">BIỂN MỸ KHÊ • ĐÀ NẴNG</text>
+</svg>
