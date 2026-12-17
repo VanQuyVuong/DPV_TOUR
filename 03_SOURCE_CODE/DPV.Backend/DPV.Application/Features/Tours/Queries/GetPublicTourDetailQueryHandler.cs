@@ -12,7 +12,7 @@ public sealed class GetPublicTourDetailQueryHandler
 
     public GetPublicTourDetailQueryHandler(ITourRepository tourRepository)
     {
-        _tourRepository = tourRepository;
+        _tourRepository = tourRepository ?? throw new ArgumentNullException(nameof(tourRepository));
     }
 
     public async Task<PublicTourDto> HandleAsync(
@@ -24,17 +24,12 @@ public sealed class GetPublicTourDetailQueryHandler
             throw new NotFoundAppException("TOUR_NOT_FOUND", "Không tìm thấy tour công khai.");
         }
 
-        var tour = await _tourRepository.GetPublishedByIdAsync(query.TourId.Trim(), cancellationToken);
-        if (tour is null || !tour.IsPublished())
+        var tour = await _tourRepository.GetPublicTourByIdAsync(query.TourId.Trim(), cancellationToken);
+        if (tour is null)
         {
             throw new NotFoundAppException("TOUR_NOT_FOUND", "Không tìm thấy tour công khai.");
         }
 
-        return new PublicTourDto(
-            Id: tour.Id,
-            Code: tour.Code,
-            Name: tour.Name,
-            DepartmentId: tour.DepartmentId,
-            Status: tour.Status.ToString());
+        return GetPublicToursQueryHandler.Map(tour);
     }
 }

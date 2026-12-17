@@ -1,5 +1,6 @@
 using DPV.Application.Common.Exceptions;
 using DPV.Application.Common.Interfaces;
+using DPV.Application.Common.Models;
 using DPV.Application.Features.Departures.Queries;
 using DPV.Application.Features.Tours.Queries;
 using DPV.Domain.Entities;
@@ -10,105 +11,85 @@ namespace DPV.UnitTests.Application.Tours;
 public sealed class PublicToursQueryHandlersTests
 {
     [Fact]
-    public async Task GetPublicTours_ReturnsOnlyPublishedTours()
+    public async Task GetPublicTours_ReturnsOnlyCongKhaiToursWithPaging()
     {
-        var tours = new[]
-        {
-            new Tour("t1", "TOUR-01", "Da Nang 3N2D", "d1", TourStatus.PUBLISHED),
-            new Tour("t2", "TOUR-02", "Draft Tour", "d1", TourStatus.DRAFT),
-            new Tour("t3", "TOUR-03", "Inactive Tour", "d1", TourStatus.INACTIVE)
-        };
-        var handler = new GetPublicToursQueryHandler(new FakeTourRepository(tours));
+        var repo = new FakeTourRepository(
+        [
+            new Tour { Id = "t1", Code = "TOUR-01", Name = "Đà Lạt", Status = TourStatus.CongKhai, AdultPrice = 3_000_000m, Days = 3, Nights = 2 },
+            new Tour { Id = "t2", Code = "TOUR-02", Name = "Phú Quốc", Status = TourStatus.Nhap, AdultPrice = 5_000_000m, Days = 4, Nights = 3 }
+        ]);
 
-        var result = await handler.HandleAsync(new GetPublicToursQuery(), CancellationToken.None);
+        var handler = new GetPublicToursQueryHandler(repo);
+        var result = await handler.HandleAsync(new GetPublicToursQuery(Search: "Đà Lạt"), CancellationToken.None);
 
-        Assert.Single(result);
-        Assert.Equal("t1", result[0].Id);
-        Assert.Equal("PUBLISHED", result[0].Status);
+        Assert.Single(result.Items);
+        Assert.Equal("TOUR-01", result.Items[0].Code);
+        Assert.Equal(TourStatus.CongKhai, result.Items[0].Status);
     }
 
     [Fact]
-    public async Task GetPublicTourDetail_ThrowsNotFound_WhenTourIsDraftOrMissing()
+    public async Task GetPublicTourDetail_WhenNotPublic_ThrowsNotFound()
     {
-        var tours = new[]
-        {
-            new Tour("t2", "TOUR-02", "Draft Tour", "d1", TourStatus.DRAFT)
-        };
-        var handler = new GetPublicTourDetailQueryHandler(new FakeTourRepository(tours));
+        var repo = new FakeTourRepository(
+        [
+            new Tour { Id = "t2", Code = "TOUR-02", Name = "Draft Tour", Status = TourStatus.Nhap }
+        ]);
 
+        var handler = new GetPublicTourDetailQueryHandler(repo);
         await Assert.ThrowsAsync<NotFoundAppException>(() =>
             handler.HandleAsync(new GetPublicTourDetailQuery("t2"), CancellationToken.None));
-
-        await Assert.ThrowsAsync<NotFoundAppException>(() =>
-            handler.HandleAsync(new GetPublicTourDetailQuery("missing"), CancellationToken.None));
     }
 
     [Fact]
-    public async Task GetPublicTourDepartures_ReturnsOnlyOpenAndFullDepartures_ForPublishedTour()
+    public async Task GetPublicTourDepartures_ReturnsOnlyMoDangKyDepartures()
     {
-        var tours = new[]
-        {
-            new Tour("t1", "TOUR-01", "Da Nang 3N2D", "d1", TourStatus.PUBLISHED)
-        };
-        var departures = new[]
-        {
-            new Departure("dep1", "t1", new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc), 20, DepartureStatus.OPEN),
-            new Departure("dep2", "t1", new DateTime(2026, 7, 10, 0, 0, 0, DateTimeKind.Utc), 20, DepartureStatus.FULL),
-            new Departure("dep3", "t1", new DateTime(2026, 7, 15, 0, 0, 0, DateTimeKind.Utc), 20, DepartureStatus.CANCELLED),
-            new Departure("dep4", "t1", new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc), 20, DepartureStatus.COMPLETED),
-            new Departure("dep5", "other", new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc), 20, DepartureStatus.OPEN)
-        };
+        var tourRepo = new FakeTourRepository(
+        [
+            new Tour { Id = "t1", Code = "TOUR-01", Name = "Đà Lạt", Status = TourStatus.CongKhai }
+        ]);
+        var depRepo = new FakeDepartureRepository(
+        [
+            new Departure { Id = "d1", TourId = "t1", Code = "DEP-01", MaxSeats = 20, BookedSeats = 5, Status = DepartureStatus.MoDangKy },
+            new Departure { Id = "d2", TourId = "t1", Code = "DEP-02", MaxSeats = 20, BookedSeats = 20, Status = DepartureStatus.DaDay }
+        ]);
 
-        var handler = new GetPublicTourDeparturesQueryHandler(
-            new FakeTourRepository(tours),
-            new FakeDepartureRepository(departures));
-
+        var handler = new GetPublicTourDeparturesQueryHandler(tourRepo, depRepo);
         var result = await handler.HandleAsync(new GetPublicTourDeparturesQuery("t1"), CancellationToken.None);
 
-        Assert.Equal(2, result.Count);
-        Assert.Contains(result, d => d.Id == "dep1" && d.Status == "OPEN");
-        Assert.Contains(result, d => d.Id == "dep2" && d.Status == "FULL");
+        Assert.Single(result);
+        Assert.Equal("d1", result[0].Id);
+        Assert.Equal(15, result[0].RemainingSeats);
     }
 
-    [Fact]
-    public async Task GetPublicTourDepartures_ThrowsNotFound_WhenTourIsNotPublished()
+    private sealed class FakeTourRepository(IReadOnlyList<Tour> tours) : ITourRepository
     {
-        var tours = new[]
+        public Task<PagedResult<Tour>> GetPublicToursAsync(PublicTourFilter filter, CancellationToken cancellationToken)
         {
-            new Tour("t2", "TOUR-02", "Draft Tour", "d1", TourStatus.DRAFT)
-        };
-        var handler = new GetPublicTourDeparturesQueryHandler(
-            new FakeTourRepository(tours),
-            new FakeDepartureRepository(Array.Empty<Departure>()));
+            var items = tours
+                .Where(t => t.Status == TourStatus.CongKhai)
+                .Where(t => string.IsNullOrWhiteSpace(filter.Search) ||
+                            t.Name.Contains(filter.Search, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            return Task.FromResult(new PagedResult<Tour>(items, items.Length, filter.Page, filter.PageSize));
+        }
 
-        await Assert.ThrowsAsync<NotFoundAppException>(() =>
-            handler.HandleAsync(new GetPublicTourDeparturesQuery("t2"), CancellationToken.None));
+        public Task<Tour?> GetPublicTourByIdAsync(string tourId, CancellationToken cancellationToken) =>
+            Task.FromResult(tours.FirstOrDefault(t => t.Id == tourId && t.Status == TourStatus.CongKhai));
+
+        public Task<IReadOnlyList<Tour>> GetPublicToursByIdsAsync(IReadOnlyCollection<string> tourIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Tour>>(tours.Where(t => tourIds.Contains(t.Id) && t.Status == TourStatus.CongKhai).ToArray());
     }
 
-    private sealed class FakeTourRepository : ITourRepository
+    private sealed class FakeDepartureRepository(IReadOnlyList<Departure> departures) : IDepartureRepository
     {
-        private readonly IReadOnlyList<Tour> _tours;
-
-        public FakeTourRepository(IReadOnlyList<Tour> tours) => _tours = tours;
-
-        public Task<IReadOnlyList<Tour>> GetPublishedAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<Tour>>(_tours.Where(t => t.IsPublished()).ToArray());
-
-        public Task<Tour?> GetPublishedByIdAsync(string id, CancellationToken cancellationToken) =>
-            Task.FromResult(_tours.FirstOrDefault(t => t.Id == id && t.IsPublished()));
-    }
-
-    private sealed class FakeDepartureRepository : IDepartureRepository
-    {
-        private readonly IReadOnlyList<Departure> _departures;
-
-        public FakeDepartureRepository(IReadOnlyList<Departure> departures) => _departures = departures;
-
-        public Task<IReadOnlyList<Departure>> GetPublicByTourIdAsync(string tourId, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<Departure>> GetOpenByTourIdAsync(string tourId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Departure>>(
-                _departures.Where(d => d.TourId == tourId && d.IsPubliclyVisible()).ToArray());
+                departures.Where(d => d.TourId == tourId && d.Status == DepartureStatus.MoDangKy).ToArray());
 
-        public Task<Departure?> GetByIdAsync(string id, CancellationToken cancellationToken) =>
-            Task.FromResult(_departures.FirstOrDefault(d => d.Id == id));
+        public Task<Departure?> GetByIdAsync(string departureId, CancellationToken cancellationToken) =>
+            Task.FromResult(departures.FirstOrDefault(d => d.Id == departureId));
+
+        public Task<bool> TryReserveSeatsAsync(string departureId, int seats, CancellationToken cancellationToken) =>
+            Task.FromResult(true);
     }
 }

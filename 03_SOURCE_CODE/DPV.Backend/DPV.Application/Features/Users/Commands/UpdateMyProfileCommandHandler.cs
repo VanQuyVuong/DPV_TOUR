@@ -4,63 +4,61 @@ using DPV.Application.Features.Users.DTOs;
 
 namespace DPV.Application.Features.Users.Commands;
 
-public sealed record UpdateMyProfileCommand(string FullName, string? Phone);
+public sealed record UpdateMyProfileCommand(
+    string FullName,
+    DateTime? DateOfBirthUtc,
+    string? Gender,
+    string? Phone,
+    string? Address,
+    string? Nationality);
 
 public sealed class UpdateMyProfileCommandHandler
 {
-    private readonly ICurrentUserService _currentUserService;
-    private readonly ICustomerProfileRepository _customerProfileRepository;
+    private readonly ICurrentUserService _currentUser;
+    private readonly ICustomerProfileRepository _customerRepository;
 
     public UpdateMyProfileCommandHandler(
-        ICurrentUserService currentUserService,
-        ICustomerProfileRepository customerProfileRepository)
+        ICurrentUserService currentUser,
+        ICustomerProfileRepository customerRepository)
     {
-        _currentUserService = currentUserService;
-        _customerProfileRepository = customerProfileRepository;
+        _currentUser = currentUser;
+        _customerRepository = customerRepository;
     }
 
     public async Task<CustomerProfileDto> HandleAsync(
         UpdateMyProfileCommand command,
         CancellationToken cancellationToken)
     {
-        if (!_currentUserService.IsAuthenticated || string.IsNullOrWhiteSpace(_currentUserService.AccountId))
+        var accountId = _currentUser.AccountId
+            ?? throw new UnauthorizedAppException("UNAUTHORIZED", "Phiên đăng nhập không hợp lệ.");
+
+        if (string.IsNullOrWhiteSpace(command.FullName))
         {
-            throw new UnauthorizedAppException("UNAUTHORIZED", "Vui lòng đăng nhập để cập nhật hồ sơ cá nhân.");
+            throw new ValidationAppException(
+                new Dictionary<string, string[]> { ["fullName"] = ["Họ tên là bắt buộc."] },
+                "Họ tên không được để trống.");
         }
 
-        var errors = new Dictionary<string, string[]>();
-        var fullName = command.FullName?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(fullName))
-        {
-            errors["fullName"] = ["Họ và tên không được để trống."];
-        }
-        else if (fullName.Length > 150)
-        {
-            errors["fullName"] = ["Họ và tên tối đa 150 ký tự."];
-        }
-
-        var phone = string.IsNullOrWhiteSpace(command.Phone) ? null : command.Phone.Trim();
-        if (phone is not null && phone.Length > 20)
-        {
-            errors["phone"] = ["Số điện thoại tối đa 20 ký tự."];
-        }
-
-        if (errors.Count > 0)
-        {
-            throw new ValidationAppException(errors);
-        }
-
-        var updated = await _customerProfileRepository.UpsertByAccountIdAsync(
-            _currentUserService.AccountId,
-            fullName,
-            phone,
+        var updated = await _customerRepository.UpsertByAccountIdAsync(
+            accountId,
+            command.FullName,
+            command.DateOfBirthUtc,
+            command.Gender,
+            command.Phone,
+            command.Address,
+            command.Nationality,
             cancellationToken);
 
         return new CustomerProfileDto(
-            Id: updated.Id,
-            AccountId: updated.AccountId,
-            Email: _currentUserService.Email,
-            FullName: updated.FullName,
-            Phone: updated.Phone);
+            updated.Id,
+            updated.AccountId,
+            updated.CustomerCode,
+            updated.FullName,
+            updated.DateOfBirthUtc,
+            updated.Gender,
+            updated.Phone,
+            updated.Address,
+            updated.Nationality,
+            updated.CreatedAtUtc);
     }
 }
