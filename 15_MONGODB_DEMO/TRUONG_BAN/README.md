@@ -3,7 +3,7 @@
 **Role code:** `TRUONG_BAN`  
 **ASP.NET Core Policy:** `RequireTruongBan` (live check via `ActiveRoleAuthorizationHandler`; workspace guard `GET /api/v1/workspaces/truong-ban`)  
 **Product scope:** DPV TOUR Mini Web (5-role reduced scope) — tour review and department-scoped monitoring.  
-**Document status:** Synchronized working guide. Core Web + Backend scope (`TB-01`..`TB-06`; `TB-07` deferred) has been implemented on isolated worktree branch `feature/truong-ban-module` (`6c281ab`) awaiting Phase 5 integration. Unresolved canonical governance items (`02_BUSINESS/STATE_TRANSITION_CATALOG.md`, `06_SECURITY/ROLE_PERMISSION_MATRIX.md`, `05_API/API_MASTER_CONTRACT.md` full freeze) remain `DRAFT` / `REVIEW_REQUIRED`.
+**Document status:** Synchronized working guide. Core Web + Backend scope (`TB-01`..`TB-06`; `TB-07` deferred) has been integrated into `feature/admin-management` (`7138bf5`, merged from `feature/truong-ban-module` @ `6c281ab`). Unresolved canonical governance items (`02_BUSINESS/STATE_TRANSITION_CATALOG.md`, `06_SECURITY/ROLE_PERMISSION_MATRIX.md`, `05_API/API_MASTER_CONTRACT.md` full freeze) remain `DRAFT` / `REVIEW_REQUIRED`.
 
 ## 1. Who should read this document?
 
@@ -167,7 +167,7 @@ Both clients must call the same ASP.NET Core API and operate on the same MongoDB
 ## 12. Current Implementation Status, Shared Dependencies & Open `TBD`/`BLOCKED` Items
 
 ### 12.1. Verified status against codebase & branches
-- **Implemented on isolated worktree branch (`feature/truong-ban-module` @ `6c281ab`, awaiting integration into main working branch):**
+- **Integrated on `feature/admin-management` (`7138bf5`, merged from `feature/truong-ban-module` @ `6c281ab`):**
   - `TB-01`..`TB-06` Backend (`/api/v1/department-head/{dashboard,tours/review-queue,tours,tours/{tourId},tours/{tourId}/approve,tours/{tourId}/request-changes,departures}`), `DepartmentHeadController.cs`, `DepartmentHeadReadDocuments.cs`, `TourReviewRules.cs`, unit & HTTP integration tests + conditional Schema V2 MongoDB persistence test (`TourReviewMongoRepositoryTests.cs`).
   - Web `/role/truong-ban/*` (`layout.tsx`, `page.tsx`, `review-queue`, `tours`, `tours/[tourId]`, `departures`, `TruongBanShell.tsx` with viewport-pinned sidebar).
 - **Deferred / Out of scope:** `TB-07` (sales summary — deferred due to missing financial/revenue rules); all items in Section 8; WPF Desktop (deferred to later phase).

@@ -26,10 +26,10 @@
 
 | Vai trò (`ma_vai_tro`) | Function IDs trong phạm vi | Trạng thái xác minh thực tế từ code/nhánh Git | Tài liệu vai trò |
 |---|---|---|---|
-| `ADMIN` | `ADM-01`..`ADM-05` | **Đã có code & test** (`ADM-01`..`ADM-05` trên nhánh `feature/admin-management` @ `b6d6b9e`; chưa merge `develop`/`main`) | [ADMIN/README.md](ADMIN/README.md) |
+| `ADMIN` | `ADM-01`..`ADM-05` | **Đã tích hợp trên `feature/admin-management`** (`b6d6b9e`; đầy đủ Backend + Web + tests; chưa merge `develop`/`main`) | [ADMIN/README.md](ADMIN/README.md) |
 | `QUAN_LY_TONG` | `MGR-01`..`MGR-03` | **Đang phát triển riêng / chưa có Backend API & Web thật trên nhánh hiện tại** (Web `/role/quan-ly-tong` mới là placeholder; `feature/Vuong_fe_manager` là template WPF cũ) | [MANAGER/README.md](MANAGER/README.md) |
-| `TRUONG_BAN` | `TB-01`..`TB-06` *(hoãn `TB-07`)* | **Đã có code & test trên nhánh/worktree riêng chờ tích hợp** (`feature/truong-ban-module` @ `6c281ab`; `/department-head/*` trên nhánh chính chỉ là UI mock cũ) | [TRUONG_BAN/README.md](TRUONG_BAN/README.md) |
-| `HDV` | `HDV-01`..`HDV-03` *(hoãn `HDV-04`..`HDV-06`)* | **Đã có code & test trên nhánh/worktree riêng chờ tích hợp** (`feature/hdv-module` @ `9cc8a37`; `/guide/*` trên nhánh chính chỉ là UI mock cũ) | [HDV/README.md](HDV/README.md) |
+| `TRUONG_BAN` | `TB-01`..`TB-06` *(hoãn `TB-07`)* | **Đã tích hợp trên `feature/admin-management`** (`7138bf5` từ `feature/truong-ban-module` @ `6c281ab`; `/department-head/*` vẫn là UI mock cũ được giữ nguyên) | [TRUONG_BAN/README.md](TRUONG_BAN/README.md) |
+| `HDV` | `HDV-01`..`HDV-03` *(hoãn `HDV-04`..`HDV-06`)* | **Đã tích hợp trên `feature/admin-management`** (`f62c24b` từ `feature/hdv-module` @ `9cc8a37`; `/guide/*` vẫn là UI mock cũ được giữ nguyên) | [HDV/README.md](HDV/README.md) |
 | `KHACH_HANG` | `CUS-01`..`CUS-05` | **`CUS-01`/`CUS-02` (Auth Email OTP + Login + `/me`) đã có code thật** trên `origin/main` & `origin/develop`. **`CUS-03`..`CUS-05` đang phát triển riêng / chưa có Backend API thật trên nhánh hiện tại** (`/customer/*` mới là UI mock cũ) | [CUSTOMER/README.md](CUSTOMER/README.md) |
 
 > **Lưu ý về tài liệu chỉ mục cũ:** [FUNCTION_DOCS_REBUILD_PLAN.md](FUNCTION_DOCS_REBUILD_PLAN.md) là bản kiểm đếm lịch sử thời điểm nhánh `update3` (chỉ liệt kê 13 cặp SPEC/AI_TASK của `ADM`, `MGR`, `CUS`). Phạm vi 5 vai trò hiện hành bao gồm thêm `TRUONG_BAN` và `HDV` theo bảng trên.

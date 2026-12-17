@@ -30,7 +30,7 @@ Mini Web là một **vertical slice thu gọn của DPV TOUR**, không phải �
 | Yêu cầu nghiệp vụ & State | `02_BUSINESS/USER_FUNCTION_SPEC.md`, `02_BUSINESS/STATE_TRANSITION_CATALOG.md`, `*_MINI_WEB_SPEC.md` | Còn nhiều mục `DRAFT`/`REVIEW_REQUIRED` |
 | Role / Permission Matrix | `06_SECURITY/ROLE_PERMISSION_MATRIX.md`, `02_BUSINESS/ROLE_PERMISSION_MATRIX.md`, `13_DECISIONS/DECISION_LOG.md` | Matrix chi tiết vẫn `DRAFT`/`REVIEW_REQUIRED` (bảng `QUYEN`/`VAI_TRO_QUYEN` chưa seed) |
 | MongoDB Schema & Seed | `04_DATABASE/Mongodb/schema/DPV_TourDuLich_MONGODB_SCHEMA_V2_57_COLLECTIONS.js`, `04_DATABASE/seed/README.md` | Schema V2.1.0 (57 collections) đang dùng thực tế trên nhánh phát triển; `PROJECT_STATUS.md` (2026-11-28) chưa cập nhật theo tiến độ mới |
-| API Contract & Error | `05_API/API_MASTER_CONTRACT.md`, `05_API/ERROR_RESPONSE_CONVENTION.md` | `DRAFT` tổng thể; `ADM-01` đã đăng ký, code đang dùng RFC 9457 `ApiError` |
+| API Contract & Error | `05_API/API_MASTER_CONTRACT.md`, `05_API/ERROR_RESPONSE_CONVENTION.md` | `DRAFT` tổng thể; `ADM-01..05`, `TB-01..06` và `HDV-01..03` đã đăng ký đầy đủ; code dùng RFC 9457 `ApiError` |
 | Code thực tế | Source code, test và commit trên nhánh/worktree hiện tại | Nguồn đối chiếu bắt buộc để tránh trùng lặp hoặc mâu thuẫn |
 
 Nếu hai nguồn mâu thuẫn: ghi rõ cả hai phía, ảnh hưởng tới FE/BE/DB/QA và phương án lựa chọn; dừng phần phụ thuộc chờ chủ dự án quyết định.
@@ -59,9 +59,9 @@ Hệ thống giữ đủ **5 vai trò chuẩn trong `VAI_TRO`**:
 | `QUAN_LY_TONG` | `MGR-01` | Quản lý phòng ban (`BAN`, phân công phòng ban theo phạm vi duyệt) | **Đang phát triển riêng** (chưa có Backend/Web thật trên nhánh hiện tại) |
 | `QUAN_LY_TONG` | `MGR-02` | Quản lý sản phẩm tour (`TOUR`, lifecycle theo quy trình duyệt) | **Đang phát triển riêng** (chưa có Backend/Web thật trên nhánh hiện tại) |
 | `QUAN_LY_TONG` | `MGR-03` | Quản lý đợt khởi hành (`DOT_KHOI_HANH`, sức chứa/lịch/phân công liên quan) | **Đang phát triển riêng** (chưa có Backend/Web thật trên nhánh hiện tại) |
-| `TRUONG_BAN` | `TB-01`..`TB-06` | Dashboard phòng ban, hàng chờ duyệt, chi tiết duyệt, duyệt/yêu cầu sửa tour, DS tour ban, tổng quan đợt khởi hành | **Đã có code & test trên nhánh riêng chờ tích hợp** (`feature/truong-ban-module` @ `6c281ab`) |
+| `TRUONG_BAN` | `TB-01`..`TB-06` | Dashboard phòng ban, hàng chờ duyệt, chi tiết duyệt, duyệt/yêu cầu sửa tour, DS tour ban, tổng quan đợt khởi hành | **Đã tích hợp** trên `feature/admin-management` (`7138bf5` từ `feature/truong-ban-module` @ `6c281ab`) |
 | `TRUONG_BAN` | `TB-07` | Tóm tắt doanh số | **Đã hoãn / cắt khỏi đợt hiện tại** (thiếu quy tắc tài chính) |
-| `HDV` | `HDV-01`..`HDV-03` | Lịch phân công của tôi, chi tiết đợt khởi hành, manifest hành khách tối thiểu | **Đã có code & test trên nhánh riêng chờ tích hợp** (`feature/hdv-module` @ `9cc8a37`) |
+| `HDV` | `HDV-01`..`HDV-03` | Lịch phân công của tôi, chi tiết đợt khởi hành, manifest hành khách tối thiểu | **Đã tích hợp** trên `feature/admin-management` (`f62c24b` từ `feature/hdv-module` @ `9cc8a37`) |
 | `HDV` | `HDV-04`..`HDV-06` | Điểm danh, đổi trạng thái vận hành, ghi chú/sự cố mới | **Đã hoãn / `BLOCKED` chờ duyệt** (`HDV-04` thiếu field Schema V2; `HDV-05` thiếu state machine; `HDV-06` chỉ đọc `TIEN_TRINH_TOUR` có sẵn) |
 | `KHACH_HANG` | `CUS-01` | Đăng ký tài khoản khách hàng qua Email OTP (server tự gán `KHACH_HANG`) | **Đã có code thật & test** (`AuthController` trên `origin/main`, `origin/develop`, `feature/admin-management`) |
 | `KHACH_HANG` | `CUS-02` | Đăng nhập (`username` + `password`), đăng xuất client và lấy `/me` | **Đã có code thật & test** (`AuthController` + `features/auth`) |
@@ -169,5 +169,5 @@ Quy tắc kiến trúc bất biến:
 1. Cập nhật đồng bộ trạng thái chính thức trong `00_PROJECT_CONTROL/PROJECT_STATUS.md` và `13_DECISIONS/DECISION_LOG.md` (cho Schema V2 57 collections, AUTH-03 và phạm vi 5 vai trò).
 2. Chốt ma trận quyền chi tiết trong `06_SECURITY/ROLE_PERMISSION_MATRIX.md` và quyết định có seed `QUYEN`/`VAI_TRO_QUYEN` hay tiếp tục dùng live Role Policy ở giai đoạn Mini Web.
 3. Chốt chính thức state transition của `TOUR` (`TU_CHOI → CHO_DUYET`, `DA_DUYET → CONG_KHAI`), `DOT_KHOI_HANH`, `BOOKING` trong `02_BUSINESS/STATE_TRANSITION_CATALOG.md`.
-4. Chốt API contract chính thức của `QUAN_LY_TONG` (`MGR-01`..`MGR-03`) và `KHACH_HANG` (`CUS-03`..`CUS-05`), cũng như thứ tự tích hợp 3 nhánh `ADMIN`/`TRUONG_BAN`/`HDV` và 2 phân hệ `QUAN_LY_TONG`/`KHACH_HANG`.
+4. Chốt API contract chính thức của `QUAN_LY_TONG` (`MGR-01`..`MGR-03`) và `KHACH_HANG` (`CUS-03`..`CUS-05`), cũng như thứ tự tích hợp 2 phân hệ này cùng nhánh tích hợp hiện tại (`ADMIN` + `TRUONG_BAN` + `HDV` đã hợp nhất trên `feature/admin-management`) vào `develop`.
 5. Chốt cơ chế đồng bộ dữ liệu dev fixture (`HO_SO_NHAN_SU`, `PHAN_CONG_BAN`, `PHAN_CONG_HDV`, `TOUR`, `DOT_KHOI_HANH`) cho kiểm thử liên phân hệ mà không làm bẩn database runtime.

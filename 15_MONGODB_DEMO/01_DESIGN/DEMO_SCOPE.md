@@ -49,9 +49,9 @@ Hệ thống giữ nguyên đầy đủ **5 vai trò chuẩn trong `VAI_TRO`**:
 | `MGR-01` | `QUAN_LY_TONG` | Quản lý phòng ban (`BAN`, phân công phòng ban theo phạm vi duyệt) | **Đang phát triển riêng** (chưa có Backend/Web thật trên nhánh hiện tại) |
 | `MGR-02` | `QUAN_LY_TONG` | Quản lý sản phẩm tour (`TOUR`, lifecycle theo quy trình duyệt) | **Đang phát triển riêng** (chưa có Backend/Web thật trên nhánh hiện tại) |
 | `MGR-03` | `QUAN_LY_TONG` | Quản lý đợt khởi hành (`DOT_KHOI_HANH`, lịch/giá/sức chứa/phân công liên quan) | **Đang phát triển riêng** (chưa có Backend/Web thật trên nhánh hiện tại) |
-| `TB-01`..`TB-06` | `TRUONG_BAN` | Dashboard ban (`TB-01`), hàng chờ duyệt (`TB-02`), chi tiết duyệt (`TB-03`), duyệt/yêu cầu sửa (`TB-04`), DS tour ban (`TB-05`), tổng quan đợt khởi hành (`TB-06`) | **Đã có code & test trên nhánh riêng chờ tích hợp** (`feature/truong-ban-module` @ `6c281ab`) |
+| `TB-01`..`TB-06` | `TRUONG_BAN` | Dashboard ban (`TB-01`), hàng chờ duyệt (`TB-02`), chi tiết duyệt (`TB-03`), duyệt/yêu cầu sửa (`TB-04`), DS tour ban (`TB-05`), tổng quan đợt khởi hành (`TB-06`) | **Đã tích hợp** trên `feature/admin-management` (`7138bf5` từ `feature/truong-ban-module` @ `6c281ab`) |
 | `TB-07` | `TRUONG_BAN` | Tóm tắt doanh số | **Hoãn / Cắt khỏi đợt hiện tại** (thiếu quy tắc tài chính) |
-| `HDV-01`..`HDV-03` | `HDV` | Lịch phân công của tôi (`HDV-01`), chi tiết đợt được phân công (`HDV-02`), manifest hành khách tối thiểu (`HDV-03`) | **Đã có code & test trên nhánh riêng chờ tích hợp** (`feature/hdv-module` @ `9cc8a37`) |
+| `HDV-01`..`HDV-03` | `HDV` | Lịch phân công của tôi (`HDV-01`), chi tiết đợt được phân công (`HDV-02`), manifest hành khách tối thiểu (`HDV-03`) | **Đã tích hợp** trên `feature/admin-management` (`f62c24b` từ `feature/hdv-module` @ `9cc8a37`) |
 | `HDV-04`..`HDV-06` | `HDV` | Điểm danh (`HDV-04`), đổi trạng thái tour (`HDV-05`), ghi mới ghi chú/sự cố (`HDV-06`) | **Hoãn / `BLOCKED` chờ duyệt** *(riêng `HDV-02` chỉ đọc ghi chú `TIEN_TRINH_TOUR` có sẵn)* |
 | `CUS-01` | `KHACH_HANG` | Đăng ký tài khoản công khai qua Email OTP (server gán `KHACH_HANG`) | **Đã có code thật & test** (`AuthController` trên `origin/main` & `origin/develop`) |
 | `CUS-02` | `KHACH_HANG` | Đăng nhập (`username` + `password`), đăng xuất client và lấy `/me` | **Đã có code thật & test** (`AuthController` + `features/auth`) |

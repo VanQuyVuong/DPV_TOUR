@@ -3,7 +3,7 @@
 **Role code:** `HDV`  
 **ASP.NET Core Policy:** `RequireHdv` (live check via `ActiveRoleAuthorizationHandler`; workspace guard `GET /api/v1/workspaces/hdv`)  
 **Product scope:** DPV TOUR Mini Web (5-role reduced scope) — guide schedule, assigned departure details, and minimal passenger manifest.  
-**Document status:** Synchronized working guide. Core Web + Backend scope (`HDV-01`..`HDV-03`; `HDV-04`..`HDV-06` deferred/blocked) has been implemented on isolated worktree branch `feature/hdv-module` (`9cc8a37`) awaiting Phase 5 integration. Unresolved canonical governance items (`02_BUSINESS/STATE_TRANSITION_CATALOG.md`, `06_SECURITY/ROLE_PERMISSION_MATRIX.md`, `05_API/API_MASTER_CONTRACT.md` full freeze) remain `DRAFT` / `REVIEW_REQUIRED`.
+**Document status:** Synchronized working guide. Core Web + Backend scope (`HDV-01`..`HDV-03`; `HDV-04`..`HDV-06` deferred/blocked) has been integrated into `feature/admin-management` (`f62c24b`, merged from `feature/hdv-module` @ `9cc8a37`). Unresolved canonical governance items (`02_BUSINESS/STATE_TRANSITION_CATALOG.md`, `06_SECURITY/ROLE_PERMISSION_MATRIX.md`, `05_API/API_MASTER_CONTRACT.md` full freeze) remain `DRAFT` / `REVIEW_REQUIRED`.
 
 ## 1. Who should read this document?
 
@@ -167,7 +167,7 @@ Both clients must call the same ASP.NET Core API and operate on the same MongoDB
 ## 12. Current Implementation Status, Shared Dependencies & Open `TBD`/`BLOCKED` Items
 
 ### 12.1. Verified status against codebase & branches
-- **Implemented on isolated worktree branch (`feature/hdv-module` @ `9cc8a37`, awaiting integration into main working branch):**
+- **Integrated on `feature/admin-management` (`f62c24b`, merged from `feature/hdv-module` @ `9cc8a37`):**
   - `HDV-01`..`HDV-03` Backend (`GET /api/v1/guides/me/departures`, `GET /api/v1/departures/{departureId}/guide-detail`, `GET /api/v1/departures/{departureId}/passengers`), `GuidesController.cs`, `GuideReadDocuments.cs`, `GuideScheduleRules.cs`, unit + HTTP security/privacy tests + live Schema V2 MongoDB persistence test (`GuideScheduleMongoRepositoryTests.cs`).
   - Web `/role/hdv` and `/role/hdv/departures/[departureId]` (`GuidePortalShell.tsx` with viewport-pinned sidebar, `GuideScheduleView.tsx`, `GuideDepartureDetailView.tsx`).
 - **Deferred / `BLOCKED` (NOT implemented; no fake UI controls):**
@@ -178,7 +178,7 @@ Both clients must call the same ASP.NET Core API and operate on the same MongoDB
 
 ### 12.2. Shared components depended on & parallel coordination rules
 - **Reused read-only (do NOT modify unilaterally):** `AuthController`, `RoleWorkspacesController` (`GET /api/v1/workspaces/hdv`), `AuthServiceCollectionExtensions` (`RequireHdv`), `ActiveRoleAuthorizationHandler`, `ICurrentUserService`, `GlobalExceptionMiddleware`, `ApiError`, `HoSoNhanSuDocument.cs`, `DPV.Web/lib/api/auth-client.ts`.
-- **Shared files requiring Orchestrator coordination:** `Program.cs` (+1 line `AddGuideServices()`), `MongoCollectionNames.cs`, `05_API/API_MASTER_CONTRACT.md` (contract rows `API-HDV01-01..03` ready for Phase 5 merge).
+- **Shared files coordinated in Phase 5 integration:** `Program.cs` (+1 line `AddGuideServices()`), `MongoCollectionNames.cs`, `05_API/API_MASTER_CONTRACT.md` (contract rows `API-HDV01-01..03` consolidated).
 - **Data contract shared with `QUAN_LY_TONG` & `KHACH_HANG`:**
   - `PHAN_CONG_HDV.nhan_su_id` references `HO_SO_NHAN_SU._id`; active assignment statuses accepted are `DA_PHAN_CONG | DA_XAC_NHAN | DANG_THAM_GIA` (excluding `DA_HUY | TU_CHOI`).
   - `HDV-01` defaults to `DOT_KHOI_HANH.trang_thai ∈ {MO_DANG_KY, DA_DAY, DONG_DANG_KY, DA_KHOI_HANH, DANG_DI}` with optional `DA_HOAN_THANH` filter (hiding `MOI_TAO`, `DA_HUY`).

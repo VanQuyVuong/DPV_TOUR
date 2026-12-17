@@ -24,10 +24,10 @@ Mini Web là một **vertical slice thu gọn của dự án DPV TOUR gốc** (b
 
 | Vai trò (`ma_vai_tro`) | Phụ trách | Function IDs | Hiện trạng xác minh trong repo | Route Web đích (`OFFICIAL_ROLE_ROUTES`) |
 |---|---|---|---|---|
-| `ADMIN` | ADMIN Agent | `ADM-01`..`ADM-05` | **Đã có code & test** trên `feature/admin-management` (`b6d6b9e`; chưa merge `develop`/`main`) | `/role/admin/*` |
+| `ADMIN` | ADMIN Agent | `ADM-01`..`ADM-05` | **Đã tích hợp** trên `feature/admin-management` (`b6d6b9e`; chưa merge `develop`/`main`) | `/role/admin/*` |
 | `QUAN_LY_TONG` | Thành viên Manager | `MGR-01`..`MGR-03` | **Đang phát triển riêng** (trên nhánh chính/develop chưa có Backend API & Web thật; `/role/quan-ly-tong` mới là placeholder) | `/role/quan-ly-tong/*` *(đề xuất đồng bộ)* |
-| `TRUONG_BAN` | TRUONG_BAN Agent | `TB-01`..`TB-06` *(hoãn `TB-07`)* | **Đã có code & test trên worktree riêng** `feature/truong-ban-module` (`6c281ab`), chờ tích hợp | `/role/truong-ban/*` |
-| `HDV` | HDV Agent | `HDV-01`..`HDV-03` *(hoãn `HDV-04`..`HDV-06`)* | **Đã có code & test trên worktree riêng** `feature/hdv-module` (`9cc8a37`), chờ tích hợp | `/role/hdv/*` |
+| `TRUONG_BAN` | TRUONG_BAN Agent | `TB-01`..`TB-06` *(hoãn `TB-07`)* | **Đã tích hợp** trên `feature/admin-management` (`7138bf5` từ `feature/truong-ban-module` @ `6c281ab`) | `/role/truong-ban/*` |
+| `HDV` | HDV Agent | `HDV-01`..`HDV-03` *(hoãn `HDV-04`..`HDV-06`)* | **Đã tích hợp** trên `feature/admin-management` (`f62c24b` từ `feature/hdv-module` @ `9cc8a37`) | `/role/hdv/*` |
 | `KHACH_HANG` | Thành viên Customer | `CUS-01`..`CUS-05` | **`CUS-01`/`CUS-02` (Auth Email OTP, Login, `/me`) đã có code thật** trên `origin/main` & `origin/develop`. **`CUS-03`..`CUS-05` đang phát triển riêng** (`/customer/*` mới là UI mock) | `/role/khach-hang/*` *(và trang public tour nếu chốt)* |
 
 > **Cảnh báo chống nhầm lẫn prototype:** Các thư mục `app/customer/*`, `app/department-head/*`, `app/guide/*` sử dụng `*.mock.ts` là **UI template cũ**, không phải chức năng đã hoàn thiện. Không xóa khi chưa được duyệt, và không gọi dữ liệu mock là tính năng đã xong.
@@ -46,7 +46,7 @@ Mini Web là một **vertical slice thu gọn của dự án DPV TOUR gốc** (b
 1. **`TOUR` (`QUAN_LY_TONG` ↔ `TRUONG_BAN` ↔ `KHACH_HANG`):**
    - `TOUR.ban_id` phải trỏ `BAN._id` hợp lệ; `TOUR.nguoi_tao_id` và `TOUR.nguoi_duyet_id` tham chiếu **`HO_SO_NHAN_SU._id`** (theo SQL V2/Schema V2, không phải `TAI_KHOAN._id`); các trường giá dùng **`Decimal128`**.
    - Vòng đời `TOUR.trang_thai` (6 trạng thái Schema V2): `NHAP`, `CHO_DUYET`, `DA_DUYET`, `TU_CHOI`, `CONG_KHAI`, `NGUNG_BAN`.
-     - Trong triển khai hiện tại của `TRUONG_BAN` (đang chờ tích hợp): `TRUONG_BAN` xử lý `CHO_DUYET → DA_DUYET` (duyệt) và `CHO_DUYET → TU_CHOI` (yêu cầu chỉnh sửa kèm `ly_do_tu_choi`). Quyền sửa `TU_CHOI → CHO_DUYET` và công khai `DA_DUYET → CONG_KHAI` thuộc phạm vi `QUAN_LY_TONG` *(vẫn cần xác nhận cuối ở `02_BUSINESS/STATE_TRANSITION_CATALOG.md`)*.
+     - Trong triển khai đã tích hợp của `TRUONG_BAN` (`feature/admin-management` @ `7138bf5`): `TRUONG_BAN` xử lý `CHO_DUYET → DA_DUYET` (duyệt) và `CHO_DUYET → TU_CHOI` (yêu cầu chỉnh sửa kèm `ly_do_tu_choi`). Quyền sửa `TU_CHOI → CHO_DUYET` và công khai `DA_DUYET → CONG_KHAI` thuộc phạm vi `QUAN_LY_TONG` *(vẫn cần xác nhận cuối ở `02_BUSINESS/STATE_TRANSITION_CATALOG.md`)*.
      - Khách hàng (`CUS-03`) chỉ được xem tour ở trạng thái công khai (`CONG_KHAI`) theo business rule được duyệt.
 2. **`DOT_KHOI_HANH` & `PHAN_CONG_HDV` (`QUAN_LY_TONG` ↔ `HDV` ↔ `TRUONG_BAN`):**
    - `DOT_KHOI_HANH.trang_thai` (8 trạng thái Schema V2): `MOI_TAO`, `MO_DANG_KY`, `DA_DAY`, `DONG_DANG_KY`, `DA_KHOI_HANH`, `DANG_DI`, `DA_HOAN_THANH`, `DA_HUY`. Phân hệ `HDV` lọc mặc định các đợt `MO_DANG_KY | DA_DAY | DONG_DANG_KY | DA_KHOI_HANH | DANG_DI` và tab `DA_HOAN_THANH` (ẩn `MOI_TAO`, `DA_HUY`).
