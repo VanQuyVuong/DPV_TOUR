@@ -165,10 +165,10 @@ export function getApiBaseUrl(): string {
   return configured.replace(/\/+$/, "");
 }
 
-async function apiRequest<T>(
+export async function apiRequest<T>(
   path: string,
   options: {
-    method: "GET" | "POST";
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     body?: unknown;
     accessToken?: string;
   }

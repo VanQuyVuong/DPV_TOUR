@@ -45,6 +45,9 @@ namespace DPV_BACKEND
 
             builder.Services.AddInfrastructureServices(builder.Configuration);
             builder.Services.AddAuthServices(builder.Configuration);
+            builder.Services.AddAdminUserServices();
+            builder.Services.AddDepartmentHeadServices();
+            builder.Services.AddGuideServices();
             builder.Services.AddScoped<GetPublicToursQueryHandler>();
             builder.Services.AddScoped<GetPublicTourDetailQueryHandler>();
             builder.Services.AddScoped<GetPublicTourDeparturesQueryHandler>();
