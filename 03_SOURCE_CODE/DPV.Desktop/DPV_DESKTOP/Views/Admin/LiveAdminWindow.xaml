@@ -1,0 +1,597 @@
+<Window x:Class="DPV_DESKTOP.Views.Admin.LiveAdminWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:DPV_DESKTOP.Controls"
+        Title="DPV TOUR Desktop — ADMIN (Live MongoDB API)"
+        Width="1380"
+        Height="860"
+        MinWidth="1100"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource AppBackgroundBrush}"
+        FontFamily="{StaticResource DpvFontFamily}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Fixed Full-Height Sidebar -->
+        <Border Grid.Column="0" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderDefaultBrush}" BorderThickness="0,0,1,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <Border Grid.Row="0" Padding="18,16" BorderBrush="{StaticResource BorderDefaultBrush}" BorderThickness="0,0,0,1">
+                    <StackPanel>
+                        <TextBlock Text="DPV TOUR DESKTOP" FontSize="15" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" />
+                        <TextBlock Text="Phân hệ Quản trị (ADMIN)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                        <Border Background="{StaticResource SuccessBgBrush}" CornerRadius="999" Padding="8,3" HorizontalAlignment="Left" Margin="0,8,0,0">
+                            <TextBlock Text="LIVE BACKEND API" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Navigation -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,14">
+                    <StackPanel>
+                        <TextBlock Text="ĐIỀU HƯỚNG ADMIN" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" Margin="8,0,0,8" />
+
+                        <Button Content="ADM-05 • Tổng quan" Style="{StaticResource SecondaryButtonStyle}" HorizontalContentAlignment="Left" Margin="0,0,0,6"
+                                Command="{Binding SelectSectionCommand}" CommandParameter="DASHBOARD" />
+                        <Button Content="ADM-01 • Quản lý tài khoản" Style="{StaticResource SecondaryButtonStyle}" HorizontalContentAlignment="Left" Margin="0,0,0,6"
+                                Command="{Binding SelectSectionCommand}" CommandParameter="ACCOUNTS" />
+                        <Button Content="ADM-02 • Vai trò &amp; Gán quyền" Style="{StaticResource SecondaryButtonStyle}" HorizontalContentAlignment="Left" Margin="0,0,0,6"
+                                Command="{Binding SelectSectionCommand}" CommandParameter="ROLES" />
+                        <Button Content="ADM-03 • Nhật ký hệ thống" Style="{StaticResource SecondaryButtonStyle}" HorizontalContentAlignment="Left" Margin="0,0,0,6"
+                                Command="{Binding SelectSectionCommand}" CommandParameter="AUDIT_LOGS" />
+                        <Button Content="ADM-04 • Hồ sơ ADMIN" Style="{StaticResource SecondaryButtonStyle}" HorizontalContentAlignment="Left" Margin="0,0,0,6"
+                                Command="{Binding SelectSectionCommand}" CommandParameter="PROFILE" />
+                        <Button Content="ADM-05 • Danh mục nền tảng" Style="{StaticResource SecondaryButtonStyle}" HorizontalContentAlignment="Left"
+                                Command="{Binding SelectSectionCommand}" CommandParameter="CATALOGS" />
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Pinned Account Footer -->
+                <Border Grid.Row="2" Padding="14" Background="{StaticResource SurfaceSubtleBrush}" BorderBrush="{StaticResource BorderDefaultBrush}" BorderThickness="0,1,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding CurrentUsername}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding CurrentEmail}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,1,0,8" />
+                        <Button Content="Đổi vai trò" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,6"
+                                Visibility="{Binding CanSwitchRole, Converter={StaticResource BoolToVis}}"
+                                Command="{Binding SwitchRoleCommand}" />
+                        <Button Content="Đăng xuất" Style="{StaticResource DangerSoftButtonStyle}"
+                                Command="{Binding SignOutCommand}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Main Content Area -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Top Header -->
+            <Border Grid.Row="0" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderDefaultBrush}" BorderThickness="0,0,0,1" Padding="24,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{Binding ActiveSectionTitle}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding ApiBaseUrl, StringFormat='API: {0} • Đồng bộ dữ liệu thật cùng Web'}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Làm mới dữ liệu" Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding RefreshCurrentSectionCommand}" />
+                </Grid>
+            </Border>
+
+            <!-- Banner -->
+            <Border Grid.Row="1" Margin="24,12,24,0" Padding="12,10" CornerRadius="8"
+                    Background="{Binding BannerTone, Converter={StaticResource ToneToBgBrush}}"
+                    Visibility="{Binding HasBanner, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding BannerMessage}" FontSize="12.5" FontWeight="SemiBold"
+                           Foreground="{Binding BannerTone, Converter={StaticResource ToneToFgBrush}}" TextWrapping="Wrap" />
+            </Border>
+
+            <!-- Content Workspace -->
+            <Grid Grid.Row="2" Margin="24,14,24,20">
+
+                <!-- 1. DASHBOARD (ADM-05) -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsDashboardSection, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding DashboardGeneratedAtDisplay}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,10" />
+
+                        <UniformGrid Columns="4" Margin="0,0,0,14">
+                            <Border Style="{StaticResource DpvCardStyle}" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="Tổng tài khoản" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding Dashboard.Accounts.Total, FallbackValue=0}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource DpvCardStyle}" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="Đang hoạt động" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding Dashboard.Accounts.Active, FallbackValue=0}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource DpvCardStyle}" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="Bị khóa hành chính" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding Dashboard.Accounts.Locked, FallbackValue=0}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource ErrorBrush}" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource DpvCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Bản ghi nhật ký (Audit)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding Dashboard.TotalAuditLogs, FallbackValue=0}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource BrandTealBrush}" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource DpvCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Phân bổ theo 5 vai trò chính thức" FontSize="14" FontWeight="Bold" Margin="0,0,0,10" />
+                                    <DataGrid Style="{StaticResource DpvDataGridStyle}" ItemsSource="{Binding DashboardRoleBreakdown}" RowHeight="40">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Mã vai trò" Binding="{Binding RoleCode}" Width="140" />
+                                            <DataGridTextColumn Header="Tên vai trò" Binding="{Binding RoleName}" Width="*" />
+                                            <DataGridTextColumn Header="Đang hoạt động" Binding="{Binding ActiveAccountCount}" Width="110" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2" Style="{StaticResource DpvCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Tổ chức, danh mục &amp; vận hành (không gồm doanh thu)" FontSize="14" FontWeight="Bold" Margin="0,0,0,10" />
+                                    <TextBlock FontSize="13" Margin="0,0,0,6">
+                                        <Run Text="Phòng ban (BAN): " FontWeight="SemiBold" />
+                                        <Run Text="{Binding Dashboard.OrganizationAndCatalogs.DepartmentsActive, FallbackValue=0}" />
+                                        <Run Text=" / " />
+                                        <Run Text="{Binding Dashboard.OrganizationAndCatalogs.DepartmentsTotal, FallbackValue=0}" />
+                                    </TextBlock>
+                                    <TextBlock FontSize="13" Margin="0,0,0,6">
+                                        <Run Text="Loại tour (LOAI_TOUR): " FontWeight="SemiBold" />
+                                        <Run Text="{Binding Dashboard.OrganizationAndCatalogs.TourTypesActive, FallbackValue=0}" />
+                                        <Run Text=" / " />
+                                        <Run Text="{Binding Dashboard.OrganizationAndCatalogs.TourTypesTotal, FallbackValue=0}" />
+                                    </TextBlock>
+                                    <TextBlock FontSize="13" Margin="0,0,0,10">
+                                        <Run Text="Địa lý &amp; ngôn ngữ: " FontWeight="SemiBold" />
+                                        <Run Text="{Binding Dashboard.OrganizationAndCatalogs.CountriesTotal, FallbackValue=0}" />
+                                        <Run Text=" QG • " />
+                                        <Run Text="{Binding Dashboard.OrganizationAndCatalogs.ProvincesTotal, FallbackValue=0}" />
+                                        <Run Text=" Tỉnh • " />
+                                        <Run Text="{Binding Dashboard.OrganizationAndCatalogs.PlacesTotal, FallbackValue=0}" />
+                                        <Run Text=" Địa điểm • " />
+                                        <Run Text="{Binding Dashboard.OrganizationAndCatalogs.LanguagesTotal, FallbackValue=0}" />
+                                        <Run Text=" Ngôn ngữ" />
+                                    </TextBlock>
+
+                                    <ItemsControl ItemsSource="{Binding DashboardOperationLines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{StaticResource SurfaceSubtleBrush}" CornerRadius="6" Padding="10,7" Margin="0,0,0,6">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Key}" FontSize="12" FontWeight="Bold" />
+                                                        <TextBlock Text="{Binding Value}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Style="{StaticResource DpvCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Nhật ký hệ thống gần nhất (NHAT_KY_HE_THONG)" FontSize="14" FontWeight="Bold" Margin="0,0,0,10" />
+                                <DataGrid Style="{StaticResource DpvDataGridStyle}" ItemsSource="{Binding DashboardRecentLogs}" RowHeight="40">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Thời gian" Binding="{Binding CreatedAtDisplay}" Width="145" />
+                                        <DataGridTextColumn Header="Người thao tác" Binding="{Binding ActorDisplay}" Width="140" />
+                                        <DataGridTextColumn Header="Hành động" Binding="{Binding Action}" Width="180" />
+                                        <DataGridTextColumn Header="Bảng / Tài nguyên" Binding="{Binding ResourceDisplay}" Width="150" />
+                                        <DataGridTextColumn Header="Kết quả" Binding="{Binding Result}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 2. ACCOUNTS (ADM-01) -->
+                <Grid Visibility="{Binding IsAccountsSection, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.6*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource DpvCardStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <WrapPanel Grid.Row="0" Margin="0,0,0,12">
+                                <TextBox Style="{StaticResource DpvTextBoxStyle}" Width="210" Margin="0,0,8,6"
+                                         Text="{Binding AccountSearch, UpdateSourceTrigger=PropertyChanged}" ToolTip="Tìm theo username hoặc email" />
+                                <ComboBox Style="{StaticResource DpvComboBoxStyle}" Width="145" Margin="0,0,8,6"
+                                          ItemsSource="{Binding RoleFilterOptions}" SelectedItem="{Binding AccountRoleFilter}" />
+                                <ComboBox Style="{StaticResource DpvComboBoxStyle}" Width="135" Margin="0,0,8,6"
+                                          ItemsSource="{Binding StatusFilterOptions}" SelectedItem="{Binding AccountStatusFilter}" />
+                                <Button Content="Tìm / Lọc" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,6"
+                                        Command="{Binding SearchAccountsCommand}" />
+                            </WrapPanel>
+
+                            <DataGrid Grid.Row="1" Style="{StaticResource DpvDataGridStyle}"
+                                      ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}" RowHeight="44">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="135" />
+                                    <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="*" />
+                                    <DataGridTextColumn Header="Vai trò" Binding="{Binding RolesDisplay}" Width="150" />
+                                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding StatusDisplay}" Width="105" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Grid Grid.Row="2" Margin="0,12,0,0">
+                                <TextBlock Text="{Binding AccountPaginationText}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="← Trước" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" Command="{Binding PrevAccountPageCommand}" />
+                                    <Button Content="Sau →" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding NextAccountPageCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource DpvCardStyle}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="Chi tiết &amp; Thao tác tài khoản" FontSize="15" FontWeight="Bold" Margin="0,0,0,12" />
+                                <TextBlock Text="Chọn một tài khoản trong bảng bên trái để xem chi tiết hoặc khóa/mở khóa."
+                                           FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasSelectedAccountDetail, Converter={StaticResource InverseBoolToVis}}" />
+
+                                <StackPanel Visibility="{Binding HasSelectedAccountDetail, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding SelectedAccountDetail.Username}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" />
+                                    <TextBlock Text="{Binding SelectedAccountDetail.Email}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,10" />
+
+                                    <Border Background="{StaticResource SurfaceSubtleBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <TextBlock FontSize="12.5" Margin="0,0,0,4"><Run Text="Trạng thái: " FontWeight="SemiBold" /><Run Text="{Binding SelectedAccountDetail.Status}" /></TextBlock>
+                                            <TextBlock FontSize="12.5" Margin="0,0,0,4"><Run Text="Số điện thoại: " FontWeight="SemiBold" /><Run Text="{Binding SelectedAccountDetail.PhoneNumber, TargetNullValue=—}" /></TextBlock>
+                                            <TextBlock FontSize="12.5" Margin="0,0,0,4"><Run Text="Sai mật khẩu liên tiếp: " FontWeight="SemiBold" /><Run Text="{Binding SelectedAccountDetail.FailedLoginCount}" /></TextBlock>
+                                            <TextBlock Text="{Binding SelectedAccountLinkedProfileSummary}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Text="Lý do khóa / mở khóa (tùy chọn, lưu vào NHAT_KY_HE_THONG)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                    <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding StatusChangeReason, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="68" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Margin="0,0,0,12" />
+
+                                    <Button Content="{Binding ToggleLockButtonText}" Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding ToggleSelectedAccountLockCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+
+                <!-- 3. ROLES & PERMISSIONS (ADM-02) -->
+                <Grid Visibility="{Binding IsRolesSection, Converter={StaticResource BoolToVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="14" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource DpvCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Danh mục 5 vai trò chính thức (VAI_TRO)" FontSize="14" FontWeight="Bold" Margin="0,0,0,10" />
+                            <DataGrid Style="{StaticResource DpvDataGridStyle}" ItemsSource="{Binding RoleCatalog}" RowHeight="38" MaxHeight="225">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Mã vai trò" Binding="{Binding RoleCode}" Width="140" />
+                                    <DataGridTextColumn Header="Tên vai trò" Binding="{Binding RoleName}" Width="170" />
+                                    <DataGridTextColumn Header="Mô tả" Binding="{Binding Description}" Width="*" />
+                                    <DataGridTextColumn Header="TK hoạt động" Binding="{Binding ActiveAccountCount}" Width="105" />
+                                    <DataGridTextColumn Header="Tổng gán" Binding="{Binding TotalAssignedCount}" Width="90" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="1.5*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource DpvCardStyle}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Chọn tài khoản" FontSize="14" FontWeight="Bold" Margin="0,0,0,10" />
+                                <DataGrid Style="{StaticResource DpvDataGridStyle}" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedRoleAccount}" RowHeight="40">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="120" />
+                                        <DataGridTextColumn Header="Vai trò" Binding="{Binding RolesDisplay}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource DpvCardStyle}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="Gán / Thu hồi vai trò (MongoDB Transaction + LICH_SU_VAI_TRO)" FontSize="14" FontWeight="Bold" />
+                                    <TextBlock Text="{Binding SelectedRoleAccountHeader}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,12" />
+
+                                    <WrapPanel Margin="0,0,0,14" Visibility="{Binding HasSelectedAccountRoles, Converter={StaticResource BoolToVis}}">
+                                        <ComboBox Style="{StaticResource DpvComboBoxStyle}" Width="155" Margin="0,0,8,6"
+                                                  ItemsSource="{Binding AssignableRoleOptions}" SelectedItem="{Binding AssignRoleCode}" />
+                                        <TextBox Style="{StaticResource DpvTextBoxStyle}" Width="240" Margin="0,0,8,6"
+                                                 Text="{Binding RoleActionReason, UpdateSourceTrigger=PropertyChanged}" ToolTip="Lý do gán/thu hồi vai trò" />
+                                        <Button Content="+ Gán vai trò" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,6"
+                                                Command="{Binding AssignRoleCommand}" />
+                                    </WrapPanel>
+
+                                    <TextBlock Text="Vai trò đang hiệu lực (TAI_KHOAN_VAI_TRO)" FontSize="13" FontWeight="Bold" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding SelectedAccountActiveRoles}" Margin="0,0,0,14">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{StaticResource SurfaceSubtleBrush}" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                                    <Grid>
+                                                        <StackPanel>
+                                                            <TextBlock FontSize="13" FontWeight="Bold">
+                                                                <Run Text="{Binding RoleCode}" />
+                                                                <Run Text=" — " />
+                                                                <Run Text="{Binding RoleName}" />
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding AssignedAtDisplay, StringFormat='Gán lúc: {0}'}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
+                                                        </StackPanel>
+                                                        <Button Content="Thu hồi" Style="{StaticResource DangerSoftButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                                Command="{Binding DataContext.RevokeRoleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding RoleCode}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="Lịch sử thay đổi vai trò (LICH_SU_VAI_TRO)" FontSize="13" FontWeight="Bold" Margin="0,0,0,6" />
+                                    <DataGrid Style="{StaticResource DpvDataGridStyle}" ItemsSource="{Binding SelectedAccountRoleHistory}" RowHeight="38" MaxHeight="200">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Thời gian" Binding="{Binding CreatedAtDisplay}" Width="135" />
+                                            <DataGridTextColumn Header="Hành động" Binding="{Binding Action}" Width="105" />
+                                            <DataGridTextColumn Header="Vai trò" Binding="{Binding RoleCode}" Width="120" />
+                                            <DataGridTextColumn Header="Lý do" Binding="{Binding Reason}" Width="*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <!-- 4. AUDIT LOGS (ADM-03) -->
+                <Grid Visibility="{Binding IsAuditLogsSection, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.6*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource DpvCardStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <WrapPanel Grid.Row="0" Margin="0,0,0,12">
+                                <TextBox Style="{StaticResource DpvTextBoxStyle}" Width="180" Margin="0,0,8,6"
+                                         Text="{Binding AuditSearch, UpdateSourceTrigger=PropertyChanged}" ToolTip="Từ khóa tìm kiếm" />
+                                <TextBox Style="{StaticResource DpvTextBoxStyle}" Width="150" Margin="0,0,8,6"
+                                         Text="{Binding AuditActionFilter, UpdateSourceTrigger=PropertyChanged}" ToolTip="Mã hành động (vd: LOCK_ACCOUNT)" />
+                                <ComboBox Style="{StaticResource DpvComboBoxStyle}" Width="130" Margin="0,0,8,6"
+                                          ItemsSource="{Binding AuditResultOptions}" SelectedItem="{Binding AuditResultFilter}" />
+                                <Button Content="Tra cứu" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,6"
+                                        Command="{Binding SearchAuditLogsCommand}" />
+                            </WrapPanel>
+
+                            <DataGrid Grid.Row="1" Style="{StaticResource DpvDataGridStyle}"
+                                      ItemsSource="{Binding AuditLogs}" SelectedItem="{Binding SelectedAuditLog}" RowHeight="42">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Thời gian" Binding="{Binding CreatedAtDisplay}" Width="145" />
+                                    <DataGridTextColumn Header="Người thao tác" Binding="{Binding ActorDisplay}" Width="125" />
+                                    <DataGridTextColumn Header="Hành động" Binding="{Binding Action}" Width="170" />
+                                    <DataGridTextColumn Header="Bảng" Binding="{Binding ResourceDisplay}" Width="130" />
+                                    <DataGridTextColumn Header="Kết quả" Binding="{Binding Result}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Grid Grid.Row="2" Margin="0,12,0,0">
+                                <TextBlock Text="{Binding AuditPaginationText}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="← Trước" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" Command="{Binding PrevAuditPageCommand}" />
+                                    <Button Content="Sau →" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding NextAuditPageCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource DpvCardStyle}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="Chi tiết nhật ký (Chỉ đọc)" FontSize="15" FontWeight="Bold" Margin="0,0,0,10" />
+                                <TextBlock Text="Chọn một dòng nhật ký bên trái để xem dữ liệu trước/sau đã lọc bảo mật."
+                                           FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasSelectedAuditLogDetail, Converter={StaticResource InverseBoolToVis}}" />
+
+                                <StackPanel Visibility="{Binding HasSelectedAuditLogDetail, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding SelectedAuditLogDetail.Action}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" />
+                                    <TextBlock Text="{Binding SelectedAuditLogDetail.CorrelationId, StringFormat='Correlation ID: {0}'}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,10" />
+
+                                    <TextBlock Text="Dữ liệu cũ (du_lieu_cu)" FontSize="12.5" FontWeight="Bold" Margin="0,6,0,4" />
+                                    <ItemsControl ItemsSource="{Binding AuditOldDataItems}" Margin="0,0,0,10">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,0,0,3">
+                                                    <Run Text="{Binding Key}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Value}" />
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="Dữ liệu mới (du_lieu_moi)" FontSize="12.5" FontWeight="Bold" Margin="0,6,0,4" />
+                                    <ItemsControl ItemsSource="{Binding AuditNewDataItems}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,0,0,3">
+                                                    <Run Text="{Binding Key}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Value}" />
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+
+                <!-- 5. ADMIN SELF-PROFILE (ADM-04) -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsProfileSection, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource DpvCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Thông tin tài khoản &amp; Cập nhật liên hệ" FontSize="15" FontWeight="Bold" Margin="0,0,0,12" />
+                                <TextBlock FontSize="13" Margin="0,0,0,4"><Run Text="Username: " FontWeight="SemiBold" /><Run Text="{Binding SelfProfile.Account.Username}" /></TextBlock>
+                                <TextBlock FontSize="13" Margin="0,0,0,4"><Run Text="Email: " FontWeight="SemiBold" /><Run Text="{Binding SelfProfile.Account.Email}" /></TextBlock>
+                                <TextBlock FontSize="13" Margin="0,0,0,12"><Run Text="Trạng thái: " FontWeight="SemiBold" /><Run Text="{Binding SelfProfile.Account.Status}" /></TextBlock>
+
+                                <TextBlock Text="{Binding StaffProfileNotice}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14" />
+
+                                <TextBlock Text="Số điện thoại tài khoản (TAI_KHOAN.so_dien_thoai)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5" />
+                                <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding ProfilePhoneNumber, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" />
+
+                                <StackPanel Visibility="{Binding HasStaffProfile, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Họ tên nhân sự" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5" />
+                                    <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding ProfileStaffFullName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                                    <TextBlock Text="Giới tính" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5" />
+                                    <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding ProfileStaffGender, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                                    <TextBlock Text="Địa chỉ" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5" />
+                                    <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding ProfileStaffAddress, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                                    <TextBlock Text="Ghi chú" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5" />
+                                    <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding ProfileStaffNote, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" />
+                                </StackPanel>
+
+                                <Button Content="Lưu thay đổi hồ sơ" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left"
+                                        Command="{Binding SaveProfileCommand}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource DpvCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Chính sách tài khoản đặc quyền" FontSize="15" FontWeight="Bold" Margin="0,0,0,12" />
+                                <TextBlock FontSize="12.5" Margin="0,0,0,6"><Run Text="Phương thức khởi tạo: " FontWeight="SemiBold" /><Run Text="{Binding SelfProfile.PrivilegedPolicy.PrivilegedBootstrapMethod}" /></TextBlock>
+                                <TextBlock FontSize="12.5" Margin="0,0,0,6"><Run Text="Số ADMIN đang hoạt động: " FontWeight="SemiBold" /><Run Text="{Binding SelfProfile.PrivilegedPolicy.ActiveAdminCount}" /></TextBlock>
+                                <Border Background="{StaticResource SurfaceSubtleBrush}" CornerRadius="8" Padding="10" Margin="0,6,0,14">
+                                    <TextBlock Text="{Binding SelfProfile.PrivilegedPolicy.BootstrapCommandHint}" FontSize="11.5" FontFamily="Consolas" TextWrapping="Wrap" />
+                                </Border>
+
+                                <TextBlock Text="Thống kê vai trò nội bộ" FontSize="13" FontWeight="Bold" Margin="0,0,0,6" />
+                                <DataGrid Style="{StaticResource DpvDataGridStyle}" ItemsSource="{Binding ProfileInternalRoleCounts}" RowHeight="38">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Vai trò" Binding="{Binding RoleCode}" Width="140" />
+                                        <DataGridTextColumn Header="Tên" Binding="{Binding RoleName}" Width="*" />
+                                        <DataGridTextColumn Header="Hoạt động" Binding="{Binding ActiveAccountCount}" Width="90" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- 6. CATALOGS (ADM-05) -->
+                <Border Style="{StaticResource DpvCardStyle}" Visibility="{Binding IsCatalogsSection, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <ItemsControl Grid.Row="0" ItemsSource="{Binding CatalogTabs}" Margin="0,0,0,10">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Label}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6"
+                                            Command="{Binding DataContext.SelectCatalogTabCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Key}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+                            <TextBox Style="{StaticResource DpvTextBoxStyle}" Width="260" Margin="0,0,8,0"
+                                     Text="{Binding CatalogSearch, UpdateSourceTrigger=PropertyChanged}" ToolTip="Tìm theo mã hoặc tên" />
+                            <Button Content="Tìm kiếm" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SearchCatalogCommand}" />
+                        </WrapPanel>
+
+                        <DataGrid Grid.Row="2" Style="{StaticResource DpvDataGridStyle}" ItemsSource="{Binding CatalogItems}" RowHeight="42">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Mã" Binding="{Binding CodeDisplay}" Width="130" />
+                                <DataGridTextColumn Header="Tên" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="Nhóm / Trực thuộc" Binding="{Binding ParentOrCategoryDisplay}" Width="170" />
+                                <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status}" Width="120" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <Grid Grid.Row="3" Margin="0,12,0,0">
+                            <TextBlock Text="{Binding CatalogPaginationText}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="← Trước" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" Command="{Binding PrevCatalogPageCommand}" />
+                                <Button Content="Sau →" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding NextCatalogPageCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <controls:LoadingOverlay IsLoading="{Binding IsLoading}" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
