@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { LoginScreen } from "@/features/auth/components/LoginScreen";
 
 export const metadata: Metadata = {
-  title: "Đăng nhập (DPVWEBAuthDangNhap) — DPV TourDuLich",
+  title: "Đăng nhập — DPV TourDuLich",
 };
 
 export default function AuthLoginPage() {

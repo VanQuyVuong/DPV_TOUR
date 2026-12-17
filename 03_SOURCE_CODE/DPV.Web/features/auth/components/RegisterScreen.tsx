@@ -100,30 +100,30 @@ export function RegisterScreen() {
         <>
           <div className="space-y-4">
             <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
-              Đăng ký Khách hàng • Email OTP
+              Đăng ký Khách hàng
             </span>
             <h2 className="text-2xl font-bold text-slate-900 leading-snug">
-              Khởi tạo tài khoản &amp; xác minh Email OTP
+              Khởi tạo tài khoản &amp; xác minh Email
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Đăng ký công khai áp dụng cho vai trò Khách hàng (KHACH_HANG). Tài khoản chính thức trong
-              MongoDB chỉ được khởi tạo sau khi bạn xác minh Email OTP thành công.
+              Đăng ký tài khoản miễn phí để khám phá tour, lưu danh sách yêu thích và đặt hành trình
+              trực tuyến cùng DPV TourDuLich.
             </p>
           </div>
 
           <ul className="space-y-3 pt-6">
             {[
               {
-                title: "Bước 1 — Nhập tên đăng nhập, Email và mật khẩu",
-                desc: "Backend kiểm tra hợp lệ và gửi mã OTP 6 chữ số đến hộp thư Email của bạn.",
+                title: "Bước 1 — Nhập thông tin tài khoản",
+                desc: "Điền tên đăng nhập, địa chỉ Email và mật khẩu an toàn của bạn.",
               },
               {
                 title: "Bước 2 — Xác thực mã OTP (hiệu lực 5 phút)",
-                desc: "Nhập đúng mã OTP để Backend tạo đồng thời TAI_KHOAN và TAI_KHOAN_VAI_TRO (KHACH_HANG) trong MongoDB Transaction.",
+                desc: "Nhập mã xác thực 6 chữ số được gửi về hộp thư Email để kích hoạt tài khoản.",
               },
               {
-                title: "Bước 3 — Đăng nhập thủ công",
-                desc: "Sau khi đăng ký thành công, chuyển sang trang Đăng nhập bằng tên đăng nhập và mật khẩu vừa tạo.",
+                title: "Bước 3 — Đăng nhập & trải nghiệm",
+                desc: "Hoàn tất kích hoạt và đăng nhập ngay bằng tên đăng nhập và mật khẩu vừa tạo.",
               },
             ].map((item) => (
               <li key={item.title} className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -132,21 +132,14 @@ export function RegisterScreen() {
               </li>
             ))}
           </ul>
-
-          <p className="text-[11px] text-slate-400 pt-4">
-            API thực tế: <code className="font-mono">POST /api/v1/auth/register/request-otp</code>
-          </p>
         </>
       }
     >
       <div className="max-w-lg mx-auto space-y-5">
         <div>
-          <span className="inline-flex rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-[11px] font-bold text-blue-700 font-mono">
-            DPVWEBAuthDangKy • ĐĂNG KÝ KHÁCH HÀNG
-          </span>
-          <h1 className="mt-2.5 text-2xl font-bold text-slate-900">Tạo tài khoản DPV</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Tạo tài khoản DPV</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Nhập tên đăng nhập, địa chỉ Email và mật khẩu để nhận mã xác thực OTP qua Email.
+            Nhập tên đăng nhập, địa chỉ Email và mật khẩu để nhận mã xác thực qua Email.
           </p>
         </div>
 

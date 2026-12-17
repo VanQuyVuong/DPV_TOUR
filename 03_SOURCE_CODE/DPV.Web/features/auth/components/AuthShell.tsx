@@ -9,7 +9,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       {/* Shared Web Auth Header */}
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link href="/auth/login" className="flex items-center gap-2.5 min-w-0">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white font-bold text-sm shadow-xs">
               DPV
             </div>
@@ -18,7 +18,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
                 DPV TourDuLich
               </p>
               <p className="text-[11px] text-slate-500 hidden sm:block truncate">
-                Hệ thống xác thực dùng chung • Web (Khách hàng / HDV / Trưởng ban)
+                Nền tảng đặt tour &amp; điều hành hành trình
               </p>
             </div>
           </Link>
@@ -28,10 +28,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
               Hotline 24/7: 1900 6868
             </span>
             <Link
-              href="/customer/home"
+              href="/"
               className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
             >
-              Trang chủ Tour
+              Trang chủ
             </Link>
           </div>
         </div>
@@ -45,21 +45,16 @@ export function AuthShell({ children }: { children: ReactNode }) {
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white py-4 px-4">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <p>
-            © 2026 DPV TourDuLich. Shared Auth UI Template — Xác thực &amp; OTP chạy mô phỏng cục bộ (không kết nối Backend).
-          </p>
+          <p>© 2026 DPV TourDuLich. Bảo lưu mọi quyền.</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/" className="hover:text-blue-700">
+              Trang chủ
+            </Link>
             <Link href="/auth/login" className="hover:text-blue-700">
               Đăng nhập
             </Link>
             <Link href="/auth/register" className="hover:text-blue-700">
               Đăng ký
-            </Link>
-            <Link href="/auth/forgot-password" className="hover:text-blue-700">
-              Quên mật khẩu
-            </Link>
-            <Link href="/customer/tours" className="hover:text-blue-700">
-              Khám phá Tour
             </Link>
           </div>
         </div>

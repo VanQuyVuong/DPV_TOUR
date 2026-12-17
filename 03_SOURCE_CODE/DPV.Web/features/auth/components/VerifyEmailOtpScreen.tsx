@@ -139,10 +139,10 @@ export function VerifyEmailOtpScreen() {
 
   return (
     <AuthCenteredCard
-      screenCode="DPVWEBAuthXacThucOTP"
+      screenCode="XÁC THỰC EMAIL"
       badgeIcon="OTP"
       title="Xác thực Email đăng ký"
-      subtitle="Nhập mã xác thực OTP 6 chữ số đã gửi về hộp thư của bạn để kích hoạt tài khoản."
+      subtitle="Nhập mã xác thực 6 chữ số đã gửi về hộp thư của bạn để kích hoạt tài khoản."
       footer={
         <div className="flex items-center justify-between gap-2 text-xs">
           <Link href="/auth/register" className="font-semibold text-slate-600 hover:text-slate-900">
