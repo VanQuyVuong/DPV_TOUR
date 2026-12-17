@@ -1,3 +1,5 @@
+using DPV.Application.Features.Departures.Queries;
+using DPV.Application.Features.Tours.Queries;
 using DPV.Infrastructure.DependencyInjection;
 using DPV_BACKEND.Extensions;
 using DPV_BACKEND.Middleware;
@@ -39,6 +41,9 @@ namespace DPV_BACKEND
 
             builder.Services.AddInfrastructureServices(builder.Configuration);
             builder.Services.AddAuthServices(builder.Configuration);
+            builder.Services.AddScoped<GetPublicToursQueryHandler>();
+            builder.Services.AddScoped<GetPublicTourDetailQueryHandler>();
+            builder.Services.AddScoped<GetPublicTourDeparturesQueryHandler>();
 
             var app = builder.Build();
 

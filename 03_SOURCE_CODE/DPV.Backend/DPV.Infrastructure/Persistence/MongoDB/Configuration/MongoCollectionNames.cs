@@ -9,4 +9,7 @@ public static class MongoCollectionNames
     public const string VaiTro = "VAI_TRO";
     public const string TaiKhoanVaiTro = "TAI_KHOAN_VAI_TRO";
     public const string DangKyChoXacMinh = "DANG_KY_CHO_XAC_MINH";
+
+    public const string Tours = "tours";
+    public const string Departures = "departures";
 }
