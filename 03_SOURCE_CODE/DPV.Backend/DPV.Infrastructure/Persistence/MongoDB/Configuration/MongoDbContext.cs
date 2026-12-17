@@ -42,4 +42,7 @@ public sealed class MongoDbContext
 
     public IMongoCollection<CustomerProfileDocument> CustomerProfiles =>
         Database.GetCollection<CustomerProfileDocument>(MongoCollectionNames.CustomerProfiles);
+
+    public IMongoCollection<BookingDocument> Bookings =>
+        Database.GetCollection<BookingDocument>(MongoCollectionNames.Bookings);
 }

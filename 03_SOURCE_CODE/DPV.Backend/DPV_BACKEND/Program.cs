@@ -1,3 +1,5 @@
+using DPV.Application.Features.Bookings.Commands;
+using DPV.Application.Features.Bookings.Queries;
 using DPV.Application.Features.Departures.Queries;
 using DPV.Application.Features.Tours.Queries;
 using DPV.Application.Features.Users.Commands;
@@ -48,6 +50,9 @@ namespace DPV_BACKEND
             builder.Services.AddScoped<GetPublicTourDeparturesQueryHandler>();
             builder.Services.AddScoped<GetMyProfileQueryHandler>();
             builder.Services.AddScoped<UpdateMyProfileCommandHandler>();
+            builder.Services.AddScoped<CreateBookingCommandHandler>();
+            builder.Services.AddScoped<GetMyBookingsQueryHandler>();
+            builder.Services.AddScoped<GetMyBookingDetailQueryHandler>();
 
             var app = builder.Build();
 

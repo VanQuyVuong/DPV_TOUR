@@ -13,4 +13,5 @@ public static class MongoCollectionNames
     public const string Tours = "tours";
     public const string Departures = "departures";
     public const string CustomerProfiles = "customer_profiles";
+    public const string Bookings = "bookings";
 }

@@ -44,4 +44,17 @@ public sealed class DepartureRepository : IDepartureRepository
 
         return docs.Select(TourCatalogDocumentMapper.ToDomain).ToArray();
     }
+
+    public async Task<Departure?> GetByIdAsync(string id, CancellationToken cancellationToken)
+    {
+        if (!ObjectId.TryParse(id, out var objectId))
+        {
+            return null;
+        }
+
+        var filter = Builders<DepartureDocument>.Filter.Eq(x => x.Id, objectId);
+        var doc = await _context.Departures.Find(filter).FirstOrDefaultAsync(cancellationToken);
+
+        return doc is null ? null : TourCatalogDocumentMapper.ToDomain(doc);
+    }
 }

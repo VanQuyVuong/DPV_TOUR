@@ -107,5 +107,8 @@ public sealed class PublicToursQueryHandlersTests
         public Task<IReadOnlyList<Departure>> GetPublicByTourIdAsync(string tourId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Departure>>(
                 _departures.Where(d => d.TourId == tourId && d.IsPubliclyVisible()).ToArray());
+
+        public Task<Departure?> GetByIdAsync(string id, CancellationToken cancellationToken) =>
+            Task.FromResult(_departures.FirstOrDefault(d => d.Id == id));
     }
 }
