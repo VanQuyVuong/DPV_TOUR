@@ -1,3 +1,9 @@
+using DPV.Application.Features.Bookings.Commands;
+using DPV.Application.Features.Bookings.Queries;
+using DPV.Application.Features.Departures.Queries;
+using DPV.Application.Features.Tours.Queries;
+using DPV.Application.Features.Users.Commands;
+using DPV.Application.Features.Users.Queries;
 using DPV.Infrastructure.DependencyInjection;
 using DPV_BACKEND.Extensions;
 using DPV_BACKEND.Middleware;
@@ -42,6 +48,14 @@ namespace DPV_BACKEND
             builder.Services.AddAdminUserServices();
             builder.Services.AddDepartmentHeadServices();
             builder.Services.AddGuideServices();
+            builder.Services.AddScoped<GetPublicToursQueryHandler>();
+            builder.Services.AddScoped<GetPublicTourDetailQueryHandler>();
+            builder.Services.AddScoped<GetPublicTourDeparturesQueryHandler>();
+            builder.Services.AddScoped<GetMyProfileQueryHandler>();
+            builder.Services.AddScoped<UpdateMyProfileCommandHandler>();
+            builder.Services.AddScoped<CreateBookingCommandHandler>();
+            builder.Services.AddScoped<GetMyBookingsQueryHandler>();
+            builder.Services.AddScoped<GetMyBookingDetailQueryHandler>();
 
             var app = builder.Build();
 

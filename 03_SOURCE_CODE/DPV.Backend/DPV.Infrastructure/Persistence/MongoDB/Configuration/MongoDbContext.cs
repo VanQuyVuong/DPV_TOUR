@@ -51,4 +51,16 @@ public sealed class MongoDbContext
 
     public IMongoCollection<LichSuVaiTroDocument> LichSuVaiTro =>
         Database.GetCollection<LichSuVaiTroDocument>(MongoCollectionNames.LichSuVaiTro);
+
+    public IMongoCollection<TourDocument> Tours =>
+        Database.GetCollection<TourDocument>(MongoCollectionNames.Tours);
+
+    public IMongoCollection<DepartureDocument> Departures =>
+        Database.GetCollection<DepartureDocument>(MongoCollectionNames.Departures);
+
+    public IMongoCollection<CustomerProfileDocument> CustomerProfiles =>
+        Database.GetCollection<CustomerProfileDocument>(MongoCollectionNames.CustomerProfiles);
+
+    public IMongoCollection<BookingDocument> Bookings =>
+        Database.GetCollection<BookingDocument>(MongoCollectionNames.Bookings);
 }

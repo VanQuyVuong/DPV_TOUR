@@ -30,4 +30,10 @@ public static class MongoCollectionNames
     public const string LichTrinh = "LICH_TRINH";
     public const string HanhKhach = "HANH_KHACH";
     public const string TienTrinhTour = "TIEN_TRINH_TOUR";
+
+    // Preserved from origin/develop (CUS-03..CUS-05; pending alignment to Schema V2 TOUR/DOT_KHOI_HANH/KHACH_HANG/BOOKING).
+    public const string Tours = "tours";
+    public const string Departures = "departures";
+    public const string CustomerProfiles = "customer_profiles";
+    public const string Bookings = "bookings";
 }
