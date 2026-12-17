@@ -17,16 +17,6 @@ public partial class LiveAuthWindow : Window
         InitializeComponent();
         ViewModel = new LiveLoginViewModel(authApiService);
         ViewModel.WorkspaceReady += (_, session) => WorkspaceReady?.Invoke(this, session);
-        ViewModel.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(LiveLoginViewModel.Password) && string.IsNullOrEmpty(ViewModel.Password))
-            {
-                if (!string.IsNullOrEmpty(LoginPasswordBox.Password))
-                {
-                    LoginPasswordBox.Clear();
-                }
-            }
-        };
 
         DataContext = ViewModel;
 
@@ -38,14 +28,17 @@ public partial class LiveAuthWindow : Window
         {
             ViewModel.ShowExternalNotice(initialNotice);
         }
+
+        Loaded += (_, _) =>
+        {
+            if (ViewModel.IsLoginFormVisible)
+            {
+                UsernameTextBox.Focus();
+            }
+        };
     }
 
-    private void LoginPasswordBox_OnPasswordChanged(object sender, RoutedEventArgs e)
-    {
-        ViewModel.Password = LoginPasswordBox.Password;
-    }
-
-    private async void LoginPasswordBox_OnKeyDown(object sender, KeyEventArgs e)
+    private async void Input_OnKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && ViewModel.LoginCommand.CanExecute(null))
         {

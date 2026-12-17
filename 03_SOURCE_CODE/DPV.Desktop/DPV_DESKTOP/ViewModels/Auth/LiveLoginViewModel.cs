@@ -28,8 +28,8 @@ public sealed class LiveLoginViewModel : ViewModelBase
         _authApiService = authApiService ?? throw new ArgumentNullException(nameof(authApiService));
         _apiBaseUrl = _authApiService.ApiBaseUrl;
 
-        PageTitle = "Đăng nhập DPV TOUR Desktop";
-        PageSubtitle = "Kết nối trực tiếp DPV Backend API • MongoDB Schema V2";
+        PageTitle = "Đăng nhập hệ thống DPV";
+        PageSubtitle = "Nhập tên đăng nhập và mật khẩu để truy cập đúng vai trò được phân quyền.";
 
         RoleOptions = new ObservableCollection<DesktopRoleOption>();
         LoginCommand = new AsyncRelayCommand(LoginAsync, () => !IsLoading);
@@ -110,7 +110,7 @@ public sealed class LiveLoginViewModel : ViewModelBase
         ? string.Empty
         : $"{_authenticatedUser.Username} ({_authenticatedUser.Email})";
 
-    public string LoginButtonText => IsLoading ? "Đang xác thực với Backend..." : "Đăng nhập";
+    public string LoginButtonText => IsLoading ? "Đang đăng nhập..." : "Đăng nhập";
 
     public AsyncRelayCommand LoginCommand { get; }
     public AsyncRelayCommand<string> EnterRoleCommand { get; }
@@ -167,7 +167,7 @@ public sealed class LiveLoginViewModel : ViewModelBase
         var username = Username.Trim();
         if (string.IsNullOrWhiteSpace(username))
         {
-            SetFeedback("Vui lòng nhập tên đăng nhập (ten_dang_nhap), ví dụ: demo_admin, demo_truongban, demo_hdv.", "ERROR");
+            SetFeedback("Vui lòng nhập tên đăng nhập.", "ERROR");
             return;
         }
 
@@ -180,7 +180,6 @@ public sealed class LiveLoginViewModel : ViewModelBase
         SetBusy(true);
         try
         {
-            _authApiService.ConfigureApiBaseUrl(ApiBaseUrl);
             var loginResponse = await _authApiService.LoginAsync(username, Password);
 
             // Clear password immediately from ViewModel memory after authentication.
