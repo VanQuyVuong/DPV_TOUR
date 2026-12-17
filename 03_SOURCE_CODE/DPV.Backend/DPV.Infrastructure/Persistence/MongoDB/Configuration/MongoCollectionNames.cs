@@ -26,4 +26,8 @@ public static class MongoCollectionNames
     public const string TinhThanh = "TINH_THANH";
     public const string DiaDiem = "DIA_DIEM";
     public const string NgonNgu = "NGON_NGU";
+    public const string PhanCongHdv = "PHAN_CONG_HDV";
+    public const string LichTrinh = "LICH_TRINH";
+    public const string HanhKhach = "HANH_KHACH";
+    public const string TienTrinhTour = "TIEN_TRINH_TOUR";
 }
