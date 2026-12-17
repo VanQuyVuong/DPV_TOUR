@@ -1,102 +1,100 @@
-# Mini Product Scope — DPV TOUR
+# Mini Product Scope — DPV TOUR (5 Vai trò)
 
-**Status:** Reduced product scope for the current delivery. The five role identities remain part of the project; the feature set below is deliberately smaller than the full DPV TOUR ecosystem. Detailed permissions and schema mappings must be approved against the canonical project model before implementation.
+**Status:** Working reduced product scope (đồng bộ 5 vai trò với tình trạng code và tài liệu thực tế). Các chi tiết nghiệp vụ, permission matrix chi tiết và state transition chưa được phê duyệt trong tài liệu kiểm soát gốc (`02_BUSINESS/`, `05_API/`, `06_SECURITY/`, `13_DECISIONS/`) vẫn ở trạng thái `DRAFT` / `REVIEW_REQUIRED` / `TBD`.
+
+---
 
 ## 1. Product definition
 
-The current deliverable is a **tour-selling and basic tour-operation system**, not a full tourism ecosystem.
+DPV TOUR Mini Web là lát cắt chức năng thu gọn của hệ thống **bán tour và hỗ trợ vận hành tour cơ bản** trên cùng nền tảng DPV TOUR gốc, không phải hệ sinh thái ERP du lịch đầy đủ và không phải dự án demo tách biệt.
 
-The system supports publishing and managing tour products/departures, customer booking, and the minimum operational work needed to deliver a booked tour. Avoid unrelated enterprise modules.
+Hệ thống hỗ trợ: quản trị tài khoản/vai trò/nhật ký, quản lý phòng ban/tour/đợt khởi hành, duyệt tour theo phạm vi phòng ban, tra cứu tour & đặt chỗ của khách hàng, và xem lịch phân công + danh sách hành khách tối thiểu cho hướng dẫn viên.
+
+---
 
 ## 2. Platforms and shared architecture
 
-- **Web:** Next.js / React for public tour browsing, customer registration/login/booking, and internal web screens where the existing project has a corresponding workflow.
-- **Desktop:** WPF for internal staff workflows that are suited to a Windows desktop application, especially administration and management.
-- **Backend:** one ASP.NET Core .NET 10 API used by both clients.
-- **Database:** one canonical MongoDB database and approved DPV TOUR data model.
-- **Consistency:** Web and Desktop must call the same Backend APIs and operate on the same records. Do not create separate databases or duplicate business rules in the clients.
-- Do not build a second implementation of a screen merely for symmetry. Build both Web and Desktop versions when the workflow is required on both platforms; otherwise use the platform appropriate to that role. Customer-facing tour browsing and booking are Web-first. No mobile application is included in this reduced delivery.
+- **Web (ưu tiên đợt hiện tại):** Next.js 16 / React / TypeScript (`03_SOURCE_CODE/DPV.Web/`) phục vụ xác thực và giao diện cho cả 5 vai trò theo bộ route chuẩn `/role/{admin,quan-ly-tong,truong-ban,hdv,khach-hang}` (cùng trang tour công khai của khách hàng nếu thống nhất).
+- **Backend (duy nhất):** ASP.NET Core .NET 10 Modular Monolith (`03_SOURCE_CODE/DPV.Backend/DPV_BACKEND.slnx`, chuẩn `/api/v1`).
+- **Database (duy nhất):** MongoDB `dpv_tour_dulich` dùng **Schema V2 chính thức (57 collections)** tại `04_DATABASE/Mongodb/schema/DPV_TourDuLich_MONGODB_SCHEMA_V2_57_COLLECTIONS.js` (Replica Set `rs0` cho transaction).
+- **Desktop (WPF .NET 10):** Tích hợp ở giai đoạn sau, dùng chung Backend API và MongoDB — không tạo database riêng hay nhân bản business logic.
+- **Mobile (Flutter):** Không thuộc phạm vi đợt Mini Web này.
+- **Nhất quán tuyệt đối:** Frontend chỉ gọi Backend API qua HTTP; tuyệt đối không kết nối trực tiếp MongoDB.
 
-## 3. Roles
+---
 
-The project retains these five role identities:
+## 3. Năm vai trò chính thức của hệ thống
 
-- `ADMIN`
-- `QUAN_LY_TONG`
-- `TRUONG_BAN`
-- `HDV`
-- `KHACH_HANG`
+Hệ thống giữ nguyên đầy đủ **5 vai trò chuẩn trong `VAI_TRO`**:
 
-All five roles must be represented in authentication/authorization and role-permission mapping. Implementation is phased: prioritize ADMIN, QUAN_LY_TONG and KHACH_HANG, then implement the reduced TRUONG_BAN and HDV workflows described in their role folders. Do not delete or rename roles in the canonical project model just because some features are deferred.
+1. `ADMIN` — Quản trị hệ thống trong giới hạn Mini Web.
+2. `QUAN_LY_TONG` — Quản lý phòng ban, sản phẩm tour và đợt khởi hành (giữ nguyên toàn bộ chức năng đã phân cho thành viên Manager; **không** tự động chuyển chức năng sang `TRUONG_BAN`).
+3. `TRUONG_BAN` — Duyệt tour và theo dõi tour/đợt khởi hành **chỉ trong phạm vi phòng ban (`BAN`) được phân công**.
+4. `HDV` — Xem lịch phân công, chi tiết đợt khởi hành và manifest hành khách tối thiểu **chỉ cho các đợt được phân công cho chính mình**.
+5. `KHACH_HANG` — Đăng ký/đăng nhập, xem tour công khai, quản lý hồ sơ cá nhân và tạo/xem booking **của chính mình**.
 
-## 4. Reduced function groups
+---
 
-| ID | Role | Minimum function group |
-|---|---|---|
-| ADM-01 | ADMIN | Account and role administration within approved permissions |
-| ADM-02 | ADMIN | Basic system reference/configuration functions already supported by the project |
-| ADM-03 | ADMIN | View audit records where available |
-| MGR-01 | QUAN_LY_TONG | Manage tour products |
-| MGR-02 | QUAN_LY_TONG | Manage departure dates, capacity and availability |
-| MGR-03 | QUAN_LY_TONG | View booking/sales overview needed to operate tour sales |
-| TB-01 | TRUONG_BAN | View assigned department dashboard and tour review queue |
-| TB-02 | TRUONG_BAN | Review/approve or request changes for tours in assigned scope |
-| TB-03 | TRUONG_BAN | View assigned department tours and departure overview |
-| HDV-01 | HDV | View only the guide's assigned departure schedule |
-| HDV-02 | HDV | View assigned departure details and minimum passenger manifest |
-| HDV-03 | HDV | Optional attendance/status/operation note only if supported by the canonical model and explicitly approved |
-| CUS-01 | KHACH_HANG | Register, login, logout and view own account |
-| CUS-02 | KHACH_HANG | Browse published tours and available departures |
-| CUS-03 | KHACH_HANG | Create and view own bookings |
-| CUS-04 | KHACH_HANG | Complete the agreed booking confirmation and receive booking confirmation/invoice/QR where implemented by the approved purchase flow |
+## 4. Ma trận Function ID chuẩn (Thống nhất giữa các tài liệu)
 
-The function groups are scope boundaries, not permission to invent field names, endpoints, collection names, financial calculations or state transitions. Read the detailed role README files before implementation.
+> **Ghi chú đồng bộ mã Function ID:** Bản nháp trước đây từng rút gọn đánh số trong bảng này (`ADM-01..03`, `MGR-01..03` bị lệch thứ tự, `TB-01..03`, `CUS-01..04`), gây mâu thuẫn với bộ tài liệu chi tiết từng vai trò. Bảng dưới đây chuẩn hóa theo **đúng mã Function ID đang dùng trong các thư mục vai trò và mã nguồn thực tế** (không tạo thêm Function ID mới).
 
-## 5. Core business flow
+| Function ID | Role (`ma_vai_tro`) | Chức năng trong phạm vi | Trạng thái hiện tại (xác minh từ code/Git) |
+|---|---|---|---|
+| `ADM-01` | `ADMIN` | Quản lý tài khoản (danh sách, chi tiết, khóa/mở khóa + audit) | **Đã có code & test** (`feature/admin-management` @ `b6d6b9e`) |
+| `ADM-02` | `ADMIN` | Danh mục vai trò & gán/thu hồi vai trò (`VAI_TRO`, `TAI_KHOAN_VAI_TRO`, `LICH_SU_VAI_TRO`, audit) | **Đã có code & test** (`feature/admin-management` @ `b6d6b9e`) |
+| `ADM-03` | `ADMIN` | Tra cứu nhật ký kiểm toán (`NHAT_KY_HE_THONG`, chỉ đọc, append-only) | **Đã có code & test** (`feature/admin-management` @ `b6d6b9e`) |
+| `ADM-04` | `ADMIN` | Hồ sơ ADMIN (`/profile/me`) & chính sách tài khoản đặc quyền (`--seed-admin`) | **Đã có code & test** (`feature/admin-management` @ `b6d6b9e`) |
+| `ADM-05` | `ADMIN` | Tổng quan Dashboard số liệu thật & 6 danh mục Read-only | **Đã có code & test** (`feature/admin-management` @ `b6d6b9e`) |
+| `MGR-01` | `QUAN_LY_TONG` | Quản lý phòng ban (`BAN`, phân công phòng ban theo phạm vi duyệt) | **Đang phát triển riêng** (chưa có Backend/Web thật trên nhánh hiện tại) |
+| `MGR-02` | `QUAN_LY_TONG` | Quản lý sản phẩm tour (`TOUR`, lifecycle theo quy trình duyệt) | **Đang phát triển riêng** (chưa có Backend/Web thật trên nhánh hiện tại) |
+| `MGR-03` | `QUAN_LY_TONG` | Quản lý đợt khởi hành (`DOT_KHOI_HANH`, lịch/giá/sức chứa/phân công liên quan) | **Đang phát triển riêng** (chưa có Backend/Web thật trên nhánh hiện tại) |
+| `TB-01`..`TB-06` | `TRUONG_BAN` | Dashboard ban (`TB-01`), hàng chờ duyệt (`TB-02`), chi tiết duyệt (`TB-03`), duyệt/yêu cầu sửa (`TB-04`), DS tour ban (`TB-05`), tổng quan đợt khởi hành (`TB-06`) | **Đã có code & test trên nhánh riêng chờ tích hợp** (`feature/truong-ban-module` @ `6c281ab`) |
+| `TB-07` | `TRUONG_BAN` | Tóm tắt doanh số | **Hoãn / Cắt khỏi đợt hiện tại** (thiếu quy tắc tài chính) |
+| `HDV-01`..`HDV-03` | `HDV` | Lịch phân công của tôi (`HDV-01`), chi tiết đợt được phân công (`HDV-02`), manifest hành khách tối thiểu (`HDV-03`) | **Đã có code & test trên nhánh riêng chờ tích hợp** (`feature/hdv-module` @ `9cc8a37`) |
+| `HDV-04`..`HDV-06` | `HDV` | Điểm danh (`HDV-04`), đổi trạng thái tour (`HDV-05`), ghi mới ghi chú/sự cố (`HDV-06`) | **Hoãn / `BLOCKED` chờ duyệt** *(riêng `HDV-02` chỉ đọc ghi chú `TIEN_TRINH_TOUR` có sẵn)* |
+| `CUS-01` | `KHACH_HANG` | Đăng ký tài khoản công khai qua Email OTP (server gán `KHACH_HANG`) | **Đã có code thật & test** (`AuthController` trên `origin/main` & `origin/develop`) |
+| `CUS-02` | `KHACH_HANG` | Đăng nhập (`username` + `password`), đăng xuất client và lấy `/me` | **Đã có code thật & test** (`AuthController` + `features/auth`) |
+| `CUS-03` | `KHACH_HANG` | Xem tour công khai & đợt khởi hành khả dụng; thêm/xóa tour yêu thích (`TOUR_YEU_THICH`) và giỏ hàng tạm phía Web *(1A)* | **Đang phát triển riêng** (chưa có Backend API thật; `/customer/*` là UI mock) |
+| `CUS-04` | `KHACH_HANG` | Xem và cập nhật hồ sơ cá nhân của chính mình (`KHACH_HANG`) | **Đang phát triển riêng** (chưa có Backend API thật) |
+| `CUS-05` | `KHACH_HANG` | Tạo & xem booking (`BOOKING`, `HANH_KHACH`), thanh toán mô phỏng lưu thật vào `THANH_TOAN` *(3A)* và xem/in hóa đơn + QR từ snapshot `BOOKING` + `THANH_TOAN` *(2A)* | **Đang phát triển riêng** (chưa có Backend API thật; `/customer/*` là UI mock) |
 
-1. Internal manager creates/maintains tour products and departure availability.
-2. Department head reviews tours in their assigned scope where the review workflow is supported and approved.
-3. Customer browses published tours and available departures.
-4. Customer creates a booking through the agreed customer flow.
-5. The system confirms the booking and provides the agreed confirmation artifacts (email/invoice/QR) only where the corresponding flow and data model are defined in the API/database contracts.
-6. A guide views only the departures assigned to them and the minimum operational information needed to conduct the tour.
+---
 
-Do not add payment-gateway integration, refund processing or complex financial accounting unless separately approved.
+## 5. Luồng nghiệp vụ liên thông giữa 5 vai trò
+
+1. `ADMIN` quản lý trạng thái tài khoản, gán/thu hồi 5 vai trò chính thức, tra cứu nhật ký hệ thống và theo dõi tổng quan/danh mục.
+2. `QUAN_LY_TONG` quản lý phòng ban (`BAN`), tạo/cập nhật sản phẩm `TOUR` và quản lý `DOT_KHOI_HANH` (cùng phân công liên quan theo phạm vi được duyệt).
+3. `TRUONG_BAN` xem hàng chờ duyệt các tour thuộc phòng ban được phân công (`PHAN_CONG_BAN`), duyệt (`CHO_DUYET → DA_DUYET`) hoặc yêu cầu chỉnh sửa (`CHO_DUYET → TU_CHOI` + lý do bắt buộc) và theo dõi đợt khởi hành của ban.
+4. `KHACH_HANG` tự đăng ký qua Email OTP (`AuthController`), duyệt tour `CONG_KHAI` và đợt khởi hành mở bán, lưu tour yêu thích (`TOUR_YEU_THICH`), gom tour vào giỏ hàng tạm phía Web *(1A)*, tạo `BOOKING` (`CHO_THANH_TOAN`), thực hiện thanh toán mô phỏng lưu thật vào `THANH_TOAN` (`CHO_THANH_TOAN → DA_THANH_TOAN`) *(3A)* và nhận Hóa đơn / Phiếu xác nhận + mã QR tổng hợp từ `BOOKING` + `HANH_KHACH` + `THANH_TOAN` *(2A)*.
+5. `HDV` xem các đợt khởi hành được phân công cho chính mình (`PHAN_CONG_HDV`), lịch trình chi tiết và danh sách hành khách tối thiểu từ các booking hợp lệ (`DA_XAC_NHAN | DA_THANH_TOAN | HOAN_THANH`), đã ẩn toàn bộ dữ liệu tài chính và PII dư thừa.
+
+---
 
 ## 6. Authentication and authorization
 
-- Reuse the existing DPV TOUR authentication and role model.
-- Public customer registration can create `KHACH_HANG` only; the server assigns the role.
-- Internal roles must be provisioned through the authorized process, never through public registration.
-- Backend authorization must enforce role/permission, resource ownership, department scope, guide assignment and resource state as applicable.
-- Frontend guards and hidden controls are UX only, not security.
-- Do not create a separate role catalogue for the reduced product.
+- Dùng chung nền tảng AUTH-03 đã triển khai (`AuthController.cs`, `RoleWorkspacesController.cs`, `ActiveRoleAuthorizationHandler.cs`).
+- Đăng ký công khai **chỉ** tạo `KHACH_HANG` do server gán sau khi xác minh Email OTP; không nhận role từ request công khai.
+- Tài khoản nội bộ (`ADMIN`, `QUAN_LY_TONG`, `TRUONG_BAN`, `HDV`) cấp qua quy trình kiểm soát (`02_seed_default_accounts.js` cho Dev/Test hoặc CLI `--seed-admin`).
+- Backend enforce toàn bộ 6 lớp: Authentication, live Role/Permission Policy, Customer Ownership, Department Scope (`TRUONG_BAN`), Guide Assignment (`HDV`), và Resource State Transition.
 
-## 7. Explicit exclusions
+---
 
-- Full tourism ecosystem modules not required to sell and deliver a tour.
-- Supplier procurement, hotel/restaurant inventory, transport fleet management and complex partner portals.
-- Payroll, HR files, leave, commissions, expense claims and internal accounting.
-- Full CRM, marketing automation, loyalty and campaign systems.
-- Live GPS tracking, geofencing, real-time guide location and mobile app.
-- Advanced BI/reporting platform.
-- Payment gateway/refund automation unless explicitly approved.
-- New POC database, parallel demo collections or fake business data.
-- Any unrelated feature not listed in the reduced function groups.
+## 7. Explicit exclusions (Các chức năng đã bị cắt — Cấm tự khôi phục)
 
-## 8. Implementation rules for AI agents and developers
+- Hệ sinh thái du lịch mở rộng ngoài mục tiêu bán tour & vận hành cơ bản.
+- Cổng thanh toán tiền thật / lưu thông tin tài khoản ngân hàng cá nhân thật trong repo; đối soát kế toán (`DOI_SOAT_GIAO_DICH`); quy trình hoàn tiền tự động (`HOAN_TIEN`).
+- Collection riêng ngoài Schema V2 57 collections (không tạo `GIO_HANG`, `HOA_DON` mới — dùng 1A giỏ hàng Web và 2A hóa đơn tổng hợp từ `BOOKING` + `HANH_KHACH` + `THANH_TOAN`).
+- Doanh thu, báo cáo tài chính / BI nâng cao (`TB-07` hoãn; `ADM-05` không hiển thị doanh thu).
+- Quản lý nhà cung cấp, khách sạn, nhà hàng, đội xe vận chuyển.
+- Nhân sự (HR), hợp đồng, chấm công, bảng lương, hoa hồng, chi phí nội bộ.
+- CRM, hộp thư chat, marketing, loyalty, voucher/khuyến mãi phức tạp.
+- Theo dõi GPS trực tiếp, geofencing, ứng dụng Flutter Mobile.
+- Điểm danh hành khách (`HDV-04`), HDV tự đổi trạng thái đợt (`HDV-05`), tạo sự cố/upload chứng từ chưa duyệt (`HDV-06`).
+- Database POC (`DPV_MongoDB_Demo`), collection song song (`accounts`, `tours`, `bookings`...) hoặc dữ liệu giả thay API thật.
 
-1. Read this scope, the relevant role README, COMMON guidance, API contract and canonical database schema before coding.
-2. Inspect existing code and reuse the current architecture. Do not assume a placeholder/demo screen is a completed feature.
-3. Use only real collections and fields from the canonical data model. If a required relationship or state is missing, report the gap and propose the smallest change for approval.
-4. Do not implement all five roles at once. Follow the agreed priority and keep each feature independently reviewable.
-5. Both Web and WPF clients must call the same API for shared business operations; do not duplicate business rules in UI code.
-6. Add backend authorization tests, including cross-department, cross-guide and customer-ownership denial cases where applicable.
-7. Report actual build/test results. Never claim a command or test ran if it did not.
+---
 
-## 9. Git discipline
+## 8. Quy tắc thực thi & Git
 
-- Work on the branch explicitly assigned for the task.
-- Commit each independent page, component, API/use case, schema change or test group separately.
-- Use descriptive commit messages; do not bundle unrelated changes.
-- Do not reset, clean, rebase or force-push shared branches without explicit approval.
+Xem chi tiết tại [COMMON/04_VIBE_CODING_RULES.md](../COMMON/04_VIBE_CODING_RULES.md) và [COMMON/05_INTEGRATION_AND_TESTS.md](../COMMON/05_INTEGRATION_AND_TESTS.md).

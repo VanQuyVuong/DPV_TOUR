@@ -1,8 +1,9 @@
 # HDV — Mini Web implementation guide
 
 **Role code:** `HDV`  
-**Product scope:** DPV TOUR Mini Web — tour sales and basic tour-operation support.  
-**Document status:** Proposed reduced scope for implementation planning. The project owner must approve unresolved workflow and data-field details before coding them.
+**ASP.NET Core Policy:** `RequireHdv` (live check via `ActiveRoleAuthorizationHandler`; workspace guard `GET /api/v1/workspaces/hdv`)  
+**Product scope:** DPV TOUR Mini Web (5-role reduced scope) — guide schedule, assigned departure details, and minimal passenger manifest.  
+**Document status:** Synchronized working guide. Core Web + Backend scope (`HDV-01`..`HDV-03`; `HDV-04`..`HDV-06` deferred/blocked) has been implemented on isolated worktree branch `feature/hdv-module` (`9cc8a37`) awaiting Phase 5 integration. Unresolved canonical governance items (`02_BUSINESS/STATE_TRANSITION_CATALOG.md`, `06_SECURITY/ROLE_PERMISSION_MATRIX.md`, `05_API/API_MASTER_CONTRACT.md` full freeze) remain `DRAFT` / `REVIEW_REQUIRED`.
 
 ## 1. Who should read this document?
 
@@ -158,3 +159,39 @@ For the current demonstration, provide the minimum HDV workflow on both existing
 - Apply the same guide-assignment checks and field filtering as WPF.
 
 Both clients must call the same ASP.NET Core API and operate on the same MongoDB records. Do not duplicate business logic in WPF and Web. No mobile application is included in this reduced delivery.
+
+> **Current delivery sequence:** Web (`/role/hdv`, `/role/hdv/departures/[departureId]`) + ASP.NET Core API + MongoDB Schema V2 are delivered first; WPF Desktop will integrate against the same Backend API in a later phase. Legacy `/guide/*` mock templates are retained untouched and are NOT completed features.
+
+---
+
+## 12. Current Implementation Status, Shared Dependencies & Open `TBD`/`BLOCKED` Items
+
+### 12.1. Verified status against codebase & branches
+- **Implemented on isolated worktree branch (`feature/hdv-module` @ `9cc8a37`, awaiting integration into main working branch):**
+  - `HDV-01`..`HDV-03` Backend (`GET /api/v1/guides/me/departures`, `GET /api/v1/departures/{departureId}/guide-detail`, `GET /api/v1/departures/{departureId}/passengers`), `GuidesController.cs`, `GuideReadDocuments.cs`, `GuideScheduleRules.cs`, unit + HTTP security/privacy tests + live Schema V2 MongoDB persistence test (`GuideScheduleMongoRepositoryTests.cs`).
+  - Web `/role/hdv` and `/role/hdv/departures/[departureId]` (`GuidePortalShell.tsx` with viewport-pinned sidebar, `GuideScheduleView.tsx`, `GuideDepartureDetailView.tsx`).
+- **Deferred / `BLOCKED` (NOT implemented; no fake UI controls):**
+  - `HDV-04` (Attendance/check-in) — `BLOCKED` because Schema V2 `HANH_KHACH`/`BOOKING` has no attendance field or collection.
+  - `HDV-05` (Operational status update) — `DEFERRED` because departure state transitions and `HDV_CHINH` vs `HDV_PHU` permissions remain `DRAFT`/`TBD`.
+  - `HDV-06` (Write operational notes/incidents) — `DEFERRED` pending enum standardization (`SU_CO_TOUR`) and media decision; `HDV-02` only displays existing `TIEN_TRINH_TOUR` notes read-only.
+- **Clear boundary vs `QUAN_LY_TONG` & `TRUONG_BAN`:** `HDV` is strictly read-only for assigned departures in the current slice and never creates/edits tours, departures, department assignments, customer bookings, or prices.
+
+### 12.2. Shared components depended on & parallel coordination rules
+- **Reused read-only (do NOT modify unilaterally):** `AuthController`, `RoleWorkspacesController` (`GET /api/v1/workspaces/hdv`), `AuthServiceCollectionExtensions` (`RequireHdv`), `ActiveRoleAuthorizationHandler`, `ICurrentUserService`, `GlobalExceptionMiddleware`, `ApiError`, `HoSoNhanSuDocument.cs`, `DPV.Web/lib/api/auth-client.ts`.
+- **Shared files requiring Orchestrator coordination:** `Program.cs` (+1 line `AddGuideServices()`), `MongoCollectionNames.cs`, `05_API/API_MASTER_CONTRACT.md` (contract rows `API-HDV01-01..03` ready for Phase 5 merge).
+- **Data contract shared with `QUAN_LY_TONG` & `KHACH_HANG`:**
+  - `PHAN_CONG_HDV.nhan_su_id` references `HO_SO_NHAN_SU._id`; active assignment statuses accepted are `DA_PHAN_CONG | DA_XAC_NHAN | DANG_THAM_GIA` (excluding `DA_HUY | TU_CHOI`).
+  - `HDV-01` defaults to `DOT_KHOI_HANH.trang_thai ∈ {MO_DANG_KY, DA_DAY, DONG_DANG_KY, DA_KHOI_HANH, DANG_DI}` with optional `DA_HOAN_THANH` filter (hiding `MOI_TAO`, `DA_HUY`).
+  - `HDV-03` reads `HANH_KHACH` only from `BOOKING.trang_thai ∈ {DA_XAC_NHAN, DA_THANH_TOAN, HOAN_THANH}`, exposes phone only when `la_nguoi_lien_he == true`, masks `so_giay_to` as `****XXXX`, and strips all pricing/payment/email/address fields.
+
+### 12.3. Mandatory reading before modifying this module
+1. [../../AGENTS.md](../../AGENTS.md), [../../00_PROJECT_CONTROL/PROJECT_STATUS.md](../../00_PROJECT_CONTROL/PROJECT_STATUS.md), [../../00_PROJECT_CONTROL/SOURCE_OF_TRUTH.md](../../00_PROJECT_CONTROL/SOURCE_OF_TRUTH.md).
+2. [../00_MINI_WEB_IMPLEMENTATION_BLUEPRINT.md](../00_MINI_WEB_IMPLEMENTATION_BLUEPRINT.md) and [../TEAM_HANDOFF.md](../TEAM_HANDOFF.md).
+3. [../01_DESIGN/DEMO_SCOPE.md](../01_DESIGN/DEMO_SCOPE.md), [../01_DESIGN/ROLE_PERMISSION.md](../01_DESIGN/ROLE_PERMISSION.md), [../01_DESIGN/COLLECTION_MODEL.md](../01_DESIGN/COLLECTION_MODEL.md).
+4. Toàn bộ [../COMMON/](../COMMON/README.md), [../MANAGER/README.md](../MANAGER/README.md) và [../CUSTOMER/README.md](../CUSTOMER/README.md).
+
+### 12.4. Remaining `TBD` / `BLOCKED` / `REVIEW_REQUIRED` items
+- Formal enum standardization for `PHAN_CONG_HDV.{vai_tro,trang_thai}` and `HANH_KHACH.loai_hanh_khach` across `QUAN_LY_TONG`, `KHACH_HANG` and `HDV`.
+- Schema V2 gaps for `HDV-04` (attendance), `HDV-05` (departure operational transitions), and UI template fields absent in Schema V2 (`meetingPoint`, `transportSummary`, `cabinOrSeat`).
+- `06_SECURITY/ROLE_PERMISSION_MATRIX.md` & `QUYEN`/`VAI_TRO_QUYEN` remain `DRAFT`.
+- Runtime dev data dependency: `demo_hdv` in `02_seed_default_accounts.js` has no `HO_SO_NHAN_SU` / `PHAN_CONG_HDV` by design (`HDV-01` gracefully returns `hasStaffProfile: false` empty state until real staff profile & departure assignment records exist).

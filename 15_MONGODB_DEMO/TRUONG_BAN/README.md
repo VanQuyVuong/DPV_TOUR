@@ -1,8 +1,9 @@
 # TRUONG_BAN — Mini Web implementation guide
 
 **Role code:** `TRUONG_BAN`  
-**Product scope:** DPV TOUR Mini Web — tour sales and basic tour-operation support.  
-**Document status:** Proposed reduced scope for implementation planning. Business owner must approve unresolved permission and status-transition details before coding those parts.
+**ASP.NET Core Policy:** `RequireTruongBan` (live check via `ActiveRoleAuthorizationHandler`; workspace guard `GET /api/v1/workspaces/truong-ban`)  
+**Product scope:** DPV TOUR Mini Web (5-role reduced scope) — tour review and department-scoped monitoring.  
+**Document status:** Synchronized working guide. Core Web + Backend scope (`TB-01`..`TB-06`; `TB-07` deferred) has been implemented on isolated worktree branch `feature/truong-ban-module` (`6c281ab`) awaiting Phase 5 integration. Unresolved canonical governance items (`02_BUSINESS/STATE_TRANSITION_CATALOG.md`, `06_SECURITY/ROLE_PERMISSION_MATRIX.md`, `05_API/API_MASTER_CONTRACT.md` full freeze) remain `DRAFT` / `REVIEW_REQUIRED`.
 
 ## 1. Who should read this document?
 
@@ -158,3 +159,33 @@ For this role, the approved reduced workflow is required on both existing intern
 - Do not implement a separate business rule or separate data store for Web.
 
 Both clients must call the same ASP.NET Core API and operate on the same MongoDB records. Reuse each platform's existing shell, navigation, components and API client. If a screen already exists on one platform, inspect and extend it rather than creating a duplicate route or a new application.
+
+> **Current delivery sequence:** Web (`/role/truong-ban/*`) + ASP.NET Core API + MongoDB Schema V2 are delivered first; WPF Desktop will integrate against the same `/api/v1/department-head/*` API in a later phase. Legacy `/department-head/*` mock templates are retained untouched and are NOT completed features.
+
+---
+
+## 12. Current Implementation Status, Shared Dependencies & Open `TBD`/`BLOCKED` Items
+
+### 12.1. Verified status against codebase & branches
+- **Implemented on isolated worktree branch (`feature/truong-ban-module` @ `6c281ab`, awaiting integration into main working branch):**
+  - `TB-01`..`TB-06` Backend (`/api/v1/department-head/{dashboard,tours/review-queue,tours,tours/{tourId},tours/{tourId}/approve,tours/{tourId}/request-changes,departures}`), `DepartmentHeadController.cs`, `DepartmentHeadReadDocuments.cs`, `TourReviewRules.cs`, unit & HTTP integration tests + conditional Schema V2 MongoDB persistence test (`TourReviewMongoRepositoryTests.cs`).
+  - Web `/role/truong-ban/*` (`layout.tsx`, `page.tsx`, `review-queue`, `tours`, `tours/[tourId]`, `departures`, `TruongBanShell.tsx` with viewport-pinned sidebar).
+- **Deferred / Out of scope:** `TB-07` (sales summary — deferred due to missing financial/revenue rules); all items in Section 8; WPF Desktop (deferred to later phase).
+- **Clear boundary vs `QUAN_LY_TONG`:** `TRUONG_BAN` does NOT take over `MGR-01`..`MGR-03` from `QUAN_LY_TONG` (does not create/edit base tour products, manage all departments, or publish `DA_DUYET → CONG_KHAI`).
+
+### 12.2. Shared components depended on & parallel coordination rules
+- **Reused read-only (do NOT modify unilaterally):** `AuthController`, `RoleWorkspacesController` (`GET /api/v1/workspaces/truong-ban`), `AuthServiceCollectionExtensions` (`RequireTruongBan`), `ActiveRoleAuthorizationHandler`, `ICurrentUserService`, `ITransactionUnitOfWork`, `ISystemAuditLogRepository`, `GlobalExceptionMiddleware`, `ApiError`, `DPV.Web/lib/api/auth-client.ts`.
+- **Shared files requiring Orchestrator coordination:** `Program.cs` (+1 line `AddDepartmentHeadServices()`), `MongoCollectionNames.cs`, `05_API/API_MASTER_CONTRACT.md`, `13_DECISIONS/DECISION_LOG.md`.
+- **Data contract shared with `QUAN_LY_TONG` & `KHACH_HANG`:** `TOUR.nguoi_tao_id`/`nguoi_duyet_id` reference `HO_SO_NHAN_SU._id`; `PHAN_CONG_BAN` active department leaders use `vi_tri_trong_ban = "TRUONG_BAN"` and `trang_thai = "DANG_THAM_GIA"`; `TB-05` hides `NHAP`; `TB-06` aggregates `BOOKING` excluding `DA_HUY` and `HET_HAN`.
+
+### 12.3. Mandatory reading before modifying this module
+1. [../../AGENTS.md](../../AGENTS.md), [../../00_PROJECT_CONTROL/PROJECT_STATUS.md](../../00_PROJECT_CONTROL/PROJECT_STATUS.md), [../../00_PROJECT_CONTROL/SOURCE_OF_TRUTH.md](../../00_PROJECT_CONTROL/SOURCE_OF_TRUTH.md).
+2. [../00_MINI_WEB_IMPLEMENTATION_BLUEPRINT.md](../00_MINI_WEB_IMPLEMENTATION_BLUEPRINT.md) and [../TEAM_HANDOFF.md](../TEAM_HANDOFF.md).
+3. [../01_DESIGN/DEMO_SCOPE.md](../01_DESIGN/DEMO_SCOPE.md), [../01_DESIGN/ROLE_PERMISSION.md](../01_DESIGN/ROLE_PERMISSION.md), [../01_DESIGN/COLLECTION_MODEL.md](../01_DESIGN/COLLECTION_MODEL.md).
+4. Toàn bộ [../COMMON/](../COMMON/README.md) và [../MANAGER/README.md](../MANAGER/README.md).
+
+### 12.4. Remaining `TBD` / `BLOCKED` / `REVIEW_REQUIRED` items
+- Formal sign-off of `02_BUSINESS/STATE_TRANSITION_CATALOG.md` (specifically `TU_CHOI → CHO_DUYET` resubmission and `DA_DUYET → CONG_KHAI` publication owned by `QUAN_LY_TONG`).
+- `06_SECURITY/ROLE_PERMISSION_MATRIX.md` & `QUYEN`/`VAI_TRO_QUYEN` permission keys remain `DRAFT` (currently enforced via live `RequireTruongBan` role policy + `PHAN_CONG_BAN` department scope).
+- `TB-03` tour images / included services / tour-level itinerary remain `BLOCKED` by Schema V2 (only real Schema V2 fields + `TOUR_DIA_DIEM` are shown).
+- Runtime dev data dependency: `demo_truongban` in `02_seed_default_accounts.js` has no `HO_SO_NHAN_SU` / `PHAN_CONG_BAN` by design, so live E2E requires valid department assignment & tour records created via Manager workflow or an approved isolated test fixture.
