@@ -7,7 +7,14 @@
 | API-ADM01-01 | `GET` | `/api/v1/admin/accounts` | Danh sách tài khoản phân trang, tìm kiếm (`search`) và lọc (`role`, `status`) | JWT Bearer | Policy `RequireAdmin` (live `TAI_KHOAN.trang_thai == HOAT_DONG` + active role `ADMIN`) | Query: `search`, `role`, `status`, `page`, `pageSize` | `PagedAccountsResponse` (`AdminAccountSummaryResponse[]`, không chứa `password_hash`) | `400 VALIDATION_ERROR`, `401`, `403` | Idempotent (Read-only) | IMPLEMENTED (ADM-01 / REVIEW) |
 | API-ADM01-02 | `GET` | `/api/v1/admin/accounts/{accountId}` | Chi tiết tài khoản, vai trò hiệu lực và tóm tắt hồ sơ liên kết (`HO_SO_NHAN_SU` / `KHACH_HANG`) | JWT Bearer | Policy `RequireAdmin` (live `ADMIN`) | Route: `accountId` | `AdminAccountDetailResponse` (không chứa `password_hash`) | `400 VALIDATION_ERROR`, `401`, `403`, `404 ACCOUNT_NOT_FOUND` | Idempotent (Read-only) | IMPLEMENTED (ADM-01 / REVIEW) |
 | API-ADM01-03 | `PATCH` | `/api/v1/admin/accounts/{accountId}/status` | Khóa / mở khóa hành chính tài khoản (`HOAT_DONG` ↔ `DA_KHOA`) kèm ghi `NHAT_KY_HE_THONG` trong MongoDB transaction | JWT Bearer | Policy `RequireAdmin` (live `ADMIN`) | Route: `accountId`; Body: `UpdateAccountStatusRequest` (`status`, `reason?`) | `UpdateAccountStatusResponse` | `400 VALIDATION_ERROR`, `401`, `403`, `404 ACCOUNT_NOT_FOUND`, `409 CANNOT_LOCK_SELF`, `409 CANNOT_LOCK_LAST_ADMIN`, `409 ACCOUNT_STATUS_UNCHANGED`, `409 INVALID_ACCOUNT_STATUS_TRANSITION` | Non-idempotent state transition (trùng trạng thái trả `409 ACCOUNT_STATUS_UNCHANGED`) | IMPLEMENTED (ADM-01 / REVIEW) |
-| API-TBD-001 | TBD | TBD | Các endpoint của module khác (ADM-02..05, Manager, Customer, DepartmentHead, HDV) | TBD | TBD | TBD | TBD | TBD | TBD | DRAFT |
+| API-TB-01 | `GET` | `/api/v1/department-head/dashboard` | Tổng quan phòng ban được phân công (`TRUONG_BAN`): số lượng tour theo trạng thái, tối đa 5 tour chờ duyệt, tối đa 5 đợt sắp khởi hành, tổng chỗ đặt/sức chứa | JWT Bearer | Policy `RequireTruongBan` (live `TRUONG_BAN` + active `PHAN_CONG_BAN`) | — | `DepartmentHeadDashboardResponse` | `401`, `403`, `403 DEPARTMENT_SCOPE_NOT_ASSIGNED` | Idempotent (Read-only) | REGISTERED (TB-01 / IN_PROGRESS) |
+| API-TB-02 | `GET` | `/api/v1/department-head/tours/review-queue` | Hàng chờ duyệt tour (`trang_thai = CHO_DUYET`) trong phạm vi phòng ban của `TRUONG_BAN` | JWT Bearer | Policy `RequireTruongBan` + active `PHAN_CONG_BAN` | Query: `search?`, `departmentId?`, `page`, `pageSize` | `PagedTourReviewQueueResponse` | `400 VALIDATION_ERROR`, `401`, `403`, `403 DEPARTMENT_SCOPE_NOT_ASSIGNED`, `403 DEPARTMENT_SCOPE_FORBIDDEN` | Idempotent (Read-only) | REGISTERED (TB-02 / IN_PROGRESS) |
+| API-TB-03 | `GET` | `/api/v1/department-head/tours/{tourId}` | Chi tiết sản phẩm tour phục vụ duyệt (thông tin Schema V2, điểm đến, tóm tắt đợt, lần duyệt cuối và lịch sử duyệt từ `NHAT_KY_HE_THONG`) | JWT Bearer | Policy `RequireTruongBan` + active `PHAN_CONG_BAN` + `tour.ban_id ∈ scope` | Route: `tourId` | `TourReviewDetailResponse` | `400 VALIDATION_ERROR`, `401`, `403`, `403 DEPARTMENT_SCOPE_NOT_ASSIGNED`, `404 TOUR_NOT_FOUND` | Idempotent (Read-only) | REGISTERED (TB-03 / IN_PROGRESS) |
+| API-TB-04a | `POST` | `/api/v1/department-head/tours/{tourId}/approve` | Duyệt tour trong phạm vi (`CHO_DUYET → DA_DUYET`) và ghi `NHAT_KY_HE_THONG` trong MongoDB transaction | JWT Bearer | Policy `RequireTruongBan` + active `PHAN_CONG_BAN` + `tour.ban_id ∈ scope` | Route: `tourId` | `TourReviewActionResponse` | `400 VALIDATION_ERROR`, `401`, `403`, `403 DEPARTMENT_SCOPE_NOT_ASSIGNED`, `404 TOUR_NOT_FOUND`, `409 INVALID_TOUR_STATUS_TRANSITION`, `409 SELF_APPROVAL_NOT_ALLOWED` | Non-idempotent state transition | REGISTERED (TB-04 / IN_PROGRESS) |
+| API-TB-04b | `POST` | `/api/v1/department-head/tours/{tourId}/request-changes` | Yêu cầu chỉnh sửa tour (`CHO_DUYET → TU_CHOI`) kèm `ly_do_tu_choi` bắt buộc và ghi `NHAT_KY_HE_THONG` trong transaction | JWT Bearer | Policy `RequireTruongBan` + active `PHAN_CONG_BAN` + `tour.ban_id ∈ scope` | Route: `tourId`; Body: `RequestTourChangesRequest` (`reason`) | `TourReviewActionResponse` | `400 VALIDATION_ERROR`, `401`, `403`, `403 DEPARTMENT_SCOPE_NOT_ASSIGNED`, `404 TOUR_NOT_FOUND`, `409 INVALID_TOUR_STATUS_TRANSITION`, `409 SELF_APPROVAL_NOT_ALLOWED` | Non-idempotent state transition | REGISTERED (TB-04 / IN_PROGRESS) |
+| API-TB-05 | `GET` | `/api/v1/department-head/tours` | Danh sách tour thuộc phòng ban được phân công (ẩn `NHAP` mặc định; lọc `status`, `search`, `departmentId`) | JWT Bearer | Policy `RequireTruongBan` + active `PHAN_CONG_BAN` | Query: `status?`, `search?`, `departmentId?`, `page`, `pageSize` | `PagedDepartmentToursResponse` | `400 VALIDATION_ERROR`, `401`, `403`, `403 DEPARTMENT_SCOPE_NOT_ASSIGNED`, `403 DEPARTMENT_SCOPE_FORBIDDEN` | Idempotent (Read-only) | REGISTERED (TB-05 / IN_PROGRESS) |
+| API-TB-06 | `GET` | `/api/v1/department-head/departures` | Tổng quan đợt khởi hành và tổng booking/số khách (aggregate, không PII/tiền) của các tour trong phạm vi | JWT Bearer | Policy `RequireTruongBan` + active `PHAN_CONG_BAN` | Query: `fromDate?`, `toDate?`, `status?`, `tourId?`, `page`, `pageSize` | `PagedDepartmentDeparturesResponse` | `400 VALIDATION_ERROR`, `401`, `403`, `403 DEPARTMENT_SCOPE_NOT_ASSIGNED`, `404 TOUR_NOT_FOUND` | Idempotent (Read-only) | REGISTERED (TB-06 / IN_PROGRESS) |
+| API-TBD-001 | TBD | TBD | Các endpoint của module khác (ADM-02..05, Manager, Customer, HDV) | TBD | TBD | TBD | TBD | TBD | TBD | DRAFT |
 
 ---
 
@@ -39,7 +46,17 @@
 - **Data read/write:** Read `TAI_KHOAN`, `TAI_KHOAN_VAI_TRO`, `VAI_TRO`
 - **State transitions:** Không có
 - **Tests:** `AdminAccountHandlersTests`, `AdminAccountsEndpointsTests`, `AdminAccountMongoRepositoryTests`
-- **Compatibility/deprecation:** Phiên bản `/api/v1` hiện hành (dùng chung cho Web ADMIN và WPF Desktop ADMIN về sau)
+- **Compatibility/deprecation:** Phiên bản `/api/v1` hiện hành
+
+---
+
+### Nhóm API-TB — Phân hệ TRUONG_BAN (TB-01..TB-06)
+
+- **Actor & Auth:** `TRUONG_BAN`, JWT Bearer + Policy `RequireTruongBan` (live `TAI_KHOAN.trang_thai == HOAT_DONG` + active `TAI_KHOAN_VAI_TRO` + `HO_SO_NHAN_SU.trang_thai == HOAT_DONG` + active `PHAN_CONG_BAN` với `vi_tri_trong_ban = TRUONG_BAN`, `trang_thai = DANG_THAM_GIA`).
+- **Department Scope & IDOR protection:** Mọi truy vấn `TOUR`/`DOT_KHOI_HANH` đều lọc `ban_id ∈ scope` ngay trong tầng MongoDB. Truy vấn theo `tourId` ngoài scope trả `404 TOUR_NOT_FOUND` (không lộ ID tồn tại); filter `departmentId` ngoài scope trả `403 DEPARTMENT_SCOPE_FORBIDDEN`; tài khoản chưa được gán phòng ban hiệu lực trả `403 DEPARTMENT_SCOPE_NOT_ASSIGNED`.
+- **State transitions (TB-04):** Chỉ cho phép từ `CHO_DUYET → DA_DUYET` (`APPROVE_TOUR`, xóa `ly_do_tu_choi`) hoặc `CHO_DUYET → TU_CHOI` (`REQUEST_TOUR_CHANGES`, bắt buộc `reason` 10–1000 ký tự). Không cho phép tự duyệt tour do chính mình tạo (`nguoi_tao_id == actorStaffProfileId` → `409 SELF_APPROVAL_NOT_ALLOWED`). Ghi `TOUR` + insert `NHAT_KY_HE_THONG` trong cùng `ITransactionUnitOfWork`.
+- **Data minimization (TB-06):** `BOOKING` chỉ aggregate `count` và `sum(tong_so_nguoi)` loại trừ `DA_HUY`, `HET_HAN`; không trả PII khách hàng và không trả doanh thu/tiền (`TB-07` hoãn).
+- **Tests:** `TourReviewHandlersTests`, `DepartmentHeadScopeTests`, `DepartmentHeadEndpointsTests`, `TourReviewMongoRepositoryTests`. (dùng chung cho Web ADMIN và WPF Desktop ADMIN về sau)
 
 ### API-ADM01-02 — Chi tiết tài khoản quản trị (ADM-01)
 
@@ -63,6 +80,16 @@
 - **State transitions:** Không có
 - **Tests:** `AdminAccountHandlersTests`, `AdminAccountsEndpointsTests`, `AdminAccountMongoRepositoryTests`
 - **Compatibility/deprecation:** Phiên bản `/api/v1` hiện hành
+
+---
+
+### Nhóm API-TB — Phân hệ TRUONG_BAN (TB-01..TB-06)
+
+- **Actor & Auth:** `TRUONG_BAN`, JWT Bearer + Policy `RequireTruongBan` (live `TAI_KHOAN.trang_thai == HOAT_DONG` + active `TAI_KHOAN_VAI_TRO` + `HO_SO_NHAN_SU.trang_thai == HOAT_DONG` + active `PHAN_CONG_BAN` với `vi_tri_trong_ban = TRUONG_BAN`, `trang_thai = DANG_THAM_GIA`).
+- **Department Scope & IDOR protection:** Mọi truy vấn `TOUR`/`DOT_KHOI_HANH` đều lọc `ban_id ∈ scope` ngay trong tầng MongoDB. Truy vấn theo `tourId` ngoài scope trả `404 TOUR_NOT_FOUND` (không lộ ID tồn tại); filter `departmentId` ngoài scope trả `403 DEPARTMENT_SCOPE_FORBIDDEN`; tài khoản chưa được gán phòng ban hiệu lực trả `403 DEPARTMENT_SCOPE_NOT_ASSIGNED`.
+- **State transitions (TB-04):** Chỉ cho phép từ `CHO_DUYET → DA_DUYET` (`APPROVE_TOUR`, xóa `ly_do_tu_choi`) hoặc `CHO_DUYET → TU_CHOI` (`REQUEST_TOUR_CHANGES`, bắt buộc `reason` 10–1000 ký tự). Không cho phép tự duyệt tour do chính mình tạo (`nguoi_tao_id == actorStaffProfileId` → `409 SELF_APPROVAL_NOT_ALLOWED`). Ghi `TOUR` + insert `NHAT_KY_HE_THONG` trong cùng `ITransactionUnitOfWork`.
+- **Data minimization (TB-06):** `BOOKING` chỉ aggregate `count` và `sum(tong_so_nguoi)` loại trừ `DA_HUY`, `HET_HAN`; không trả PII khách hàng và không trả doanh thu/tiền (`TB-07` hoãn).
+- **Tests:** `TourReviewHandlersTests`, `DepartmentHeadScopeTests`, `DepartmentHeadEndpointsTests`, `TourReviewMongoRepositoryTests`.
 
 ### API-ADM01-03 — Khóa / mở khóa hành chính tài khoản (ADM-01)
 
@@ -97,6 +124,16 @@
   - Mọi trạng thái nguồn khác `{HOAT_DONG, DA_KHOA}` bị từ chối (`409 INVALID_ACCOUNT_STATUS_TRANSITION`) và không thay đổi dữ liệu.
 - **Tests:** `AdminAccountHandlersTests`, `AdminAccountsEndpointsTests`, `AdminAccountMongoRepositoryTests`
 - **Compatibility/deprecation:** Phiên bản `/api/v1` hiện hành
+
+---
+
+### Nhóm API-TB — Phân hệ TRUONG_BAN (TB-01..TB-06)
+
+- **Actor & Auth:** `TRUONG_BAN`, JWT Bearer + Policy `RequireTruongBan` (live `TAI_KHOAN.trang_thai == HOAT_DONG` + active `TAI_KHOAN_VAI_TRO` + `HO_SO_NHAN_SU.trang_thai == HOAT_DONG` + active `PHAN_CONG_BAN` với `vi_tri_trong_ban = TRUONG_BAN`, `trang_thai = DANG_THAM_GIA`).
+- **Department Scope & IDOR protection:** Mọi truy vấn `TOUR`/`DOT_KHOI_HANH` đều lọc `ban_id ∈ scope` ngay trong tầng MongoDB. Truy vấn theo `tourId` ngoài scope trả `404 TOUR_NOT_FOUND` (không lộ ID tồn tại); filter `departmentId` ngoài scope trả `403 DEPARTMENT_SCOPE_FORBIDDEN`; tài khoản chưa được gán phòng ban hiệu lực trả `403 DEPARTMENT_SCOPE_NOT_ASSIGNED`.
+- **State transitions (TB-04):** Chỉ cho phép từ `CHO_DUYET → DA_DUYET` (`APPROVE_TOUR`, xóa `ly_do_tu_choi`) hoặc `CHO_DUYET → TU_CHOI` (`REQUEST_TOUR_CHANGES`, bắt buộc `reason` 10–1000 ký tự). Không cho phép tự duyệt tour do chính mình tạo (`nguoi_tao_id == actorStaffProfileId` → `409 SELF_APPROVAL_NOT_ALLOWED`). Ghi `TOUR` + insert `NHAT_KY_HE_THONG` trong cùng `ITransactionUnitOfWork`.
+- **Data minimization (TB-06):** `BOOKING` chỉ aggregate `count` và `sum(tong_so_nguoi)` loại trừ `DA_HUY`, `HET_HAN`; không trả PII khách hàng và không trả doanh thu/tiền (`TB-07` hoãn).
+- **Tests:** `TourReviewHandlersTests`, `DepartmentHeadScopeTests`, `DepartmentHeadEndpointsTests`, `TourReviewMongoRepositoryTests`.
 
 ---
 

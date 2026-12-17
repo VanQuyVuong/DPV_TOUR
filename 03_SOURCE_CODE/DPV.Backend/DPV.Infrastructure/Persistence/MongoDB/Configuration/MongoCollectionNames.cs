@@ -16,8 +16,10 @@ public static class MongoCollectionNames
     public const string KhachHang = "KHACH_HANG";
     public const string NhatKyHeThong = "NHAT_KY_HE_THONG";
     public const string Ban = "BAN";
+    public const string PhanCongBan = "PHAN_CONG_BAN";
     public const string LoaiTour = "LOAI_TOUR";
     public const string Tour = "TOUR";
+    public const string TourDiaDiem = "TOUR_DIA_DIEM";
     public const string DotKhoiHanh = "DOT_KHOI_HANH";
     public const string Booking = "BOOKING";
     public const string QuocGia = "QUOC_GIA";
