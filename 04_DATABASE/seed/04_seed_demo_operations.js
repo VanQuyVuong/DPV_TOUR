@@ -385,6 +385,13 @@ insertedCustomer += upsertIdempotent(
 );
 const demoCustomer = TARGET_DB.KHACH_HANG.findOne({ ma_khach_hang: 'KH-000001' });
 
+// Keep COUNTERS.KHACH_HANG >= 1 so newly created customer profiles receive KH-000002+ without colliding with KH-000001.
+TARGET_DB.COUNTERS.updateOne(
+  { _id: 'KHACH_HANG' },
+  { $max: { seq: NumberLong('1') } },
+  { upsert: true }
+);
+
 let insertedBookings = 0;
 insertedBookings += upsertIdempotent(
   TARGET_DB.BOOKING,

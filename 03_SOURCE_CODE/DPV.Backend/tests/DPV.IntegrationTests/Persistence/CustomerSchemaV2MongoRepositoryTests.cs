@@ -79,6 +79,7 @@ public sealed class CustomerSchemaV2MongoRepositoryTests
                 ["loai_tour_id"] = loaiTourOid,
                 ["ban_id"] = banOid,
                 ["trang_thai"] = TourStatus.CongKhai,
+                ["nguoi_tao_id"] = accountOid,
                 ["ngay_tao"] = utcNow
             });
 

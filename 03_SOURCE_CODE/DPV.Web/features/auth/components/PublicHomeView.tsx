@@ -16,12 +16,23 @@ interface PublicTourCardItem {
   id: string;
   code: string;
   name: string;
+  shortDescription?: string | null;
+  days?: number;
+  nights?: number;
+  adultPrice?: number;
+  tourTypeName?: string | null;
+  openDepartureCount?: number;
   status: string;
 }
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5078"
 ).replace(/\/+$/, "");
+
+function formatVnd(amount?: number): string {
+  if (typeof amount !== "number" || !Number.isFinite(amount)) return "";
+  return `${new Intl.NumberFormat("vi-VN").format(amount)} đ`;
+}
 
 export function PublicHomeView() {
   const [user, setUser] = useState<CurrentUserResponse | null>(null);
@@ -46,20 +57,40 @@ export function PublicHomeView() {
       if (active) setCheckingSession(false);
 
       try {
-        const res = await fetch(`${API_BASE_URL}/api/v1/tours`, {
+        const res = await fetch(`${API_BASE_URL}/api/v1/tours?page=1&pageSize=6`, {
           headers: { Accept: "application/json" },
           cache: "no-store",
         });
         if (res.ok) {
           const data = (await res.json()) as unknown;
-          if (active && Array.isArray(data)) {
+          const rawItems = Array.isArray(data)
+            ? data
+            : data && typeof data === "object" && Array.isArray((data as { items?: unknown[] }).items)
+              ? (data as { items: unknown[] }).items
+              : [];
+
+          if (active) {
             setPublicTours(
-              data.slice(0, 6).map((item: Record<string, unknown>) => ({
-                id: String(item.id ?? item.tourId ?? ""),
-                code: String(item.code ?? ""),
-                name: String(item.name ?? ""),
-                status: String(item.status ?? ""),
-              }))
+              rawItems.slice(0, 6).map((raw) => {
+                const item = raw as Record<string, unknown>;
+                return {
+                  id: String(item.id ?? item.tourId ?? ""),
+                  code: String(item.code ?? ""),
+                  name: String(item.name ?? ""),
+                  shortDescription:
+                    typeof item.shortDescription === "string" ? item.shortDescription : null,
+                  days: typeof item.days === "number" ? item.days : undefined,
+                  nights: typeof item.nights === "number" ? item.nights : undefined,
+                  adultPrice: typeof item.adultPrice === "number" ? item.adultPrice : undefined,
+                  tourTypeName:
+                    typeof item.tourTypeName === "string" ? item.tourTypeName : null,
+                  openDepartureCount:
+                    typeof item.openDepartureCount === "number"
+                      ? item.openDepartureCount
+                      : undefined,
+                  status: String(item.status ?? ""),
+                };
+              })
             );
           }
         }
@@ -269,18 +300,49 @@ export function PublicHomeView() {
                   className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs flex flex-col justify-between gap-4 hover:border-blue-200 transition-colors"
                 >
                   <div className="space-y-2">
-                    <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
-                      {tour.code || "DPV TOUR"}
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+                        {tour.code || "DPV TOUR"}
+                      </span>
+                      {typeof tour.days === "number" && typeof tour.nights === "number" ? (
+                        <span className="text-[11px] font-semibold text-slate-500">
+                          {tour.days}N{tour.nights}Đ
+                        </span>
+                      ) : null}
+                    </div>
                     <h3 className="text-base font-bold text-slate-900 line-clamp-2">
                       {tour.name}
                     </h3>
+                    {tour.shortDescription ? (
+                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                        {tour.shortDescription}
+                      </p>
+                    ) : null}
                   </div>
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs font-medium text-emerald-700">Đang mở đăng ký</span>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div>
+                      {typeof tour.adultPrice === "number" ? (
+                        <p className="text-sm font-bold text-blue-700">
+                          {formatVnd(tour.adultPrice)}
+                        </p>
+                      ) : (
+                        <span className="text-xs font-medium text-emerald-700">Đang mở bán</span>
+                      )}
+                      {typeof tour.openDepartureCount === "number" ? (
+                        <p className="text-[11px] text-slate-500">
+                          {tour.openDepartureCount} đợt đang mở đăng ký
+                        </p>
+                      ) : null}
+                    </div>
                     <Link
-                      href={user ? primaryDestination : "/auth/login"}
-                      className="text-xs font-bold text-blue-700 hover:underline"
+                      href={
+                        validRoles.includes("KHACH_HANG")
+                          ? `/role/khach-hang/tours/${tour.id}`
+                          : user
+                            ? primaryDestination
+                            : "/auth/login"
+                      }
+                      className="text-xs font-bold text-blue-700 hover:underline whitespace-nowrap"
                     >
                       Xem &amp; Đặt tour →
                     </Link>
