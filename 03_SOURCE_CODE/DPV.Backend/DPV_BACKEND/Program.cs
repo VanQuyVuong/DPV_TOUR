@@ -48,14 +48,8 @@ namespace DPV_BACKEND
             builder.Services.AddAdminUserServices();
             builder.Services.AddDepartmentHeadServices();
             builder.Services.AddGuideServices();
-            builder.Services.AddScoped<GetPublicToursQueryHandler>();
-            builder.Services.AddScoped<GetPublicTourDetailQueryHandler>();
-            builder.Services.AddScoped<GetPublicTourDeparturesQueryHandler>();
-            builder.Services.AddScoped<GetMyProfileQueryHandler>();
-            builder.Services.AddScoped<UpdateMyProfileCommandHandler>();
-            builder.Services.AddScoped<CreateBookingCommandHandler>();
-            builder.Services.AddScoped<GetMyBookingsQueryHandler>();
-            builder.Services.AddScoped<GetMyBookingDetailQueryHandler>();
+            builder.Services.AddCustomerInfrastructureServices();
+            builder.Services.AddCustomerServices();
 
             var app = builder.Build();
 

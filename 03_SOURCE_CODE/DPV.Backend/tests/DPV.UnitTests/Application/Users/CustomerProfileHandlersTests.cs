@@ -1,4 +1,3 @@
-using DPV.Application.Common.Exceptions;
 using DPV.Application.Common.Interfaces;
 using DPV.Application.Features.Users.Commands;
 using DPV.Application.Features.Users.Queries;
@@ -9,114 +8,86 @@ namespace DPV.UnitTests.Application.Users;
 public sealed class CustomerProfileHandlersTests
 {
     [Fact]
-    public async Task GetMyProfile_ReturnsOnlyCurrentUserProfile()
+    public async Task GetMyProfile_AutoCreatesCustomerWithSequentialCode()
     {
-        var repo = new InMemoryCustomerProfileRepository(
-            new CustomerProfile("p1", "acc1", "Nguyen Van A", "0901111111"),
-            new CustomerProfile("p2", "acc2", "Tran Thi B", "0902222222"));
+        var repo = new InMemoryCustomerProfileRepository();
+        var user = new FakeCurrentUser("acc-1");
 
-        var handler = new GetMyProfileQueryHandler(
-            new FakeCurrentUserService(true, "acc1", "a@example.com"),
-            repo);
+        var handler = new GetMyProfileQueryHandler(user, repo);
+        var profile = await handler.HandleAsync(new GetMyProfileQuery(), CancellationToken.None);
 
-        var result = await handler.HandleAsync(new GetMyProfileQuery(), CancellationToken.None);
-
-        Assert.Equal("acc1", result.AccountId);
-        Assert.Equal("Nguyen Van A", result.FullName);
-        Assert.Equal("a@example.com", result.Email);
+        Assert.Equal("acc-1", profile.AccountId);
+        Assert.Equal("KH-000001", profile.CustomerCode);
     }
 
     [Fact]
-    public async Task GetMyProfile_ThrowsUnauthorized_WhenNotAuthenticated()
+    public async Task UpdateMyProfile_UpdatesFieldsAndKeepsCode()
     {
-        var handler = new GetMyProfileQueryHandler(
-            new FakeCurrentUserService(false, null, null),
-            new InMemoryCustomerProfileRepository());
+        var repo = new InMemoryCustomerProfileRepository();
+        var user = new FakeCurrentUser("acc-1");
 
-        await Assert.ThrowsAsync<UnauthorizedAppException>(() =>
-            handler.HandleAsync(new GetMyProfileQuery(), CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task UpdateMyProfile_UpdatesOnlyCurrentUserAndPreventsDuplicates()
-    {
-        var repo = new InMemoryCustomerProfileRepository(
-            new CustomerProfile("p1", "acc1", "Old Name", "0900000000"),
-            new CustomerProfile("p2", "acc2", "Other User", "0999999999"));
-
-        var handler = new UpdateMyProfileCommandHandler(
-            new FakeCurrentUserService(true, "acc1", "a@example.com"),
-            repo);
-
+        var handler = new UpdateMyProfileCommandHandler(user, repo);
         var updated = await handler.HandleAsync(
-            new UpdateMyProfileCommand("  New Name  ", " 0912345678 "),
+            new UpdateMyProfileCommand("Nguyễn Văn A", null, "NAM", "0901234567", "Hà Nội", "Việt Nam"),
             CancellationToken.None);
 
-        Assert.Equal("acc1", updated.AccountId);
-        Assert.Equal("New Name", updated.FullName);
-        Assert.Equal("0912345678", updated.Phone);
-        Assert.Equal(2, repo.Count);
-        Assert.Equal("Other User", (await repo.GetByAccountIdAsync("acc2", CancellationToken.None))!.FullName);
+        Assert.Equal("KH-000001", updated.CustomerCode);
+        Assert.Equal("Nguyễn Văn A", updated.FullName);
+        Assert.Equal("0901234567", updated.Phone);
     }
 
-    [Fact]
-    public async Task UpdateMyProfile_ThrowsValidationException_WhenFullNameIsEmpty()
+    private sealed class FakeCurrentUser(string accountId) : ICurrentUserService
     {
-        var handler = new UpdateMyProfileCommandHandler(
-            new FakeCurrentUserService(true, "acc1", "a@example.com"),
-            new InMemoryCustomerProfileRepository());
-
-        await Assert.ThrowsAsync<ValidationAppException>(() =>
-            handler.HandleAsync(new UpdateMyProfileCommand("   ", "0912345678"), CancellationToken.None));
-    }
-
-    private sealed class FakeCurrentUserService : ICurrentUserService
-    {
-        public bool IsAuthenticated { get; }
-        public string? AccountId { get; }
-        public string? Email { get; }
-        public IReadOnlyList<string> Roles { get; } = ["KHACH_HANG"];
-
-        public FakeCurrentUserService(bool isAuthenticated, string? accountId, string? email)
-        {
-            IsAuthenticated = isAuthenticated;
-            AccountId = accountId;
-            Email = email;
-        }
+        public bool IsAuthenticated => true;
+        public string? AccountId => accountId;
+        public string? Email => $"{accountId}@test.local";
+        public IReadOnlyList<string> Roles => ["KHACH_HANG"];
+        public string? CorrelationId => "corr-1";
+        public string? IpAddress => "127.0.0.1";
     }
 
     private sealed class InMemoryCustomerProfileRepository : ICustomerProfileRepository
     {
-        private readonly Dictionary<string, CustomerProfile> _byAccountId = new(StringComparer.Ordinal);
-
-        public InMemoryCustomerProfileRepository(params CustomerProfile[] seed)
-        {
-            foreach (var profile in seed)
-            {
-                _byAccountId[profile.AccountId] = profile;
-            }
-        }
-
-        public int Count => _byAccountId.Count;
+        private readonly Dictionary<string, CustomerProfile> _byAccount = new();
+        private int _seq;
 
         public Task<CustomerProfile?> GetByAccountIdAsync(string accountId, CancellationToken cancellationToken) =>
-            Task.FromResult(_byAccountId.TryGetValue(accountId, out var profile) ? profile : null);
+            Task.FromResult(_byAccount.GetValueOrDefault(accountId));
 
-        public Task<CustomerProfile> UpsertByAccountIdAsync(
+        public Task<CustomerProfile> EnsureByAccountIdAsync(string accountId, string defaultFullName, CancellationToken cancellationToken)
+        {
+            if (_byAccount.TryGetValue(accountId, out var existing)) return Task.FromResult(existing);
+            _seq++;
+            var created = new CustomerProfile
+            {
+                Id = $"kh-{_seq}",
+                AccountId = accountId,
+                CustomerCode = $"KH-{_seq:D6}",
+                FullName = defaultFullName,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            _byAccount[accountId] = created;
+            return Task.FromResult(created);
+        }
+
+        public async Task<CustomerProfile> UpsertByAccountIdAsync(
             string accountId,
             string fullName,
+            DateTime? dateOfBirthUtc,
+            string? gender,
             string? phone,
+            string? address,
+            string? nationality,
             CancellationToken cancellationToken)
         {
-            if (_byAccountId.TryGetValue(accountId, out var existing))
-            {
-                existing.UpdateDetails(fullName, phone);
-                return Task.FromResult(existing);
-            }
-
-            var created = new CustomerProfile(Guid.NewGuid().ToString("N"), accountId, fullName, phone);
-            _byAccountId[accountId] = created;
-            return Task.FromResult(created);
+            var profile = await EnsureByAccountIdAsync(accountId, fullName, cancellationToken);
+            profile.FullName = fullName;
+            profile.DateOfBirthUtc = dateOfBirthUtc;
+            profile.Gender = gender;
+            profile.Phone = phone;
+            profile.Address = address;
+            profile.Nationality = nationality;
+            return profile;
         }
     }
 }

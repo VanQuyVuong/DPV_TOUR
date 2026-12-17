@@ -1,50 +1,61 @@
 using DPV.Application.Features.Users.Commands;
+using DPV.Application.Features.Users.DTOs;
 using DPV.Application.Features.Users.Queries;
-using DPV_BACKEND.Contracts.Users.Requests;
-using DPV_BACKEND.Contracts.Users.Responses;
 using DPV_BACKEND.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DPV_BACKEND.Controllers;
 
+public sealed record UpdateCustomerProfileHttpRequest(
+    string FullName,
+    DateTime? DateOfBirthUtc,
+    string? Gender,
+    string? Phone,
+    string? Address,
+    string? Nationality);
+
 [ApiController]
 [Route("api/v1/customer/profile")]
 [Authorize(Policy = AuthServiceCollectionExtensions.RequireKhachHangPolicy)]
 public sealed class CustomerProfileController : ControllerBase
 {
-    private readonly GetMyProfileQueryHandler _getMyProfileHandler;
-    private readonly UpdateMyProfileCommandHandler _updateMyProfileHandler;
+    private readonly GetMyProfileQueryHandler _getProfileHandler;
+    private readonly UpdateMyProfileCommandHandler _updateProfileHandler;
 
     public CustomerProfileController(
-        GetMyProfileQueryHandler getMyProfileHandler,
-        UpdateMyProfileCommandHandler updateMyProfileHandler)
+        GetMyProfileQueryHandler getProfileHandler,
+        UpdateMyProfileCommandHandler updateProfileHandler)
     {
-        _getMyProfileHandler = getMyProfileHandler;
-        _updateMyProfileHandler = updateMyProfileHandler;
+        _getProfileHandler = getProfileHandler;
+        _updateProfileHandler = updateProfileHandler;
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(CustomerProfileResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<CustomerProfileResponse>> GetMyProfile(CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(CustomerProfileDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<CustomerProfileDto>> GetMyProfile(CancellationToken cancellationToken)
     {
-        var dto = await _getMyProfileHandler.HandleAsync(new GetMyProfileQuery(), cancellationToken);
-
-        return Ok(new CustomerProfileResponse(dto.Id, dto.AccountId, dto.Email, dto.FullName, dto.Phone));
+        var dto = await _getProfileHandler.HandleAsync(new GetMyProfileQuery(), cancellationToken);
+        return Ok(dto);
     }
 
     [HttpPut]
-    [ProducesResponseType(typeof(CustomerProfileResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(CustomerProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<CustomerProfileResponse>> UpdateMyProfile(
-        [FromBody] UpdateCustomerProfileRequest request,
+    public async Task<ActionResult<CustomerProfileDto>> UpdateMyProfile(
+        [FromBody] UpdateCustomerProfileHttpRequest request,
         CancellationToken cancellationToken)
     {
-        var dto = await _updateMyProfileHandler.HandleAsync(
-            new UpdateMyProfileCommand(request.FullName, request.Phone),
+        var dto = await _updateProfileHandler.HandleAsync(
+            new UpdateMyProfileCommand(
+                request.FullName,
+                request.DateOfBirthUtc,
+                request.Gender,
+                request.Phone,
+                request.Address,
+                request.Nationality),
             cancellationToken);
 
-        return Ok(new CustomerProfileResponse(dto.Id, dto.AccountId, dto.Email, dto.FullName, dto.Phone));
+        return Ok(dto);
     }
 }

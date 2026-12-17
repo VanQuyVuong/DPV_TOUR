@@ -1,9 +1,17 @@
 using DPV.Application.Common.Interfaces;
+using DPV.Application.Common.Models;
 using DPV.Application.Features.Tours.DTOs;
+using DPV.Domain.Entities;
 
 namespace DPV.Application.Features.Tours.Queries;
 
-public sealed record GetPublicToursQuery;
+public sealed record GetPublicToursQuery(
+    string? Search = null,
+    string? TourTypeId = null,
+    decimal? MinPrice = null,
+    decimal? MaxPrice = null,
+    int Page = 1,
+    int PageSize = 12);
 
 public sealed class GetPublicToursQueryHandler
 {
@@ -11,23 +19,44 @@ public sealed class GetPublicToursQueryHandler
 
     public GetPublicToursQueryHandler(ITourRepository tourRepository)
     {
-        _tourRepository = tourRepository;
+        _tourRepository = tourRepository ?? throw new ArgumentNullException(nameof(tourRepository));
     }
 
-    public async Task<IReadOnlyList<PublicTourDto>> HandleAsync(
+    public async Task<PagedResult<PublicTourDto>> HandleAsync(
         GetPublicToursQuery query,
         CancellationToken cancellationToken)
     {
-        var tours = await _tourRepository.GetPublishedAsync(cancellationToken);
+        var filter = new PublicTourFilter(
+            query.Search,
+            query.TourTypeId,
+            query.MinPrice,
+            query.MaxPrice,
+            query.Page,
+            query.PageSize);
 
-        return tours
-            .Where(t => t.IsPublished())
-            .Select(t => new PublicTourDto(
-                Id: t.Id,
-                Code: t.Code,
-                Name: t.Name,
-                DepartmentId: t.DepartmentId,
-                Status: t.Status.ToString()))
-            .ToArray();
+        var paged = await _tourRepository.GetPublicToursAsync(filter, cancellationToken);
+        var items = paged.Items.Select(Map).ToArray();
+        return new PagedResult<PublicTourDto>(items, paged.TotalCount, paged.Page, paged.PageSize);
     }
+
+    internal static PublicTourDto Map(Tour t) => new(
+        t.Id,
+        t.Code,
+        t.Name,
+        t.ShortDescription,
+        t.Description,
+        t.Days,
+        t.Nights,
+        t.AdultPrice,
+        t.ChildPrice,
+        t.InfantPrice,
+        t.MinGuests,
+        t.MaxGuests,
+        t.TourTypeId,
+        t.TourTypeName,
+        t.DepartmentId,
+        t.Status,
+        t.OpenDepartureCount,
+        t.Destinations.Select(d => new PublicTourDestinationDto(
+            d.PlaceId, d.PlaceName, d.ProvinceName, d.Order, d.Note)).ToArray());
 }

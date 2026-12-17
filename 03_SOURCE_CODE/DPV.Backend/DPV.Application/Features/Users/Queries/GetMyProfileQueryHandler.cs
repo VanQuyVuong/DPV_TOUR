@@ -8,40 +8,37 @@ public sealed record GetMyProfileQuery;
 
 public sealed class GetMyProfileQueryHandler
 {
-    private readonly ICurrentUserService _currentUserService;
-    private readonly ICustomerProfileRepository _customerProfileRepository;
+    private readonly ICurrentUserService _currentUser;
+    private readonly ICustomerProfileRepository _customerRepository;
 
     public GetMyProfileQueryHandler(
-        ICurrentUserService currentUserService,
-        ICustomerProfileRepository customerProfileRepository)
+        ICurrentUserService currentUser,
+        ICustomerProfileRepository customerRepository)
     {
-        _currentUserService = currentUserService;
-        _customerProfileRepository = customerProfileRepository;
+        _currentUser = currentUser;
+        _customerRepository = customerRepository;
     }
 
-    public async Task<CustomerProfileDto> HandleAsync(
-        GetMyProfileQuery query,
-        CancellationToken cancellationToken)
+    public async Task<CustomerProfileDto> HandleAsync(GetMyProfileQuery query, CancellationToken cancellationToken)
     {
-        if (!_currentUserService.IsAuthenticated || string.IsNullOrWhiteSpace(_currentUserService.AccountId))
-        {
-            throw new UnauthorizedAppException("UNAUTHORIZED", "Vui lòng đăng nhập để xem hồ sơ cá nhân.");
-        }
+        var accountId = _currentUser.AccountId
+            ?? throw new UnauthorizedAppException("UNAUTHORIZED", "Phiên đăng nhập không hợp lệ.");
 
-        var profile = await _customerProfileRepository.GetByAccountIdAsync(
-            _currentUserService.AccountId,
+        var profile = await _customerRepository.EnsureByAccountIdAsync(
+            accountId,
+            "Khách hàng DPV",
             cancellationToken);
 
-        if (profile is null)
-        {
-            throw new NotFoundAppException("PROFILE_NOT_FOUND", "Không tìm thấy hồ sơ khách hàng.");
-        }
-
         return new CustomerProfileDto(
-            Id: profile.Id,
-            AccountId: profile.AccountId,
-            Email: _currentUserService.Email,
-            FullName: profile.FullName,
-            Phone: profile.Phone);
+            profile.Id,
+            profile.AccountId,
+            profile.CustomerCode,
+            profile.FullName,
+            profile.DateOfBirthUtc,
+            profile.Gender,
+            profile.Phone,
+            profile.Address,
+            profile.Nationality,
+            profile.CreatedAtUtc);
     }
 }

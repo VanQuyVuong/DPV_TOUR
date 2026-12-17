@@ -1,7 +1,8 @@
+using DPV.Application.Common.Models;
+using DPV.Application.Features.Departures.DTOs;
 using DPV.Application.Features.Departures.Queries;
+using DPV.Application.Features.Tours.DTOs;
 using DPV.Application.Features.Tours.Queries;
-using DPV_BACKEND.Contracts.Departures.Responses;
-using DPV_BACKEND.Contracts.Tours.Responses;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,48 +28,48 @@ public sealed class ToursController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(IReadOnlyList<PublicTourResponse>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<PublicTourResponse>>> GetPublicTours(
-        CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(PagedResult<PublicTourDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResult<PublicTourDto>>> GetPublicTours(
+        [FromQuery] string? search,
+        [FromQuery] string? tourTypeId,
+        [FromQuery] decimal? minPrice,
+        [FromQuery] decimal? maxPrice,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 12,
+        CancellationToken cancellationToken = default)
     {
-        var tours = await _getPublicToursHandler.HandleAsync(new GetPublicToursQuery(), cancellationToken);
+        var result = await _getPublicToursHandler.HandleAsync(
+            new GetPublicToursQuery(search, tourTypeId, minPrice, maxPrice, page, pageSize),
+            cancellationToken);
 
-        var response = tours
-            .Select(t => new PublicTourResponse(t.Id, t.Code, t.Name, t.DepartmentId, t.Status))
-            .ToArray();
-
-        return Ok(response);
+        return Ok(result);
     }
 
-    [HttpGet("{id}")]
-    [ProducesResponseType(typeof(PublicTourResponse), StatusCodes.Status200OK)]
+    [HttpGet("{tourId}")]
+    [ProducesResponseType(typeof(PublicTourDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PublicTourResponse>> GetPublicTourDetail(
-        [FromRoute] string id,
+    public async Task<ActionResult<PublicTourDto>> GetPublicTourDetail(
+        [FromRoute] string tourId,
         CancellationToken cancellationToken)
     {
         var tour = await _getPublicTourDetailHandler.HandleAsync(
-            new GetPublicTourDetailQuery(id),
+            new GetPublicTourDetailQuery(tourId),
             cancellationToken);
 
-        return Ok(new PublicTourResponse(tour.Id, tour.Code, tour.Name, tour.DepartmentId, tour.Status));
+        return Ok(tour);
     }
 
-    [HttpGet("{id}/departures")]
-    [ProducesResponseType(typeof(IReadOnlyList<PublicDepartureResponse>), StatusCodes.Status200OK)]
+    [HttpGet("{tourId}/departures")]
+    [ProducesResponseType(typeof(IReadOnlyList<PublicDepartureDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IReadOnlyList<PublicDepartureResponse>>> GetPublicTourDepartures(
-        [FromRoute] string id,
+    public async Task<ActionResult<IReadOnlyList<PublicDepartureDto>>> GetPublicTourDepartures(
+        [FromRoute] string tourId,
         CancellationToken cancellationToken)
     {
         var departures = await _getPublicTourDeparturesHandler.HandleAsync(
-            new GetPublicTourDeparturesQuery(id),
+            new GetPublicTourDeparturesQuery(tourId),
             cancellationToken);
 
-        var response = departures
-            .Select(d => new PublicDepartureResponse(d.Id, d.TourId, d.StartDateUtc, d.Capacity, d.Status))
-            .ToArray();
-
-        return Ok(response);
+        return Ok(departures);
     }
 }

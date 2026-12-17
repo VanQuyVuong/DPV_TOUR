@@ -15,8 +15,8 @@ public sealed class GetPublicTourDeparturesQueryHandler
         ITourRepository tourRepository,
         IDepartureRepository departureRepository)
     {
-        _tourRepository = tourRepository;
-        _departureRepository = departureRepository;
+        _tourRepository = tourRepository ?? throw new ArgumentNullException(nameof(tourRepository));
+        _departureRepository = departureRepository ?? throw new ArgumentNullException(nameof(departureRepository));
     }
 
     public async Task<IReadOnlyList<PublicDepartureDto>> HandleAsync(
@@ -28,23 +28,25 @@ public sealed class GetPublicTourDeparturesQueryHandler
             throw new NotFoundAppException("TOUR_NOT_FOUND", "Không tìm thấy tour công khai.");
         }
 
-        var tourId = query.TourId.Trim();
-        var tour = await _tourRepository.GetPublishedByIdAsync(tourId, cancellationToken);
-        if (tour is null || !tour.IsPublished())
+        var tour = await _tourRepository.GetPublicTourByIdAsync(query.TourId.Trim(), cancellationToken);
+        if (tour is null)
         {
             throw new NotFoundAppException("TOUR_NOT_FOUND", "Không tìm thấy tour công khai.");
         }
 
-        var departures = await _departureRepository.GetPublicByTourIdAsync(tour.Id, cancellationToken);
-
-        return departures
-            .Where(d => d.IsPubliclyVisible())
-            .Select(d => new PublicDepartureDto(
-                Id: d.Id,
-                TourId: d.TourId,
-                StartDateUtc: d.StartDateUtc,
-                Capacity: d.Capacity,
-                Status: d.Status.ToString()))
-            .ToArray();
+        var departures = await _departureRepository.GetOpenByTourIdAsync(tour.Id, cancellationToken);
+        return departures.Select(d => new PublicDepartureDto(
+            d.Id,
+            d.TourId,
+            d.Code,
+            d.StartDateUtc,
+            d.EndDateUtc,
+            d.MaxSeats,
+            d.BookedSeats,
+            d.RemainingSeats,
+            d.AdultPrice,
+            d.ChildPrice,
+            d.InfantPrice,
+            d.Status)).ToArray();
     }
 }
