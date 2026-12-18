@@ -48,17 +48,17 @@ export function TruongBanToursView() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="dpv-fade-up space-y-5">
       <form
         onSubmit={handleSubmit}
-        className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4"
+        className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
       >
         <input
           type="search"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Tìm theo mã hoặc tên tour..."
-          className="flex-1 min-w-[200px] rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+          className="flex-1 min-w-[200px] rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
         />
         <select
           value={status}
@@ -66,7 +66,7 @@ export function TruongBanToursView() {
             setPage(1);
             setStatus(e.target.value);
           }}
-          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 transition focus:border-blue-600 focus:outline-none"
         >
           {FILTER_STATUSES.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -76,7 +76,7 @@ export function TruongBanToursView() {
         </select>
         <button
           type="submit"
-          className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer"
+          className="dpv-btn rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer"
         >
           Lọc
         </button>
@@ -92,7 +92,7 @@ export function TruongBanToursView() {
           description="Không tìm thấy tour nào trong phạm vi phòng ban với bộ lọc hiện tại."
         />
       ) : (
-        <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+        <div className="dpv-fade-up rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -108,7 +108,7 @@ export function TruongBanToursView() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {data.items.map((tour) => (
-                  <tr key={tour.tourId} className="hover:bg-slate-50/70">
+                  <tr key={tour.tourId} className="dpv-row-hover">
                     <td className="px-4 py-3.5">
                       <p className="font-semibold text-slate-900">{tour.name}</p>
                       <p className="text-xs text-slate-500">
@@ -129,7 +129,7 @@ export function TruongBanToursView() {
                     <td className="px-4 py-3.5 text-right">
                       <Link
                         href={`/role/truong-ban/tours/${tour.tourId}`}
-                        className="text-xs font-semibold text-blue-600 hover:underline"
+                        className="dpv-btn inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                       >
                         Mở
                       </Link>

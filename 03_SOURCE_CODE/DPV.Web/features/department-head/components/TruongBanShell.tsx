@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { useToast } from "@/components/ui/DpvToast";
 import { useTruongBanGuard } from "../hooks/useTruongBanGuard";
 import { TruongBanAuthProvider } from "./TruongBanAuthContext";
 
@@ -22,8 +23,14 @@ const TRUONG_BAN_NAV_ITEMS: NavItem[] = [
 
 export function TruongBanShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { showToast } = useToast();
   const { state, logout, reportForbidden } = useTruongBanGuard();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const handleLogout = () => {
+    showToast({ variant: "info", title: "Đã đăng xuất khỏi phân hệ Trưởng ban" });
+    logout();
+  };
 
   if (state.kind === "LOADING") {
     return (
@@ -63,8 +70,8 @@ export function TruongBanShell({ children }: { children: ReactNode }) {
             ) : null}
             <button
               type="button"
-              onClick={logout}
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              onClick={handleLogout}
+              className="dpv-btn w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Đăng xuất
             </button>
@@ -84,8 +91,8 @@ export function TruongBanShell({ children }: { children: ReactNode }) {
           </div>
           <button
             type="button"
-            onClick={logout}
-            className="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 cursor-pointer"
+            onClick={handleLogout}
+            className="dpv-btn w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 cursor-pointer"
           >
             Quay về trang Đăng nhập
           </button>
@@ -112,7 +119,7 @@ export function TruongBanShell({ children }: { children: ReactNode }) {
             key={item.href}
             href={item.href}
             onClick={onSelect}
-            className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+            className={`dpv-nav-item flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium ${
               active
                 ? "bg-blue-600 text-white shadow-xs"
                 : "text-slate-700 hover:bg-slate-100"
@@ -150,7 +157,7 @@ export function TruongBanShell({ children }: { children: ReactNode }) {
         <Link
           href="/role/select"
           onClick={onNavigate}
-          className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="dpv-btn block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
         >
           Đổi vai trò
         </Link>
@@ -158,8 +165,8 @@ export function TruongBanShell({ children }: { children: ReactNode }) {
 
       <button
         type="button"
-        onClick={logout}
-        className="w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+        onClick={handleLogout}
+        className="dpv-btn w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
       >
         Đăng xuất
       </button>
@@ -187,12 +194,12 @@ export function TruongBanShell({ children }: { children: ReactNode }) {
         </aside>
 
         {mobileNavOpen ? (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="dpv-fade-in fixed inset-0 z-50 flex lg:hidden">
             <div
-              className="fixed inset-0 bg-slate-900/40"
+              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
               onClick={() => setMobileNavOpen(false)}
             />
-            <div className="relative z-10 flex h-dvh w-72 max-w-[85vw] flex-col bg-white shadow-xl">
+            <div className="dpv-scale-in relative z-10 flex h-dvh w-72 max-w-[85vw] flex-col bg-white shadow-xl">
               <div className="shrink-0 flex items-center justify-between border-b border-slate-200 px-5 py-4">
                 <span className="text-sm font-bold text-slate-900">DPV TOUR — Trưởng ban</span>
                 <button
@@ -217,7 +224,7 @@ export function TruongBanShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
-                className="lg:hidden rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+                className="dpv-btn lg:hidden rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 Menu
               </button>

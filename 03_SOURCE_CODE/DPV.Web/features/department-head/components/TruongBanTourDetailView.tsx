@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
+import { TourMediaGallery } from "@/components/ui/TourMediaGallery";
+import { useToast } from "@/components/ui/DpvToast";
 import { AuthApiError, clearAuthSession } from "@/lib/api/auth-client";
 import { useTruongBanQuery } from "../hooks/useTruongBanQuery";
 import {
@@ -17,6 +19,7 @@ import { TruongBanErrorState, TruongBanLoadingSkeleton } from "./TruongBanStateV
 
 export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
   const router = useRouter();
+  const { showToast } = useToast();
   const { accessToken, reportForbidden } = useTruongBanAuth();
   const fetcher = useCallback((token: string) => fetchTourReviewDetail(token, tourId), [tourId]);
   const { data: detail, loading, error, reload: loadDetail } = useTruongBanQuery(
@@ -37,6 +40,11 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
     try {
       const res = await approveTourReview(accessToken, detail.tourId);
       setBanner({ tone: "success", text: res.message });
+      showToast({
+        variant: "success",
+        title: "Đã duyệt chương trình tour",
+        description: res.message,
+      });
       loadDetail();
     } catch (err) {
       if (err instanceof AuthApiError) {
@@ -50,11 +58,13 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
           return;
         }
         setBanner({ tone: "error", text: err.message });
+        showToast({ variant: "error", title: "Không thể duyệt tour", description: err.message });
         if (err.status === 409) {
           loadDetail();
         }
       } else {
         setBanner({ tone: "error", text: "Không thể duyệt tour. Vui lòng thử lại." });
+        showToast({ variant: "error", title: "Không thể duyệt tour" });
       }
     } finally {
       setActionBusy(false);
@@ -70,6 +80,11 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
       const res = await requestTourChanges(accessToken, detail.tourId, reason);
       setDialogOpen(false);
       setBanner({ tone: "success", text: res.message });
+      showToast({
+        variant: "info",
+        title: "Đã gửi yêu cầu chỉnh sửa",
+        description: res.message,
+      });
       loadDetail();
     } catch (err) {
       if (err instanceof AuthApiError) {
@@ -105,11 +120,11 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
   const canRequestChanges = detail.allowedActions.includes("REQUEST_CHANGES");
 
   return (
-    <div className="space-y-6">
+    <div className="dpv-fade-up space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/role/truong-ban/review-queue"
-          className="text-sm font-semibold text-slate-600 hover:text-slate-900"
+          className="dpv-btn inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
         >
           ← Quay lại hàng chờ duyệt
         </Link>
@@ -123,7 +138,7 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
                 setDialogFieldError(null);
                 setDialogOpen(true);
               }}
-              className="rounded-xl border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+              className="dpv-btn rounded-xl border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
             >
               Yêu cầu chỉnh sửa
             </button>
@@ -133,7 +148,7 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
               type="button"
               disabled={actionBusy}
               onClick={handleApprove}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 cursor-pointer disabled:opacity-50"
+              className="dpv-btn rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 shadow-xs cursor-pointer disabled:opacity-50"
             >
               {actionBusy ? "Đang xử lý..." : "Duyệt tour"}
             </button>
@@ -143,7 +158,7 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
 
       {banner ? (
         <div
-          className={`rounded-2xl border px-4 py-3 text-sm font-medium ${
+          className={`dpv-fade-in rounded-2xl border px-4 py-3 text-sm font-medium ${
             banner.tone === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-900"
               : "border-rose-200 bg-rose-50 text-rose-900"
@@ -153,7 +168,7 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
         </div>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+      <section className="dpv-card rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -232,15 +247,32 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
         ) : null}
       </section>
 
+      <section className="dpv-card rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold text-slate-900">
+            Hình ảnh minh họa & ảnh bìa tour
+          </h3>
+          <span className="text-xs text-slate-500">
+            Nhấn vào ảnh bất kỳ để phóng to kiểm tra trước khi duyệt
+          </span>
+        </div>
+        <TourMediaGallery
+          title={detail.name}
+          coverImageUrl={detail.coverImageUrl}
+          images={detail.images}
+          emptyLabel="Quản lý tổng chưa đính kèm ảnh bìa hoặc bộ ảnh cho tour này."
+        />
+      </section>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+        <section className="dpv-card rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
           <h3 className="text-base font-bold text-slate-900">Điểm đến ({detail.places.length})</h3>
           {detail.places.length === 0 ? (
             <p className="text-sm text-slate-500">Chưa có điểm đến nào được gắn cho tour này.</p>
           ) : (
             <ol className="space-y-2 text-sm">
               {detail.places.map((place) => (
-                <li key={`${place.placeId}-${place.order}`} className="rounded-xl bg-slate-50 px-3.5 py-2.5">
+                <li key={`${place.placeId}-${place.order}`} className="dpv-row-hover rounded-xl bg-slate-50 px-3.5 py-2.5">
                   <p className="font-semibold text-slate-900">
                     {place.order}. {place.placeName}
                     {place.provinceName ? ` (${place.provinceName})` : ""}
@@ -252,7 +284,7 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+        <section className="dpv-card rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
           <h3 className="text-base font-bold text-slate-900">
             Lịch sử duyệt ({detail.reviewHistory.length})
           </h3>
@@ -261,7 +293,7 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
           ) : (
             <ul className="space-y-2 text-sm">
               {detail.reviewHistory.map((item) => (
-                <li key={item.auditLogId} className="rounded-xl bg-slate-50 px-3.5 py-2.5">
+                <li key={item.auditLogId} className="dpv-row-hover rounded-xl bg-slate-50 px-3.5 py-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-slate-900">{item.action}</span>
                     <span className="text-xs text-slate-500">{formatUtcDate(item.occurredAtUtc, true)}</span>
