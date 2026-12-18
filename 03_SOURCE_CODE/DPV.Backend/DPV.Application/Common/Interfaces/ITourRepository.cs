@@ -13,6 +13,8 @@ public sealed record PublicTourFilter(
 
 public interface ITourRepository
 {
+    Task<PagedResult<Tour>> GetAdminToursAsync(string? search, string? status, int page, int pageSize, CancellationToken cancellationToken) =>
+        GetPublicToursAsync(new PublicTourFilter(search, Page: page, PageSize: pageSize), cancellationToken);
     Task<PagedResult<Tour>> GetPublicToursAsync(PublicTourFilter filter, CancellationToken cancellationToken);
     Task<Tour?> GetPublicTourByIdAsync(string tourId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Tour>> GetPublicToursByIdsAsync(IReadOnlyCollection<string> tourIds, CancellationToken cancellationToken);

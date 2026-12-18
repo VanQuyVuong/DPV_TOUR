@@ -4,7 +4,9 @@ using System.Net.Http.Json;
 using DPV.Application.Common.Interfaces;
 using DPV.Application.Common.Models;
 using DPV.Application.Features.Reports.DTOs;
+using DPV.Application.Features.Tours.DTOs;
 using DPV.Domain.Entities;
+using DPV.Domain.Enums;
 using DPV_BACKEND;
 using DPV_BACKEND.Common;
 using DPV_BACKEND.Contracts.Identity.Requests;
@@ -32,6 +34,39 @@ public sealed class AdminDashboardEndpointsTests : IClassFixture<AdminDashboardE
         using var client = _factory.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/dashboard")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/catalogs/tour-types")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/tours")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(Role.ManagerRoleCode, "adm06_mgr")]
+    [InlineData(Role.DepartmentHeadRoleCode, "adm06_tb")]
+    [InlineData(Role.GuideRoleCode, "adm06_hdv")]
+    [InlineData(Role.CustomerRoleCode, "adm06_cus")]
+    public async Task NonAdminRoles_ToAdm06Tours_Return403Forbidden(string roleCode, string username)
+    {
+        using var client = _factory.CreateClient();
+        _factory.SeedAccount(username, $"{username}@dpv.local", "StrongPass1", [roleCode]);
+        var token = await LoginAndGetTokenAsync(client, username, "StrongPass1");
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await SendAsync(client, HttpMethod.Get, "/api/v1/admin/tours", token)).StatusCode);
+    }
+
+    [Fact]
+    public async Task AdminTours_ReturnsFilteredPagedResult()
+    {
+        using var client = _factory.CreateClient();
+        var username = $"adm06_admin_{Guid.NewGuid():N}";
+        _factory.SeedAccount(username, $"{username}@dpv.local", "StrongPass1", [Role.AdminRoleCode]);
+        var token = await LoginAndGetTokenAsync(client, username, "StrongPass1");
+
+        var response = await SendAsync(client, HttpMethod.Get,
+            "/api/v1/admin/tours?search=H%E1%BB%99i%20An&status=CONG_KHAI&page=1&pageSize=10", token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<PagedResult<PublicTourDto>>();
+        Assert.NotNull(result);
+        var tour = Assert.Single(result.Items);
+        Assert.Equal("Hội An", tour.Name);
+        Assert.Equal(TourStatus.CongKhai, tour.Status);
     }
 
     [Theory]
@@ -142,12 +177,37 @@ public sealed class AdminDashboardEndpointsTests : IClassFixture<AdminDashboardE
                 services.RemoveAll<IAccountRepository>();
                 services.RemoveAll<IRoleRepository>();
                 services.RemoveAll<IAdminDashboardRepository>();
+                services.RemoveAll<ITourRepository>();
 
                 services.AddSingleton<IAccountRepository>(_store);
                 services.AddSingleton<IRoleRepository>(_store);
                 services.AddSingleton<IAdminDashboardRepository>(_store);
+                services.AddSingleton<ITourRepository>(new FakeAdminTourRepository());
             });
         }
+    }
+
+    private sealed class FakeAdminTourRepository : ITourRepository
+    {
+        private readonly Tour[] _tours =
+        [
+            new() { Id = "507f1f77bcf86cd799439111", Code = "TOUR-HA", Name = "Hội An", Status = TourStatus.CongKhai, Days = 2, Nights = 1, AdultPrice = 1_000_000m },
+            new() { Id = "507f1f77bcf86cd799439112", Code = "TOUR-HL", Name = "Hạ Long", Status = TourStatus.Nhap, Days = 3, Nights = 2, AdultPrice = 2_000_000m }
+        ];
+
+        public Task<PagedResult<Tour>> GetAdminToursAsync(string? search, string? status, int page, int pageSize, CancellationToken ct)
+        {
+            var found = _tours.Where(t => (string.IsNullOrWhiteSpace(search) || t.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || t.Code.Contains(search, StringComparison.OrdinalIgnoreCase)) &&
+                                          (string.IsNullOrWhiteSpace(status) || t.Status == status)).ToArray();
+            var items = found.Skip((page - 1) * pageSize).Take(pageSize).ToArray();
+            return Task.FromResult(new PagedResult<Tour>(items, found.Length, page, pageSize));
+        }
+
+        public Task<PagedResult<Tour>> GetPublicToursAsync(PublicTourFilter filter, CancellationToken ct) =>
+            Task.FromResult(new PagedResult<Tour>([], 0, filter.Page, filter.PageSize));
+        public Task<Tour?> GetPublicTourByIdAsync(string id, CancellationToken ct) => Task.FromResult<Tour?>(null);
+        public Task<IReadOnlyList<Tour>> GetPublicToursByIdsAsync(IReadOnlyCollection<string> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Tour>>([]);
     }
 
     private sealed class InMemoryDashboardStore : IAccountRepository, IRoleRepository, IAdminDashboardRepository
