@@ -33,7 +33,7 @@ export default function KhachHangBookingsPage() {
   const filtered = statusFilter === "ALL" ? bookings : bookings.filter((b) => b.status === statusFilter);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 dpv-fade-up">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-slate-900">Booking của tôi</h1>
         <select
@@ -52,15 +52,22 @@ export default function KhachHangBookingsPage() {
       {error ? <div className="p-4 rounded-xl bg-red-50 text-red-700 text-sm">{error}</div> : null}
 
       {loading ? (
-        <div className="py-12 text-center text-slate-500">Đang tải danh sách đơn đặt tour...</div>
+        <div className="space-y-3">
+          {[0, 1].map((idx) => (
+            <div key={idx} className="dpv-skeleton h-20 rounded-2xl border border-slate-200" />
+          ))}
+        </div>
       ) : filtered.length === 0 ? (
-        <div className="p-8 text-center bg-white rounded-xl border border-slate-200 text-slate-500">
+        <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 text-slate-500">
           Chưa có đơn đặt tour nào.
         </div>
       ) : (
         <div className="space-y-3">
           {filtered.map((b) => (
-            <div key={b.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+            <div
+              key={b.id}
+              className="dpv-card bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4"
+            >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-slate-900">{b.code}</span>
@@ -82,7 +89,7 @@ export default function KhachHangBookingsPage() {
                 </div>
                 <Link
                   href={`/role/khach-hang/bookings/${b.id}`}
-                  className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700"
+                  className="dpv-btn px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
                 >
                   {b.status === "CHO_THANH_TOAN" ? "Thanh toán ngay" : "Chi tiết / Hóa đơn"}
                 </Link>

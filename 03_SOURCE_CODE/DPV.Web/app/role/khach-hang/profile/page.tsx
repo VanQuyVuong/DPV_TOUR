@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useToast } from "@/components/ui/DpvToast";
 import {
   fetchCustomerProfileApi,
   updateCustomerProfileApi,
@@ -8,6 +9,7 @@ import {
 import type { CustomerProfileDto } from "@/features/customer/types/customer-api.types";
 
 export default function KhachHangProfilePage() {
+  const { showToast } = useToast();
   const [profile, setProfile] = useState<CustomerProfileDto | null>(null);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -59,22 +61,29 @@ export default function KhachHangProfilePage() {
         dateOfBirthUtc: dateOfBirth ? new Date(dateOfBirth).toISOString() : null,
       });
       setProfile(updated);
-      setSavedMsg("Đã cập nhật hồ sơ cá nhân vào collection KHACH_HANG.");
+      setSavedMsg("Đã cập nhật hồ sơ cá nhân thành công.");
+      showToast({
+        variant: "success",
+        title: "Đã lưu hồ sơ cá nhân",
+        description: `Mã khách hàng: ${updated.customerCode}`,
+      });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Không thể lưu hồ sơ.");
+      const msg = err instanceof Error ? err.message : "Không thể lưu hồ sơ.";
+      setError(msg);
+      showToast({ variant: "error", title: "Lưu hồ sơ thất bại", description: msg });
     } finally {
       setSaving(false);
     }
   }
 
-  if (loading) return <div className="py-12 text-center text-slate-500">Đang tải hồ sơ cá nhân...</div>;
+  if (loading) return <div className="dpv-skeleton h-72 max-w-2xl rounded-2xl border border-slate-200" />;
 
   return (
-    <div className="max-w-2xl space-y-5">
+    <div className="max-w-2xl space-y-5 dpv-fade-up">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Hồ sơ cá nhân (KHACH_HANG)</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Hồ sơ cá nhân</h1>
         {profile ? (
-          <p className="text-sm text-emerald-700 font-medium mt-1">Mã khách hàng: {profile.customerCode}</p>
+          <p className="text-sm text-emerald-700 font-semibold mt-1">Mã khách hàng: {profile.customerCode}</p>
         ) : null}
       </div>
 
@@ -143,7 +152,7 @@ export default function KhachHangProfilePage() {
           <button
             type="submit"
             disabled={saving}
-            className="px-5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50"
+            className="dpv-btn px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50"
           >
             {saving ? "Đang lưu..." : "Lưu hồ sơ"}
           </button>
