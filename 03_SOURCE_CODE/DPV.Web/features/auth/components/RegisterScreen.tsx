@@ -283,7 +283,7 @@ export function RegisterScreen() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer"
+            className="dpv-btn w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60"
           >
             {isSubmitting ? "Đang gửi mã OTP qua Email..." : "Gửi mã xác thực Email OTP →"}
           </button>

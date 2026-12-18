@@ -9,12 +9,12 @@ export function AuthShell({ children }: { children: ReactNode }) {
       {/* Shared Web Auth Header */}
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white font-bold text-sm shadow-xs">
+          <Link href="/" className="group flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-600 text-white font-bold text-sm shadow-xs transition-transform duration-200 group-hover:scale-105">
               DPV
             </div>
             <div className="min-w-0">
-              <p className="text-sm sm:text-base font-bold text-blue-700 leading-tight truncate">
+              <p className="text-sm sm:text-base font-bold text-blue-700 leading-tight truncate group-hover:text-blue-800 transition-colors">
                 DPV TourDuLich
               </p>
               <p className="text-[11px] text-slate-500 hidden sm:block truncate">
@@ -29,7 +29,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             </span>
             <Link
               href="/"
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+              className="dpv-btn rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
             >
               Trang chủ
             </Link>
