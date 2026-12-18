@@ -76,6 +76,7 @@ namespace DPV_BACKEND
             }
 
             app.UseCors(AuthServiceCollectionExtensions.FrontendCorsPolicy);
+            app.UseStaticFiles();
             app.UseMiddleware<OtpEmailPartitionMiddleware>();
             app.UseRateLimiter();
 

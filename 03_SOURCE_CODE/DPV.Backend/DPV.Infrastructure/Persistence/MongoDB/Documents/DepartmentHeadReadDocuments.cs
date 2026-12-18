@@ -119,6 +119,12 @@ public sealed class DepartmentHeadTourDocument
 
     [BsonElement("ly_do_tu_choi")]
     public string? LyDoTuChoi { get; set; }
+
+    [BsonElement("anh_bia")]
+    public string? AnhBia { get; set; }
+
+    [BsonElement("hinh_anh")]
+    public List<TourImageEmbeddedDocument>? HinhAnh { get; set; }
 }
 
 [BsonIgnoreExtraElements]

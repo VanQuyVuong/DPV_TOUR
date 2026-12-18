@@ -226,6 +226,18 @@ public sealed class TourRepository : ITourRepository
             Status = d.TrangThai,
             CreatedAtUtc = d.NgayTao,
             OpenDepartureCount = openCountMap.GetValueOrDefault(d.Id),
+            CoverImageUrl = d.AnhBia,
+            Images = (d.HinhAnh ?? [])
+                .OrderBy(i => i.ThuTu)
+                .Select(i => new TourImageItem
+                {
+                    Url = i.Url,
+                    Title = i.TieuDe,
+                    Caption = i.MoTa,
+                    Placement = string.IsNullOrWhiteSpace(i.ViTri) ? TourImagePlacements.Gallery : i.ViTri,
+                    Order = i.ThuTu
+                })
+                .ToArray(),
             Destinations = destMap.GetValueOrDefault(d.Id) ?? []
         }).ToArray();
     }
