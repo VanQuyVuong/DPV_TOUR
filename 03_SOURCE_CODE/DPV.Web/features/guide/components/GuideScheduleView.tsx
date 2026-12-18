@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { FormEvent } from "react";
+import { useToast } from "@/components/ui/DpvToast";
 import { useGuideDepartures } from "../hooks/useGuideDepartures";
 import type { GuideScheduleScope } from "../types/guide-api.types";
 import { useGuideAuth } from "./GuideAuthContext";
@@ -19,8 +20,14 @@ const SCOPE_TABS: { value: GuideScheduleScope; label: string }[] = [
 ];
 
 export function GuideScheduleView() {
+  const { showToast } = useToast();
   const { accessToken, workspace, reportForbidden } = useGuideAuth();
   const vm = useGuideDepartures(accessToken, reportForbidden);
+
+  const handleReload = () => {
+    showToast({ variant: "info", title: "Đang cập nhật lịch phân công..." });
+    vm.reload();
+  };
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -31,7 +38,7 @@ export function GuideScheduleView() {
     Boolean(vm.appliedSearch) || Boolean(vm.departureStatus) || Boolean(vm.guideRole);
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="dpv-fade-up space-y-6 max-w-6xl">
       {/* Header Banner */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
@@ -60,9 +67,9 @@ export function GuideScheduleView() {
 
         <button
           type="button"
-          onClick={vm.reload}
+          onClick={handleReload}
           disabled={vm.loading}
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
         >
           {vm.loading ? "Đang tải..." : "Làm mới dữ liệu"}
         </button>
@@ -79,7 +86,7 @@ export function GuideScheduleView() {
               role="tab"
               aria-selected={active}
               onClick={() => vm.changeScope(tab.value)}
-              className={`rounded-full border px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              className={`dpv-btn rounded-full border px-4 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer ${
                 active
                   ? "border-blue-600 bg-blue-600 text-white shadow-xs"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -92,7 +99,7 @@ export function GuideScheduleView() {
       </div>
 
       {/* Search & Filters */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3">
+      <section className="dpv-card rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3">
         <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-5">
             <label htmlFor="hdv01-search" className="sr-only">
@@ -142,7 +149,7 @@ export function GuideScheduleView() {
           <div className="md:col-span-2 flex gap-2">
             <button
               type="submit"
-              className="flex-1 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+              className="dpv-btn flex-1 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
             >
               Tìm kiếm
             </button>
@@ -150,7 +157,7 @@ export function GuideScheduleView() {
               <button
                 type="button"
                 onClick={vm.resetFilters}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="dpv-btn rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 Xóa
               </button>
@@ -161,13 +168,13 @@ export function GuideScheduleView() {
 
       {/* Error State */}
       {vm.error ? (
-        <section className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-3">
+        <section className="dpv-fade-up rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-3">
           <p className="text-sm font-bold text-red-800">Không thể tải lịch phân công</p>
           <p className="text-sm text-red-700">{vm.error}</p>
           <button
             type="button"
-            onClick={vm.reload}
-            className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
+            onClick={handleReload}
+            className="dpv-btn rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
           >
             Thử lại
           </button>
@@ -176,10 +183,11 @@ export function GuideScheduleView() {
 
       {/* Loading State */}
       {vm.loading && !vm.data ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-3">
-          <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-          <p className="text-sm text-slate-600">Đang tải danh sách đợt khởi hành được phân công...</p>
-        </section>
+        <div className="dpv-fade-in grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true">
+          {[1, 2, 3, 4].map((item) => (
+            <div key={item} className="dpv-skeleton h-56 rounded-2xl border border-slate-200" />
+          ))}
+        </div>
       ) : null}
 
       {/* Unlinked Staff Profile Friendly Empty State */}
@@ -243,7 +251,7 @@ export function GuideScheduleView() {
               return (
                 <article
                   key={dep.departureId}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-blue-300 transition-colors flex flex-col justify-between gap-4"
+                  className="dpv-card dpv-card-press dpv-fade-up rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-blue-300 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -300,7 +308,7 @@ export function GuideScheduleView() {
                     </span>
                     <Link
                       href={`/role/hdv/departures/${dep.departureId}`}
-                      className="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition-colors"
+                      className="dpv-btn rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
                     >
                       Chi tiết &amp; Hành khách →
                     </Link>
@@ -320,7 +328,7 @@ export function GuideScheduleView() {
                   type="button"
                   disabled={vm.page <= 1 || vm.loading}
                   onClick={() => vm.setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                  className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                 >
                   Trang trước
                 </button>
@@ -328,7 +336,7 @@ export function GuideScheduleView() {
                   type="button"
                   disabled={vm.page >= vm.data.totalPages || vm.loading}
                   onClick={() => vm.setPage((p) => p + 1)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                  className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                 >
                   Trang sau
                 </button>

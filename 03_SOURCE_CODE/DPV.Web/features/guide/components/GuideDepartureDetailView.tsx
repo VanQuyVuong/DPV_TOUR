@@ -44,17 +44,18 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
 
   if (vm.detailLoading && !vm.detail && !vm.detailError) {
     return (
-      <div className="space-y-4 max-w-6xl">
+      <div className="dpv-fade-in space-y-4 max-w-6xl" aria-busy="true">
         <Link
           href="/role/hdv"
           className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-blue-700 hover:underline"
         >
           ← Quay về Lịch phân công của tôi
         </Link>
-        <section className="rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-3">
-          <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-          <p className="text-sm text-slate-600">Đang tải chi tiết đợt khởi hành...</p>
-        </section>
+        <div className="dpv-skeleton h-36 rounded-2xl border border-slate-200" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="dpv-skeleton lg:col-span-2 h-64 rounded-2xl border border-slate-200" />
+          <div className="dpv-skeleton h-64 rounded-2xl border border-slate-200" />
+        </div>
       </div>
     );
   }
@@ -93,7 +94,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
           <div className="flex flex-wrap justify-center gap-2.5 pt-2">
             <Link
               href="/role/hdv"
-              className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+              className="dpv-btn rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
             >
               Về Lịch phân công của tôi
             </Link>
@@ -101,7 +102,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
               <button
                 type="button"
                 onClick={vm.reloadDetail}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 Thử lại
               </button>
@@ -122,11 +123,11 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
   const roleBadge = getGuideRoleBadge(detail.myAssignment.guideRole);
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="dpv-fade-up space-y-6 max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/role/hdv"
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-blue-700 hover:underline"
+          className="dpv-btn inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-blue-700 hover:bg-slate-50"
         >
           ← Lịch phân công của tôi
         </Link>
@@ -136,7 +137,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
       </div>
 
       {/* Summary Header Card */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+      <section className="dpv-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2 min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -188,7 +189,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
           role="tab"
           aria-selected={activeTab === "overview"}
           onClick={() => setActiveTab("overview")}
-          className={`rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+          className={`dpv-btn rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold cursor-pointer ${
             activeTab === "overview"
               ? "border-blue-600 bg-blue-600 text-white shadow-xs"
               : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -202,7 +203,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
           role="tab"
           aria-selected={activeTab === "passengers"}
           onClick={() => setActiveTab("passengers")}
-          className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+          className={`dpv-btn inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold cursor-pointer ${
             activeTab === "passengers"
               ? "border-blue-600 bg-blue-600 text-white shadow-xs"
               : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -225,10 +226,10 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
 
       {/* Tab 1: HDV-02 Overview, Itinerary, Contacts, Read-Only Operational Notes */}
       {activeTab === "overview" ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="dpv-fade-up grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="lg:col-span-2 space-y-5">
             {/* Tour Description */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-2.5">
+            <section className="dpv-card rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-2.5">
               <h3 className="text-sm font-bold uppercase tracking-wide text-slate-900">
                 Thông tin chương trình tour
               </h3>
@@ -270,7 +271,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
                         {items.map((act) => (
                           <li
                             key={act.itineraryId}
-                            className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1"
+                            className="dpv-row-hover rounded-xl border border-slate-200 bg-white p-3.5 space-y-1"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <p className="text-sm font-bold text-slate-900">{act.title}</p>
@@ -420,7 +421,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
 
       {/* Tab 2: HDV-03 Minimal Passenger Manifest */}
       {activeTab === "passengers" ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+        <section className="dpv-fade-up rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
           <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs text-blue-900 leading-relaxed">
             <strong>Bảo vệ quyền riêng tư hành khách (Data Minimization):</strong> Chỉ hiển thị các trường tối thiểu cần thiết để dẫn đoàn (mã booking, họ tên, phân loại khách, giới tính, quốc tịch, số giấy tờ đã che, SĐT của người liên hệ). Không hiển thị thông tin giá bán, thanh toán hoặc dữ liệu cá nhân dư thừa.
           </div>
@@ -457,7 +458,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
             <div className="md:col-span-3 flex gap-2">
               <button
                 type="submit"
-                className="flex-1 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+                className="dpv-btn flex-1 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
               >
                 Tìm kiếm
               </button>
@@ -465,7 +466,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
                 <button
                   type="button"
                   onClick={vm.resetPaxFilters}
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="dpv-btn rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   Xóa
                 </button>
@@ -479,7 +480,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
               <button
                 type="button"
                 onClick={vm.reloadPassengers}
-                className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
+                className="dpv-btn rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
               >
                 Thử lại
               </button>
@@ -487,9 +488,10 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
           ) : null}
 
           {vm.paxLoading && !vm.passengersData ? (
-            <div className="py-8 text-center space-y-2">
-              <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-              <p className="text-sm text-slate-600">Đang tải danh sách hành khách...</p>
+            <div className="space-y-2.5 py-2" aria-busy="true">
+              {[1, 2, 3, 4].map((row) => (
+                <div key={row} className="dpv-skeleton h-10 rounded-xl" />
+              ))}
             </div>
           ) : null}
 
@@ -535,7 +537,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {vm.passengersData.items.map((pax) => (
-                        <tr key={pax.passengerId} className="hover:bg-slate-50/70">
+                        <tr key={pax.passengerId} className="dpv-row-hover">
                           <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
                             {pax.bookingCode}
                           </td>
@@ -582,7 +584,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
                       type="button"
                       disabled={vm.paxPage <= 1 || vm.paxLoading}
                       onClick={() => vm.setPaxPage((p) => Math.max(1, p - 1))}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                      className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                     >
                       Trang trước
                     </button>
@@ -590,7 +592,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
                       type="button"
                       disabled={vm.paxPage >= vm.passengersData.totalPages || vm.paxLoading}
                       onClick={() => vm.setPaxPage((p) => p + 1)}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                      className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                     >
                       Trang sau
                     </button>
