@@ -216,8 +216,8 @@ export function useAdminAccounts(
     setStatusDialogError(null);
   };
 
-  const confirmStatusChange = async (reason: string) => {
-    if (!accessToken || !statusTarget) return;
+  const confirmStatusChange = async (reason: string): Promise<boolean> => {
+    if (!accessToken || !statusTarget) return false;
 
     setSubmittingStatus(true);
     setStatusDialogError(null);
@@ -240,14 +240,14 @@ export function useAdminAccounts(
         if (err.status === 401) {
           setSubmittingStatus(false);
           handleUnauthorized();
-          return;
+          return false;
         }
 
         if (err.status === 403) {
           setSubmittingStatus(false);
           setStatusTarget(null);
           onForbidden(err.message);
-          return;
+          return false;
         }
       }
 
@@ -257,7 +257,7 @@ export function useAdminAccounts(
           : "Không thể cập nhật trạng thái tài khoản."
       );
       setSubmittingStatus(false);
-      return;
+      return false;
     }
 
     // PATCH succeeded: close dialog, report success, update opened detail snapshot, and trigger list reload.
@@ -297,13 +297,13 @@ export function useAdminAccounts(
         if (refreshErr instanceof AuthApiError) {
           if (refreshErr.status === 401) {
             handleUnauthorized();
-            return;
+            return true;
           }
 
           if (refreshErr.status === 403) {
             setDetailOpen(false);
             onForbidden(refreshErr.message);
-            return;
+            return true;
           }
         }
 
@@ -312,6 +312,8 @@ export function useAdminAccounts(
         );
       }
     }
+
+    return true;
   };
 
   return {

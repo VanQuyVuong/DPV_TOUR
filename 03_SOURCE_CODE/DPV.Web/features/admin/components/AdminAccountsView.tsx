@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
+import { useToast } from "@/components/ui/DpvToast";
 import {
   OFFICIAL_ROLE_CODES,
   OFFICIAL_ROLE_LABELS,
@@ -46,8 +47,24 @@ function detailToSummary(detail: AdminAccountDetail): AdminAccountSummary {
 }
 
 export function AdminAccountsView() {
+  const { showToast } = useToast();
   const { accessToken, workspace, reportForbidden } = useAdminAuth();
   const vm = useAdminAccounts(accessToken, reportForbidden);
+
+  const handleConfirmStatusChange = async (reason: string) => {
+    const target = vm.statusTarget;
+    const ok = await vm.confirmStatusChange(reason);
+    if (ok && target) {
+      showToast({
+        variant: target.targetStatus === "DA_KHOA" ? "info" : "success",
+        title:
+          target.targetStatus === "DA_KHOA"
+            ? `Đã khóa tài khoản ${target.account.username}`
+            : `Đã mở khóa tài khoản ${target.account.username}`,
+        description: "Trạng thái và nhật ký hệ thống đã được cập nhật.",
+      });
+    }
+  };
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -58,7 +75,7 @@ export function AdminAccountsView() {
     Boolean(vm.appliedSearch) || Boolean(vm.roleFilter) || Boolean(vm.statusFilter);
 
   return (
-    <div className="space-y-6">
+    <div className="dpv-fade-up space-y-6">
       {/* Header Banner */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
@@ -77,7 +94,7 @@ export function AdminAccountsView() {
           type="button"
           onClick={() => void vm.reload()}
           disabled={vm.loading}
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
         >
           {vm.loading ? "Đang tải..." : "Làm mới dữ liệu"}
         </button>
@@ -86,7 +103,7 @@ export function AdminAccountsView() {
       {/* Feedback Toast Banner */}
       {vm.banner ? (
         <div
-          className={`flex items-start justify-between gap-4 rounded-xl border px-4 py-3 text-sm ${
+          className={`dpv-fade-in flex items-start justify-between gap-4 rounded-xl border px-4 py-3 text-sm ${
             vm.banner.kind === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-800"
               : "border-red-200 bg-red-50 text-red-800"
@@ -166,7 +183,7 @@ export function AdminAccountsView() {
           <div className="md:col-span-2 flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer"
+              className="dpv-btn flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer"
             >
               Tìm kiếm
             </button>
@@ -174,7 +191,7 @@ export function AdminAccountsView() {
               <button
                 type="button"
                 onClick={vm.resetFilters}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                className="dpv-btn rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
               >
                 Xóa lọc
               </button>
@@ -209,11 +226,10 @@ export function AdminAccountsView() {
             </button>
           </div>
         ) : vm.loading ? (
-          <div className="p-10 text-center space-y-2.5">
-            <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-            <p className="text-sm text-slate-500">
-              Đang tải danh sách tài khoản từ MongoDB...
-            </p>
+          <div className="p-6 space-y-3" aria-busy="true">
+            {[1, 2, 3, 4, 5].map((row) => (
+              <div key={row} className="dpv-skeleton h-12 rounded-xl" />
+            ))}
           </div>
         ) : !vm.data || vm.data.items.length === 0 ? (
           <div className="p-10 text-center space-y-2">
@@ -246,7 +262,7 @@ export function AdminAccountsView() {
                     return (
                       <tr
                         key={account.accountId}
-                        className="hover:bg-slate-50/80 transition-colors"
+                        className="dpv-row-hover"
                       >
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-2">
@@ -326,7 +342,7 @@ export function AdminAccountsView() {
                             <button
                               type="button"
                               onClick={() => void vm.openDetail(account.accountId)}
-                              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
                             >
                               Chi tiết
                             </button>
@@ -339,7 +355,7 @@ export function AdminAccountsView() {
                                   : undefined
                               }
                               onClick={() => vm.openStatusDialog(account)}
-                              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                              className={`dpv-btn rounded-lg px-3 py-1.5 text-xs font-semibold ${
                                 isSelf && !isLocked
                                   ? "bg-slate-100 text-slate-400 cursor-not-allowed"
                                   : isLocked
@@ -371,7 +387,7 @@ export function AdminAccountsView() {
                   type="button"
                   disabled={vm.data.page <= 1}
                   onClick={() => vm.setPage(Math.max(1, vm.page - 1))}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+                  className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
                 >
                   Trang trước
                 </button>
@@ -379,7 +395,7 @@ export function AdminAccountsView() {
                   type="button"
                   disabled={vm.data.page >= vm.data.totalPages}
                   onClick={() => vm.setPage(vm.page + 1)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+                  className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
                 >
                   Trang sau
                 </button>
@@ -407,7 +423,7 @@ export function AdminAccountsView() {
         submitting={vm.submittingStatus}
         error={vm.statusDialogError}
         onCancel={vm.closeStatusDialog}
-        onConfirm={vm.confirmStatusChange}
+        onConfirm={handleConfirmStatusChange}
       />
     </div>
   );

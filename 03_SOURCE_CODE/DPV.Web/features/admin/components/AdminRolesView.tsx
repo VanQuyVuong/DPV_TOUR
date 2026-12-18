@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useToast } from "@/components/ui/DpvToast";
 import {
   OFFICIAL_ROLE_CODES,
   OFFICIAL_ROLE_LABELS,
@@ -20,6 +21,7 @@ function formatDateTime(iso: string | null | undefined): string {
 }
 
 export function AdminRolesView() {
+  const { showToast } = useToast();
   const { accessToken, workspace, reportForbidden } = useAdminAuth();
   const vm = useAdminRoles(accessToken, reportForbidden);
 
@@ -50,21 +52,32 @@ export function AdminRolesView() {
       assignReason
     );
     if (ok) {
+      showToast({
+        variant: "success",
+        title: `Đã gán vai trò ${effectiveAssignRoleCode}`,
+        description: "Phân quyền hiệu lực và lịch sử vai trò đã được ghi nhận.",
+      });
       setAssignReason("");
     }
   };
 
   const handleConfirmRevoke = async () => {
     if (!vm.selectedAccountId || !revokeTargetRole) return;
-    const ok = await vm.handleRevokeRole(vm.selectedAccountId, revokeTargetRole, revokeReason);
+    const roleRemoved = revokeTargetRole;
+    const ok = await vm.handleRevokeRole(vm.selectedAccountId, roleRemoved, revokeReason);
     if (ok) {
+      showToast({
+        variant: "info",
+        title: `Đã thu hồi vai trò ${roleRemoved}`,
+        description: "Phiên và nhật ký vai trò đã được cập nhật.",
+      });
       setRevokeTargetRole(null);
       setRevokeReason("");
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="dpv-fade-up space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
@@ -82,7 +95,7 @@ export function AdminRolesView() {
           type="button"
           onClick={vm.refreshAll}
           disabled={vm.catalogLoading}
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
         >
           {vm.catalogLoading ? "Đang tải..." : "Làm mới dữ liệu"}
         </button>
@@ -90,7 +103,7 @@ export function AdminRolesView() {
 
       {vm.banner ? (
         <div
-          className={`flex items-start justify-between gap-4 rounded-xl border px-4 py-3 text-sm ${
+          className={`dpv-fade-in flex items-start justify-between gap-4 rounded-xl border px-4 py-3 text-sm ${
             vm.banner.kind === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-800"
               : "border-red-200 bg-red-50 text-red-800"
@@ -157,7 +170,7 @@ export function AdminRolesView() {
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
                 {vm.catalog.map((role) => (
-                  <tr key={role.roleId} className="hover:bg-slate-50/70">
+                  <tr key={role.roleId} className="dpv-row-hover">
                     <td className="px-5 py-3">
                       <span className="inline-flex rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">
                         {role.roleCode}
@@ -226,7 +239,7 @@ export function AdminRolesView() {
               />
               <button
                 type="submit"
-                className="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+                className="dpv-btn rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
               >
                 Tìm
               </button>
@@ -252,8 +265,8 @@ export function AdminRolesView() {
                     <button
                       type="button"
                       onClick={() => vm.selectAccount(acc.accountId)}
-                      className={`w-full text-left px-4 py-3 transition-colors cursor-pointer ${
-                        selected ? "bg-blue-50/90" : "hover:bg-slate-50"
+                      className={`dpv-row-hover w-full text-left px-4 py-3 cursor-pointer ${
+                        selected ? "bg-blue-50/90" : ""
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -397,7 +410,7 @@ export function AdminRolesView() {
                               setRevokeReason("");
                               vm.clearActionError();
                             }}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                            className={`dpv-btn rounded-lg px-3 py-1.5 text-xs font-semibold ${
                               disabledRevoke
                                 ? "bg-slate-100 text-slate-400 cursor-not-allowed"
                                 : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer"
@@ -414,7 +427,7 @@ export function AdminRolesView() {
 
               {/* Inline Revoke Confirmation */}
               {revokeTargetRole ? (
-                <div className="rounded-xl border border-red-200 bg-red-50/70 p-4 space-y-3">
+                <div className="dpv-scale-in rounded-xl border border-red-200 bg-red-50/70 p-4 space-y-3">
                   <p className="text-xs font-bold text-red-800">
                     Xác nhận thu hồi vai trò {revokeTargetRole} khỏi{" "}
                     {vm.selectedAssignments.username}
@@ -432,7 +445,7 @@ export function AdminRolesView() {
                       type="button"
                       disabled={vm.submitting}
                       onClick={() => void handleConfirmRevoke()}
-                      className="rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+                      className="dpv-btn rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
                     >
                       {vm.submitting ? "Đang xử lý..." : "Xác nhận thu hồi"}
                     </button>
@@ -440,7 +453,7 @@ export function AdminRolesView() {
                       type="button"
                       disabled={vm.submitting}
                       onClick={() => setRevokeTargetRole(null)}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
+                      className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
                     >
                       Hủy
                     </button>
@@ -490,7 +503,7 @@ export function AdminRolesView() {
                     <button
                       type="submit"
                       disabled={vm.submitting}
-                      className="sm:col-span-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+                      className="dpv-btn sm:col-span-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
                     >
                       {vm.submitting ? "..." : "Gán"}
                     </button>

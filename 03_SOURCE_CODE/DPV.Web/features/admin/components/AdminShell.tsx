@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { useToast } from "@/components/ui/DpvToast";
 import { useAdminGuard } from "../hooks/useAdminGuard";
 import { AdminAuthProvider } from "./AdminAuthContext";
 
@@ -24,8 +25,14 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { showToast } = useToast();
   const { state, logout, reportForbidden } = useAdminGuard();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const handleLogout = () => {
+    showToast({ variant: "info", title: "Đã đăng xuất khỏi khu vực Quản trị" });
+    logout();
+  };
 
   if (state.kind === "LOADING") {
     return (
@@ -124,7 +131,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             key={item.href}
             href={item.href}
             onClick={onSelect}
-            className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+            className={`dpv-nav-item flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium ${
               active
                 ? "bg-blue-600 text-white shadow-xs"
                 : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
@@ -191,7 +198,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {state.validRoles.length > 1 ? (
               <Link
                 href="/role/select"
-                className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="dpv-btn block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Đổi vai trò làm việc
               </Link>
@@ -199,8 +206,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
             <button
               type="button"
-              onClick={logout}
-              className="w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+              onClick={handleLogout}
+              className="dpv-btn w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
             >
               Đăng xuất
             </button>
@@ -209,12 +216,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         {/* Mobile Drawer */}
         {mobileNavOpen ? (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="dpv-fade-in fixed inset-0 z-50 flex lg:hidden">
             <div
-              className="fixed inset-0 bg-slate-900/40"
+              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
               onClick={() => setMobileNavOpen(false)}
             />
-            <div className="relative z-10 flex h-dvh w-72 max-w-[85vw] flex-col bg-white shadow-xl">
+            <div className="dpv-scale-in relative z-10 flex h-dvh w-72 max-w-[85vw] flex-col bg-white shadow-xl">
               <div className="shrink-0 flex items-center justify-between border-b border-slate-200 px-5 py-4">
                 <span className="text-sm font-bold text-slate-900">
                   DPV TOUR — ADMIN
@@ -222,7 +229,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
-                  className="rounded-lg px-2 py-1 text-sm font-semibold text-slate-500 hover:bg-slate-100"
+                  className="dpv-btn rounded-lg px-2 py-1 text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer"
                 >
                   Đóng
                 </button>
@@ -247,7 +254,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <Link
                     href="/role/select"
                     onClick={() => setMobileNavOpen(false)}
-                    className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="dpv-btn block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     Đổi vai trò làm việc
                   </Link>
@@ -255,8 +262,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
                 <button
                   type="button"
-                  onClick={logout}
-                  className="w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                  onClick={handleLogout}
+                  className="dpv-btn w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
                 >
                   Đăng xuất
                 </button>
@@ -296,8 +303,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </span>
               <button
                 type="button"
-                onClick={logout}
-                className="lg:hidden rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                onClick={handleLogout}
+                className="dpv-btn lg:hidden rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 Đăng xuất
               </button>
