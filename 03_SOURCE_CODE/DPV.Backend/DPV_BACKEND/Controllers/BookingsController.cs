@@ -29,6 +29,8 @@ public sealed record SimulateBookingPaymentHttpRequest(
     string Outcome,
     string IdempotencyKey);
 
+public sealed record CancelMyBookingHttpRequest(string Reason);
+
 [ApiController]
 [Route("api/v1/bookings")]
 [Authorize(Policy = AuthServiceCollectionExtensions.RequireKhachHangPolicy)]
@@ -39,19 +41,25 @@ public sealed class BookingsController : ControllerBase
     private readonly GetMyBookingDetailQueryHandler _getMyBookingDetailHandler;
     private readonly SimulateBookingPaymentCommandHandler _simulatePaymentHandler;
     private readonly GetBookingInvoiceQueryHandler _getInvoiceHandler;
+    private readonly GetBookingCancellationPreviewQueryHandler _getCancellationPreviewHandler;
+    private readonly CancelMyBookingCommandHandler _cancelBookingHandler;
 
     public BookingsController(
         CreateBookingCommandHandler createBookingHandler,
         GetMyBookingsQueryHandler getMyBookingsHandler,
         GetMyBookingDetailQueryHandler getMyBookingDetailHandler,
         SimulateBookingPaymentCommandHandler simulatePaymentHandler,
-        GetBookingInvoiceQueryHandler getInvoiceHandler)
+        GetBookingInvoiceQueryHandler getInvoiceHandler,
+        GetBookingCancellationPreviewQueryHandler getCancellationPreviewHandler,
+        CancelMyBookingCommandHandler cancelBookingHandler)
     {
         _createBookingHandler = createBookingHandler;
         _getMyBookingsHandler = getMyBookingsHandler;
         _getMyBookingDetailHandler = getMyBookingDetailHandler;
         _simulatePaymentHandler = simulatePaymentHandler;
         _getInvoiceHandler = getInvoiceHandler;
+        _getCancellationPreviewHandler = getCancellationPreviewHandler;
+        _cancelBookingHandler = cancelBookingHandler;
     }
 
     [HttpPost]
@@ -140,6 +148,39 @@ public sealed class BookingsController : ControllerBase
     {
         var dto = await _getInvoiceHandler.HandleAsync(
             new GetBookingInvoiceQuery(bookingId),
+            cancellationToken);
+
+        return Ok(dto);
+    }
+
+    [HttpGet("{bookingId}/cancellation-preview")]
+    [ProducesResponseType(typeof(BookingCancellationPreviewDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<BookingCancellationPreviewDto>> GetCancellationPreview(
+        [FromRoute] string bookingId,
+        CancellationToken cancellationToken)
+    {
+        var dto = await _getCancellationPreviewHandler.HandleAsync(
+            new GetBookingCancellationPreviewQuery(bookingId),
+            cancellationToken);
+
+        return Ok(dto);
+    }
+
+    [HttpPost("{bookingId}/cancel")]
+    [ProducesResponseType(typeof(CancelMyBookingResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<CancelMyBookingResultDto>> CancelBooking(
+        [FromRoute] string bookingId,
+        [FromBody] CancelMyBookingHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var dto = await _cancelBookingHandler.HandleAsync(
+            new CancelMyBookingCommand(bookingId, request.Reason),
             cancellationToken);
 
         return Ok(dto);

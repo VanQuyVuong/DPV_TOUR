@@ -15,6 +15,7 @@ public static class CustomerInfrastructureServiceCollectionExtensions
         services.AddScoped<IPublicDepartureReadRepository, PublicDepartureReadRepository>();
         services.AddScoped<ICustomerProfileRepository, CustomerProfileRepository>();
         services.AddScoped<IBookingRepository, BookingRepository>();
+        services.AddScoped<IBookingCancellationRepository, BookingCancellationRepository>();
         services.AddScoped<ICustomerWishlistRepository, CustomerWishlistRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
 

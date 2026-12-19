@@ -30,6 +30,8 @@ public static class CustomerServiceCollectionExtensions
         services.AddScoped<GetMyBookingDetailQueryHandler>();
         services.AddScoped<SimulateBookingPaymentCommandHandler>();
         services.AddScoped<GetBookingInvoiceQueryHandler>();
+        services.AddScoped<GetBookingCancellationPreviewQueryHandler>();
+        services.AddScoped<CancelMyBookingCommandHandler>();
         services.AddSingleton<ITourMediaStorageService>(sp =>
         {
             var env = sp.GetRequiredService<IWebHostEnvironment>();
