@@ -291,12 +291,21 @@ export function AdminAccountsView() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[1120px] table-fixed text-left border-collapse">
+                <colgroup>
+                  <col className="w-[23%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[220px]" />
+                </colgroup>
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="px-5 py-3.5">Tài khoản</th>
-                    <th className="px-4 py-3.5">Vai trò hiệu lực</th>
                     <th className="px-4 py-3.5">Nhân sự / Phòng ban</th>
+                    <th className="px-4 py-3.5">Vai trò hiệu lực</th>
                     <th className="px-4 py-3.5">Trạng thái</th>
                     <th className="px-4 py-3.5">Đăng nhập gần nhất</th>
                     <th className="px-4 py-3.5">Ngày tạo</th>
