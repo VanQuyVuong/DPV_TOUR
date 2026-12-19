@@ -1,9 +1,76 @@
 namespace DPV.Application.Features.Bookings.DTOs;
 
+public sealed record BookingPassengerDto(
+    string Id,
+    string FullName,
+    DateTime? DateOfBirthUtc,
+    string? Gender,
+    string PassengerType,
+    string? DocumentNumber,
+    string? Nationality,
+    string? Phone,
+    string? Email,
+    bool IsContactPerson,
+    string? Note);
+
+public sealed record PaymentTransactionDto(
+    string Id,
+    string BookingId,
+    string TransactionCode,
+    decimal Amount,
+    string PaymentMethod,
+    string PaymentType,
+    string Status,
+    DateTime? PaidAtUtc,
+    string? Note,
+    string? IdempotencyKey);
+
 public sealed record BookingDto(
     string Id,
     string Code,
     string CustomerId,
     string DepartureId,
+    DateTime BookedAtUtc,
+    DateTime? HoldExpiresAtUtc,
+    int AdultCount,
+    int ChildCount,
+    int InfantCount,
+    int TotalGuests,
+    decimal AdultUnitPrice,
+    decimal? ChildUnitPrice,
+    decimal? InfantUnitPrice,
+    decimal TotalAmount,
     string Status,
-    DateTime CreatedAtUtc);
+    string PaymentStatus,
+    string? Note,
+    string Currency,
+    IReadOnlyList<BookingPassengerDto> Passengers,
+    IReadOnlyList<PaymentTransactionDto> Payments);
+
+public sealed record BookingInvoiceDto(
+    string BookingId,
+    string BookingCode,
+    string BookingStatus,
+    string PaymentStatus,
+    string CustomerCode,
+    string CustomerName,
+    string? CustomerPhone,
+    string TourCode,
+    string TourName,
+    string DepartureCode,
+    DateTime StartDateUtc,
+    DateTime EndDateUtc,
+    int AdultCount,
+    int ChildCount,
+    int InfantCount,
+    int TotalGuests,
+    decimal AdultUnitPrice,
+    decimal? ChildUnitPrice,
+    decimal? InfantUnitPrice,
+    decimal TotalAmount,
+    string Currency,
+    string? TransactionCode,
+    string? PaymentMethod,
+    DateTime? PaidAtUtc,
+    string QrPayload,
+    IReadOnlyList<BookingPassengerDto> Passengers);

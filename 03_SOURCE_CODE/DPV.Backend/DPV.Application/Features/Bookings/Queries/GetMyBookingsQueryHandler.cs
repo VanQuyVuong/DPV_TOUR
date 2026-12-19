@@ -1,5 +1,6 @@
 using DPV.Application.Common.Exceptions;
 using DPV.Application.Common.Interfaces;
+using DPV.Application.Features.Bookings.Commands;
 using DPV.Application.Features.Bookings.DTOs;
 
 namespace DPV.Application.Features.Bookings.Queries;
@@ -8,14 +9,17 @@ public sealed record GetMyBookingsQuery;
 
 public sealed class GetMyBookingsQueryHandler
 {
-    private readonly ICurrentUserService _currentUserService;
+    private readonly ICurrentUserService _currentUser;
+    private readonly ICustomerProfileRepository _customerRepository;
     private readonly IBookingRepository _bookingRepository;
 
     public GetMyBookingsQueryHandler(
-        ICurrentUserService currentUserService,
+        ICurrentUserService currentUser,
+        ICustomerProfileRepository customerRepository,
         IBookingRepository bookingRepository)
     {
-        _currentUserService = currentUserService;
+        _currentUser = currentUser;
+        _customerRepository = customerRepository;
         _bookingRepository = bookingRepository;
     }
 
@@ -23,24 +27,16 @@ public sealed class GetMyBookingsQueryHandler
         GetMyBookingsQuery query,
         CancellationToken cancellationToken)
     {
-        if (!_currentUserService.IsAuthenticated || string.IsNullOrWhiteSpace(_currentUserService.AccountId))
+        var accountId = _currentUser.AccountId
+            ?? throw new UnauthorizedAppException("UNAUTHORIZED", "Phiên đăng nhập không hợp lệ.");
+
+        var customer = await _customerRepository.GetByAccountIdAsync(accountId, cancellationToken);
+        if (customer is null)
         {
-            throw new UnauthorizedAppException("UNAUTHORIZED", "Vui lòng đăng nhập để xem danh sách booking.");
+            return [];
         }
 
-        var bookings = await _bookingRepository.GetByCustomerIdAsync(
-            _currentUserService.AccountId,
-            cancellationToken);
-
-        return bookings
-            .Where(b => b.IsOwnedBy(_currentUserService.AccountId))
-            .Select(b => new BookingDto(
-                Id: b.Id,
-                Code: b.Code,
-                CustomerId: b.CustomerId,
-                DepartureId: b.DepartureId,
-                Status: b.Status.ToString(),
-                CreatedAtUtc: b.CreatedAtUtc))
-            .ToArray();
+        var bookings = await _bookingRepository.GetByCustomerIdAsync(customer.Id, cancellationToken);
+        return bookings.Select(CreateBookingCommandHandler.Map).ToArray();
     }
 }

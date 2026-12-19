@@ -1,12 +1,33 @@
 using DPV.Application.Features.Bookings.Commands;
+using DPV.Application.Features.Bookings.DTOs;
 using DPV.Application.Features.Bookings.Queries;
-using DPV_BACKEND.Contracts.Bookings.Requests;
-using DPV_BACKEND.Contracts.Bookings.Responses;
 using DPV_BACKEND.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DPV_BACKEND.Controllers;
+
+public sealed record CreateBookingPassengerHttpRequest(
+    string FullName,
+    string PassengerType,
+    DateTime? DateOfBirthUtc,
+    string? Gender,
+    string? Nationality,
+    string? DocumentNumber,
+    bool IsContactPerson,
+    string? Phone,
+    string? Email,
+    string? Note);
+
+public sealed record CreateBookingHttpRequest(
+    string DepartureId,
+    string? Note,
+    IReadOnlyList<CreateBookingPassengerHttpRequest> Passengers);
+
+public sealed record SimulateBookingPaymentHttpRequest(
+    string PaymentMethod,
+    string Outcome,
+    string IdempotencyKey);
 
 [ApiController]
 [Route("api/v1/bookings")]
@@ -16,61 +37,111 @@ public sealed class BookingsController : ControllerBase
     private readonly CreateBookingCommandHandler _createBookingHandler;
     private readonly GetMyBookingsQueryHandler _getMyBookingsHandler;
     private readonly GetMyBookingDetailQueryHandler _getMyBookingDetailHandler;
+    private readonly SimulateBookingPaymentCommandHandler _simulatePaymentHandler;
+    private readonly GetBookingInvoiceQueryHandler _getInvoiceHandler;
 
     public BookingsController(
         CreateBookingCommandHandler createBookingHandler,
         GetMyBookingsQueryHandler getMyBookingsHandler,
-        GetMyBookingDetailQueryHandler getMyBookingDetailHandler)
+        GetMyBookingDetailQueryHandler getMyBookingDetailHandler,
+        SimulateBookingPaymentCommandHandler simulatePaymentHandler,
+        GetBookingInvoiceQueryHandler getInvoiceHandler)
     {
         _createBookingHandler = createBookingHandler;
         _getMyBookingsHandler = getMyBookingsHandler;
         _getMyBookingDetailHandler = getMyBookingDetailHandler;
+        _simulatePaymentHandler = simulatePaymentHandler;
+        _getInvoiceHandler = getInvoiceHandler;
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(BookingResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(BookingDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<BookingResponse>> CreateBooking(
-        [FromBody] CreateBookingRequest request,
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<BookingDto>> CreateBooking(
+        [FromBody] CreateBookingHttpRequest request,
         CancellationToken cancellationToken)
     {
+        var passengers = (request.Passengers ?? [])
+            .Select(p => new CreateBookingPassengerInput(
+                p.FullName,
+                p.PassengerType,
+                p.DateOfBirthUtc,
+                p.Gender,
+                p.Nationality,
+                p.DocumentNumber,
+                p.IsContactPerson,
+                p.Phone,
+                p.Email,
+                p.Note))
+            .ToArray();
+
         var dto = await _createBookingHandler.HandleAsync(
-            new CreateBookingCommand(request.DepartureId),
+            new CreateBookingCommand(request.DepartureId, request.Note, passengers),
             cancellationToken);
 
-        var response = new BookingResponse(
-            dto.Id, dto.Code, dto.CustomerId, dto.DepartureId, dto.Status, dto.CreatedAtUtc);
-
-        return StatusCode(StatusCodes.Status201Created, response);
+        return StatusCode(StatusCodes.Status201Created, dto);
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(IReadOnlyList<BookingResponse>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<BookingResponse>>> GetMyBookings(
+    [ProducesResponseType(typeof(IReadOnlyList<BookingDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<BookingDto>>> GetMyBookings(
         CancellationToken cancellationToken)
     {
         var bookings = await _getMyBookingsHandler.HandleAsync(new GetMyBookingsQuery(), cancellationToken);
-
-        var response = bookings
-            .Select(b => new BookingResponse(b.Id, b.Code, b.CustomerId, b.DepartureId, b.Status, b.CreatedAtUtc))
-            .ToArray();
-
-        return Ok(response);
+        return Ok(bookings);
     }
 
-    [HttpGet("{id}")]
-    [ProducesResponseType(typeof(BookingResponse), StatusCodes.Status200OK)]
+    [HttpGet("{bookingId}")]
+    [ProducesResponseType(typeof(BookingDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<BookingResponse>> GetMyBookingDetail(
-        [FromRoute] string id,
+    public async Task<ActionResult<BookingDto>> GetMyBookingDetail(
+        [FromRoute] string bookingId,
         CancellationToken cancellationToken)
     {
         var dto = await _getMyBookingDetailHandler.HandleAsync(
-            new GetMyBookingDetailQuery(id),
+            new GetMyBookingDetailQuery(bookingId),
             cancellationToken);
 
-        return Ok(new BookingResponse(
-            dto.Id, dto.Code, dto.CustomerId, dto.DepartureId, dto.Status, dto.CreatedAtUtc));
+        return Ok(dto);
+    }
+
+    [HttpPost("{bookingId}/payments/simulate")]
+    [ProducesResponseType(typeof(PaymentTransactionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<PaymentTransactionDto>> SimulatePayment(
+        [FromRoute] string bookingId,
+        [FromBody] SimulateBookingPaymentHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var dto = await _simulatePaymentHandler.HandleAsync(
+            new SimulateBookingPaymentCommand(
+                bookingId,
+                request.PaymentMethod,
+                request.Outcome,
+                request.IdempotencyKey),
+            cancellationToken);
+
+        return Ok(dto);
+    }
+
+    [HttpGet("{bookingId}/invoice")]
+    [ProducesResponseType(typeof(BookingInvoiceDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<BookingInvoiceDto>> GetBookingInvoice(
+        [FromRoute] string bookingId,
+        CancellationToken cancellationToken)
+    {
+        var dto = await _getInvoiceHandler.HandleAsync(
+            new GetBookingInvoiceQuery(bookingId),
+            cancellationToken);
+
+        return Ok(dto);
     }
 }
