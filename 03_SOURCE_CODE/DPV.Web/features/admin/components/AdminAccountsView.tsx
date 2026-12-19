@@ -291,14 +291,14 @@ export function AdminAccountsView() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1120px] table-fixed text-left border-collapse">
+              <table className="w-full min-w-[1360px] table-fixed text-left border-collapse">
                 <colgroup>
-                  <col className="w-[23%]" />
-                  <col className="w-[18%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[13%]" />
-                  <col className="w-[12%]" />
-                  <col className="w-[10%]" />
+                  <col className="w-[250px]" />
+                  <col className="w-[240px]" />
+                  <col className="w-[180px]" />
+                  <col className="w-[140px]" />
+                  <col className="w-[180px]" />
+                  <col className="w-[150px]" />
                   <col className="w-[220px]" />
                 </colgroup>
                 <thead>
@@ -322,9 +322,9 @@ export function AdminAccountsView() {
                         key={account.accountId}
                         className="dpv-row-hover"
                       >
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-slate-900">
+                        <td className="px-5 py-3.5 align-top">
+                          <div className="flex min-h-6 items-center gap-2">
+                            <span className="max-w-full truncate font-semibold text-slate-900" title={account.username}>
                               {account.username}
                             </span>
                             {isSelf ? (
@@ -333,7 +333,7 @@ export function AdminAccountsView() {
                               </span>
                             ) : null}
                           </div>
-                          <p className="text-xs text-slate-500 mt-0.5">
+                          <p className="mt-0.5 truncate text-xs text-slate-500" title={account.email}>
                             {account.email}
                             {account.emailVerified ? (
                               <span className="ml-1.5 text-emerald-600 font-medium">
@@ -342,13 +342,13 @@ export function AdminAccountsView() {
                             ) : null}
                           </p>
                           {account.staffName ? (
-                            <p className="mt-1 text-xs font-medium text-indigo-700">
+                            <p className="mt-1 truncate text-xs font-medium text-indigo-700" title={account.staffName}>
                               Nhân sự: {account.staffName}
                             </p>
                           ) : null}
                         </td>
 
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 align-top">
                           {account.departmentAssignments?.length ? (
                             <div className="space-y-1.5">
                               {account.departmentAssignments.map((assignment) => (
@@ -377,7 +377,7 @@ export function AdminAccountsView() {
                           )}
                         </td>
 
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 align-top">
                           <div className="flex flex-wrap gap-1.5">
                             {account.roles.length === 0 ? (
                               <span className="text-xs text-slate-400">Chưa gán</span>
@@ -401,7 +401,7 @@ export function AdminAccountsView() {
                           </div>
                         </td>
 
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 align-top">
                           <div className="flex flex-col items-start gap-1">
                             <span
                               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -423,15 +423,15 @@ export function AdminAccountsView() {
                           </div>
                         </td>
 
-                        <td className="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-slate-600">
                           {formatShortDate(account.lastLoginAtUtc)}
                         </td>
 
-                        <td className="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-slate-600">
                           {formatShortDate(account.createdAtUtc)}
                         </td>
 
-                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <td className="whitespace-nowrap px-5 py-3.5 text-right align-top">
                           <div className="inline-flex items-center gap-2">
                             <button
                               type="button"
