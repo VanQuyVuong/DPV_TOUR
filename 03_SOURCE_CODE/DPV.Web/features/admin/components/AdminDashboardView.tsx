@@ -41,36 +41,68 @@ export function AdminDashboardView() {
 
   return (
     <div className="dpv-fade-up space-y-6">
-      {/* Header */}
-      <section className="dpv-card rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-            ADM-05 • Tổng quan quản trị (100% dữ liệu thật MongoDB Schema V2)
-          </p>
-          <h2 className="text-2xl font-bold text-slate-900">
-            Xin chào, {workspace.username}
-          </h2>
-          <p className="text-sm text-slate-600">
-            Tổng hợp số liệu vận hành thực tế trong phạm vi Mini Web (không hiển thị doanh thu/thanh toán hay KPI giả lập).
-          </p>
-          {vm.data ? (
-            <p className="text-xs text-slate-500">
-              Thời điểm truy vấn (UTC→VN):{" "}
-              <strong className="text-slate-800">
-                {formatDateTime(vm.data.generatedAtUtc)}
-              </strong>
-            </p>
-          ) : null}
+      {/* Travel Command Hero Banner */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-6 sm:p-7 text-white shadow-lg shadow-sky-600/20">
+        {/* Animated clouds & gliding plane */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="dpv-cloud-drift absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
+          <div className="dpv-cloud-drift absolute left-1/3 -bottom-12 h-36 w-36 rounded-full bg-cyan-300/15 blur-2xl" style={{ animationDelay: "1.8s" }} />
+          <div className="dpv-plane-glide absolute top-5 left-0 text-white/35 text-2xl select-none">
+            ✈️ ┈┈┈
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={vm.reload}
-          disabled={vm.loading}
-          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-        >
-          {vm.loading ? "Đang tải..." : "Làm mới số liệu"}
-        </button>
+        <div className="relative flex flex-wrap items-start justify-between gap-5">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-100 backdrop-blur-xs border border-white/20">
+              🌏 DPV TOUR • Trung tâm điều hành Quản trị viên
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              Xin chào, {workspace.username}!
+            </h2>
+            <p className="text-sm text-sky-100/95 leading-relaxed">
+              Quản lý toàn bộ hành trình du lịch, quốc gia &amp; điểm đến, tài khoản nhân sự và nhật ký vận hành theo thời gian thực từ MongoDB.
+            </p>
+            {vm.data ? (
+              <p className="text-xs text-sky-100/80">
+                Cập nhật lúc:{" "}
+                <strong className="text-white">
+                  {formatDateTime(vm.data.generatedAtUtc)}
+                </strong>
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Link
+                href="/role/admin/tours"
+                className="dpv-btn inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-blue-700 shadow-sm hover:bg-sky-50"
+              >
+                ✈️ Quản lý Tour
+              </Link>
+              <Link
+                href="/role/admin/catalogs"
+                className="dpv-btn inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white border border-white/25 hover:bg-white/25 backdrop-blur-xs"
+              >
+                🌏 Quốc gia &amp; Địa điểm
+              </Link>
+              <Link
+                href="/role/admin/accounts"
+                className="dpv-btn inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white border border-white/25 hover:bg-white/25 backdrop-blur-xs"
+              >
+                👥 Tài khoản &amp; Vai trò
+              </Link>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={vm.reload}
+            disabled={vm.loading}
+            className="dpv-btn rounded-xl border border-white/30 bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/25 disabled:opacity-50 cursor-pointer"
+          >
+            {vm.loading ? "Đang tải..." : "↻ Làm mới số liệu"}
+          </button>
+        </div>
       </section>
 
       {vm.error ? (
@@ -97,43 +129,55 @@ export function AdminDashboardView() {
         <>
           {/* Top KPI Row: Accounts & Audit */}
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="dpv-card dpv-fade-up dpv-stagger-1 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <p className="text-xs font-semibold text-slate-500">Tổng tài khoản</p>
-              <p className="text-3xl font-extrabold text-slate-900 mt-1">
+            <div className="dpv-card dpv-fade-up dpv-stagger-1 rounded-2xl border border-sky-100 bg-gradient-to-br from-white via-white to-sky-50/80 p-5 shadow-sm hover:shadow-md transition-all">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-sky-700">Tổng tài khoản</p>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-100 text-sm">👥</span>
+              </div>
+              <p className="text-3xl font-extrabold text-slate-900 mt-2">
                 {vm.data.accounts.total}
               </p>
-              <p className="text-xs text-emerald-700 font-medium mt-1">
-                Hoạt động: {vm.data.accounts.active}
+              <p className="text-xs text-emerald-700 font-semibold mt-1">
+                ● Hoạt động: {vm.data.accounts.active}
               </p>
             </div>
 
-            <div className="dpv-card dpv-fade-up dpv-stagger-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <p className="text-xs font-semibold text-slate-500">Tài khoản bị khóa</p>
-              <p className="text-3xl font-extrabold text-red-600 mt-1">
+            <div className="dpv-card dpv-fade-up dpv-stagger-2 rounded-2xl border border-rose-100 bg-gradient-to-br from-white via-white to-rose-50/70 p-5 shadow-sm hover:shadow-md transition-all">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-rose-700">Tài khoản bị khóa</p>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-100 text-sm">🔒</span>
+              </div>
+              <p className="text-3xl font-extrabold text-rose-600 mt-2">
                 {vm.data.accounts.locked}
               </p>
-              <p className="text-xs text-amber-700 font-medium mt-1">
+              <p className="text-xs text-amber-700 font-semibold mt-1">
                 Tạm khóa đăng nhập: {vm.data.accounts.temporarilyLocked}
               </p>
             </div>
 
-            <div className="dpv-card dpv-fade-up dpv-stagger-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <p className="text-xs font-semibold text-slate-500">
-                Phòng ban & Loại tour
-              </p>
-              <p className="text-3xl font-extrabold text-blue-700 mt-1">
+            <div className="dpv-card dpv-fade-up dpv-stagger-3 rounded-2xl border border-emerald-100 bg-gradient-to-br from-white via-white to-emerald-50/70 p-5 shadow-sm hover:shadow-md transition-all">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-emerald-700">
+                  Phòng ban &amp; Loại tour
+                </p>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-sm">🗺️</span>
+              </div>
+              <p className="text-3xl font-extrabold text-emerald-700 mt-2">
                 {vm.data.organizationAndCatalogs.departmentsTotal} /{" "}
                 {vm.data.organizationAndCatalogs.tourTypesTotal}
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-600 mt-1">
                 Hoạt động: {vm.data.organizationAndCatalogs.departmentsActive} ban •{" "}
                 {vm.data.organizationAndCatalogs.tourTypesActive} loại tour
               </p>
             </div>
 
-            <div className="dpv-card dpv-fade-up dpv-stagger-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <p className="text-xs font-semibold text-slate-500">Nhật ký kiểm toán</p>
-              <p className="text-3xl font-extrabold text-slate-900 mt-1">
+            <div className="dpv-card dpv-fade-up dpv-stagger-4 rounded-2xl border border-violet-100 bg-gradient-to-br from-white via-white to-violet-50/70 p-5 shadow-sm hover:shadow-md transition-all">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-violet-700">Nhật ký kiểm toán</p>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-100 text-sm">📜</span>
+              </div>
+              <p className="text-3xl font-extrabold text-violet-900 mt-2">
                 {vm.data.totalAuditLogs}
               </p>
               <Link
