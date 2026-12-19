@@ -346,7 +346,8 @@ namespace DPV.Application.Features.Tours.Commands;
         string TourId,
         string Action,
         string? IpAddress,
-        string? CorrelationId);
+        string? CorrelationId,
+        string? Reason = null);
 
     public sealed class TransitionManagerTourStatusCommandHandler
     {
@@ -379,18 +380,34 @@ namespace DPV.Application.Features.Tours.Commands;
                 throw new NotFoundAppException("TOUR_NOT_FOUND", "Không tìm thấy sản phẩm tour.");
             }
 
-            var (allowed, targetStatus, auditAction, clearRejection, message) = command.Action switch
+            var (allowed, targetStatus, auditAction, clearRejection, isReviewDecision, message) = command.Action switch
             {
                 ManagerRules.ActionSubmitTourForReview => (
                     ManagerRules.CanSubmitTourForReview(existing.Status),
                     ManagerRules.TourStatusPendingReview,
                     ManagerRules.ActionSubmitTourForReview,
                     true,
-                    "Đã gửi tour sang Trưởng ban duyệt."),
+                    false,
+                    "Đã gửi tour lên hàng chờ duyệt của Quản lý tổng / Admin."),
+                ManagerRules.ActionApproveTour => (
+                    ManagerRules.CanApproveTour(existing.Status),
+                    ManagerRules.TourStatusApproved,
+                    ManagerRules.ActionApproveTour,
+                    true,
+                    true,
+                    "Đã duyệt sản phẩm tour. Có thể công khai mở bán ngay."),
+                ManagerRules.ActionRejectTour => (
+                    ManagerRules.CanRejectTour(existing.Status),
+                    ManagerRules.TourStatusRejected,
+                    ManagerRules.ActionRejectTour,
+                    false,
+                    true,
+                    "Đã từ chối và yêu cầu chỉnh sửa sản phẩm tour."),
                 ManagerRules.ActionPublishTour => (
                     ManagerRules.CanPublishTour(existing.Status),
                     ManagerRules.TourStatusPublished,
                     ManagerRules.ActionPublishTour,
+                    false,
                     false,
                     "Đã công khai tour lên kênh Khách hàng."),
                 ManagerRules.ActionDiscontinueTour => (
@@ -398,15 +415,30 @@ namespace DPV.Application.Features.Tours.Commands;
                     ManagerRules.TourStatusDiscontinued,
                     ManagerRules.ActionDiscontinueTour,
                     false,
+                    false,
                     "Đã ngừng bán sản phẩm tour."),
                 ManagerRules.ActionReturnTourToDraft => (
                     ManagerRules.CanReturnTourToDraft(existing.Status),
                     ManagerRules.TourStatusDraft,
                     ManagerRules.ActionReturnTourToDraft,
                     false,
+                    false,
                     "Đã đưa tour về trạng thái Nháp để chỉnh sửa."),
                 _ => throw new BadRequestAppException("INVALID_TOUR_ACTION", "Thao tác trạng thái tour không hợp lệ.")
             };
+
+            string? normalizedReason = null;
+            if (string.Equals(command.Action, ManagerRules.ActionRejectTour, StringComparison.Ordinal))
+            {
+                normalizedReason = string.IsNullOrWhiteSpace(command.Reason) ? null : command.Reason.Trim();
+                if (string.IsNullOrWhiteSpace(normalizedReason) || normalizedReason.Length < 10 || normalizedReason.Length > 1000)
+                {
+                    throw new ValidationAppException(new Dictionary<string, string[]>
+                    {
+                        ["reason"] = ["Lý do từ chối / yêu cầu chỉnh sửa phải có độ dài từ 10 đến 1000 ký tự."]
+                    });
+                }
+            }
 
             if (!allowed)
             {
@@ -415,12 +447,15 @@ namespace DPV.Application.Features.Tours.Commands;
                     $"Không thể thực hiện thao tác khi tour đang ở trạng thái {existing.Status}.");
             }
 
+            var now = _dateTimeProvider.UtcNow;
             var transitioned = await _tourRepository.TryTransitionStatusAsync(
                 existing.TourId,
                 existing.Status,
                 targetStatus,
                 clearRejection,
-                cancellationToken);
+                cancellationToken,
+                rejectionReason: normalizedReason,
+                reviewedAtUtc: isReviewDecision ? now : null);
 
             if (!transitioned)
             {
@@ -429,7 +464,12 @@ namespace DPV.Application.Features.Tours.Commands;
                     "Trạng thái tour đã thay đổi bởi người dùng khác. Vui lòng tải lại.");
             }
 
-            var now = _dateTimeProvider.UtcNow;
+            var newData = new Dictionary<string, string?> { ["trang_thai"] = targetStatus };
+            if (!string.IsNullOrWhiteSpace(normalizedReason))
+            {
+                newData["ly_do_tu_choi"] = normalizedReason;
+            }
+
             await _auditLogRepository.CreateAsync(
                 new SystemAuditLog(
                     id: _auditLogRepository.GenerateId(),
@@ -438,7 +478,7 @@ namespace DPV.Application.Features.Tours.Commands;
                     tableName: ManagerRules.TourResourceType,
                     recordId: existing.TourId,
                     oldData: new Dictionary<string, string?> { ["trang_thai"] = existing.Status },
-                    newData: new Dictionary<string, string?> { ["trang_thai"] = targetStatus },
+                    newData: newData,
                     ipAddress: command.IpAddress,
                     createdAtUtc: now,
                     resourceType: ManagerRules.TourResourceType,

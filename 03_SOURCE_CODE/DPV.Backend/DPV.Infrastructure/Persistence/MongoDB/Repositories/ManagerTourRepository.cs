@@ -316,7 +316,9 @@ public sealed class ManagerTourRepository : IManagerTourRepository
         string expectedStatus,
         string targetStatus,
         bool clearRejectionReason,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? rejectionReason = null,
+        DateTime? reviewedAtUtc = null)
     {
         if (!ObjectId.TryParse(tourId, out var tourOid))
         {
@@ -331,6 +333,15 @@ public sealed class ManagerTourRepository : IManagerTourRepository
         if (clearRejectionReason)
         {
             update = update.Set(x => x.LyDoTuChoi, null);
+        }
+        else if (!string.IsNullOrWhiteSpace(rejectionReason))
+        {
+            update = update.Set(x => x.LyDoTuChoi, rejectionReason.Trim());
+        }
+
+        if (reviewedAtUtc.HasValue)
+        {
+            update = update.Set(x => x.NgayDuyet, reviewedAtUtc.Value);
         }
 
         var result = await Tours.UpdateOneAsync(filter, update, cancellationToken: cancellationToken);

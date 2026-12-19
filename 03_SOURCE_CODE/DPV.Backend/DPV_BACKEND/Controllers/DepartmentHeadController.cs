@@ -1,3 +1,4 @@
+using DPV.Application.Common.Exceptions;
 using DPV.Application.Features.Departures.DTOs;
 using DPV.Application.Features.Departures.Queries;
 using DPV.Application.Features.Departments.Queries;
@@ -179,47 +180,26 @@ public sealed class DepartmentHeadController : ControllerBase
     }
 
     [HttpPost("tours/{tourId}/approve")]
-    [ProducesResponseType(typeof(TourReviewActionResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ApiError), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiError), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<TourReviewActionResponse>> ApproveTour(
+    public Task<ActionResult<TourReviewActionResponse>> ApproveTour(
         [FromRoute] string tourId,
         CancellationToken cancellationToken = default)
     {
-        var result = await _approveTourHandler.HandleAsync(
-            new ApproveTourCommand(
-                TourId: tourId,
-                IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
-                CorrelationId: HttpContext.TraceIdentifier),
-            cancellationToken);
-
-        return Ok(MapActionResult(result));
+        throw new ForbiddenAppException(
+            "APPROVAL_ROLE_REQUIRED",
+            "Chỉ ADMIN và QUAN_LY_TONG được phép duyệt hoặc từ chối tour. Trưởng ban chỉ được phép đề xuất mở tour hoặc đợt khởi hành mới.");
     }
 
     [HttpPost("tours/{tourId}/request-changes")]
-    [ProducesResponseType(typeof(TourReviewActionResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ApiError), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiError), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<TourReviewActionResponse>> RequestTourChanges(
+    public Task<ActionResult<TourReviewActionResponse>> RequestTourChanges(
         [FromRoute] string tourId,
         [FromBody] RequestTourChangesRequest request,
         CancellationToken cancellationToken = default)
     {
-        var result = await _requestChangesHandler.HandleAsync(
-            new RequestTourChangesCommand(
-                TourId: tourId,
-                Reason: request.Reason,
-                IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
-                CorrelationId: HttpContext.TraceIdentifier),
-            cancellationToken);
-
-        return Ok(MapActionResult(result));
+        throw new ForbiddenAppException(
+            "APPROVAL_ROLE_REQUIRED",
+            "Chỉ ADMIN và QUAN_LY_TONG được phép duyệt hoặc từ chối tour. Trưởng ban chỉ được phép đề xuất mở tour hoặc đợt khởi hành mới.");
     }
 
     [HttpGet("departures")]

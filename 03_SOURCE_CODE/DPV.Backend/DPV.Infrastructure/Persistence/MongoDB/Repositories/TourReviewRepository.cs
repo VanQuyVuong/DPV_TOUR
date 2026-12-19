@@ -338,7 +338,7 @@ public sealed class TourReviewRepository : ITourReviewRepository
             Places: places,
             DeparturesSummary: departuresSummary,
             ReviewHistory: reviewHistory,
-            AllowedActions: TourReviewRules.GetAllowedReviewActions(tour.TrangThai),
+            AllowedActions: Array.Empty<string>(),
             CoverImageUrl: tour.AnhBia,
             Images: (tour.HinhAnh ?? [])
                 .OrderBy(i => i.ThuTu)

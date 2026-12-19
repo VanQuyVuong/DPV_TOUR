@@ -406,28 +406,43 @@ public sealed class ManagerController : ControllerBase
     public Task<ActionResult<ManagerTourActionResponse>> SubmitTour(
         [FromRoute] string tourId,
         CancellationToken cancellationToken = default) =>
-        RunTourTransitionAsync(tourId, ManagerRules.ActionSubmitTourForReview, cancellationToken);
+        RunTourTransitionAsync(tourId, ManagerRules.ActionSubmitTourForReview, null, cancellationToken);
+
+    [HttpPost("tours/{tourId}/approve")]
+    [ProducesResponseType(typeof(ManagerTourActionResponse), StatusCodes.Status200OK)]
+    public Task<ActionResult<ManagerTourActionResponse>> ApproveTour(
+        [FromRoute] string tourId,
+        CancellationToken cancellationToken = default) =>
+        RunTourTransitionAsync(tourId, ManagerRules.ActionApproveTour, null, cancellationToken);
+
+    [HttpPost("tours/{tourId}/reject")]
+    [ProducesResponseType(typeof(ManagerTourActionResponse), StatusCodes.Status200OK)]
+    public Task<ActionResult<ManagerTourActionResponse>> RejectTour(
+        [FromRoute] string tourId,
+        [FromBody] RequestTourChangesRequest request,
+        CancellationToken cancellationToken = default) =>
+        RunTourTransitionAsync(tourId, ManagerRules.ActionRejectTour, request?.Reason, cancellationToken);
 
     [HttpPost("tours/{tourId}/publish")]
     [ProducesResponseType(typeof(ManagerTourActionResponse), StatusCodes.Status200OK)]
     public Task<ActionResult<ManagerTourActionResponse>> PublishTour(
         [FromRoute] string tourId,
         CancellationToken cancellationToken = default) =>
-        RunTourTransitionAsync(tourId, ManagerRules.ActionPublishTour, cancellationToken);
+        RunTourTransitionAsync(tourId, ManagerRules.ActionPublishTour, null, cancellationToken);
 
     [HttpPost("tours/{tourId}/discontinue")]
     [ProducesResponseType(typeof(ManagerTourActionResponse), StatusCodes.Status200OK)]
     public Task<ActionResult<ManagerTourActionResponse>> DiscontinueTour(
         [FromRoute] string tourId,
         CancellationToken cancellationToken = default) =>
-        RunTourTransitionAsync(tourId, ManagerRules.ActionDiscontinueTour, cancellationToken);
+        RunTourTransitionAsync(tourId, ManagerRules.ActionDiscontinueTour, null, cancellationToken);
 
     [HttpPost("tours/{tourId}/return-to-draft")]
     [ProducesResponseType(typeof(ManagerTourActionResponse), StatusCodes.Status200OK)]
     public Task<ActionResult<ManagerTourActionResponse>> ReturnTourToDraft(
         [FromRoute] string tourId,
         CancellationToken cancellationToken = default) =>
-        RunTourTransitionAsync(tourId, ManagerRules.ActionReturnTourToDraft, cancellationToken);
+        RunTourTransitionAsync(tourId, ManagerRules.ActionReturnTourToDraft, null, cancellationToken);
 
     // ===== MGR-03: Departures, Itineraries & Guide Assignments =====
 
@@ -598,6 +613,7 @@ public sealed class ManagerController : ControllerBase
     private async Task<ActionResult<ManagerTourActionResponse>> RunTourTransitionAsync(
         string tourId,
         string action,
+        string? reason,
         CancellationToken cancellationToken)
     {
         var result = await _transitionTourHandler.HandleAsync(
@@ -605,7 +621,8 @@ public sealed class ManagerController : ControllerBase
                 tourId,
                 action,
                 HttpContext.Connection.RemoteIpAddress?.ToString(),
-                HttpContext.TraceIdentifier),
+                HttpContext.TraceIdentifier,
+                reason),
             cancellationToken);
 
         return Ok(new ManagerTourActionResponse(
