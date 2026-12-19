@@ -132,6 +132,40 @@ public sealed class AdminToursController(
         return Ok(MapDecision(result));
     }
 
+    [HttpPost("{tourId}/publish")]
+    [ProducesResponseType(typeof(TourReviewActionResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TourReviewActionResponse>> PublishTour(
+        [FromRoute] string tourId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await decisionHandler.HandleAsync(
+            new AdminTourDecisionCommand(tourId, "CONG_KHAI", IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), CorrelationId: HttpContext.TraceIdentifier),
+            cancellationToken);
+        return Ok(MapDecision(result));
+    }
+
+    [HttpPost("{tourId}/discontinue")]
+    [ProducesResponseType(typeof(TourReviewActionResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TourReviewActionResponse>> DiscontinueTour(
+        [FromRoute] string tourId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await decisionHandler.HandleAsync(
+            new AdminTourDecisionCommand(tourId, "NGUNG_BAN", IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), CorrelationId: HttpContext.TraceIdentifier),
+            cancellationToken);
+        return Ok(MapDecision(result));
+    }
+
     [HttpPost]
     [ProducesResponseType(typeof(AdminTourWriteResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]

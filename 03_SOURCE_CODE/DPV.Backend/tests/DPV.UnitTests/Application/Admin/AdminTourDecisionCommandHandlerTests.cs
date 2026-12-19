@@ -41,6 +41,52 @@ public sealed class AdminTourDecisionCommandHandlerTests
                 "507f1f77bcf86cd799439011", TourReviewRules.TourRejectedStatus, "ngắn")));
     }
 
+    [Fact]
+    public async Task AdminCanPublishApprovedTour_AndDecisionIsAudited()
+    {
+        var now = DateTime.UtcNow;
+        var tours = new FakeTours(Detail(TourReviewRules.TourApprovedStatus));
+        var audit = new FakeAudit();
+        var handler = new AdminTourDecisionCommandHandler(
+            new FakeUser("admin-1"), tours, new FakeAccounts(), audit, new FakeUnitOfWork(), new FakeClock(now));
+
+        var result = await handler.HandleAsync(new AdminTourDecisionCommand(
+            "507f1f77bcf86cd799439011", TourReviewRules.TourPublishedStatus));
+
+        Assert.Equal(TourReviewRules.TourPublishedStatus, result.Status);
+        Assert.Equal(TourReviewRules.ActionPublishTour, Assert.Single(audit.Items).Action);
+        Assert.Equal(TourReviewRules.TourPublishedStatus, tours.CurrentStatus);
+    }
+
+    [Fact]
+    public async Task AdminCannotPublishPendingTour_ThrowsConflict()
+    {
+        var handler = new AdminTourDecisionCommandHandler(
+            new FakeUser("admin-1"), new FakeTours(Detail(TourReviewRules.TourPendingReviewStatus)),
+            new FakeAccounts(), new FakeAudit(), new FakeUnitOfWork(), new FakeClock(DateTime.UtcNow));
+
+        await Assert.ThrowsAsync<DPV.Application.Common.Exceptions.ConflictAppException>(() =>
+            handler.HandleAsync(new AdminTourDecisionCommand(
+                "507f1f77bcf86cd799439011", TourReviewRules.TourPublishedStatus)));
+    }
+
+    [Fact]
+    public async Task AdminCanDiscontinuePublishedTour_AndDecisionIsAudited()
+    {
+        var now = DateTime.UtcNow;
+        var tours = new FakeTours(Detail(TourReviewRules.TourPublishedStatus));
+        var audit = new FakeAudit();
+        var handler = new AdminTourDecisionCommandHandler(
+            new FakeUser("admin-1"), tours, new FakeAccounts(), audit, new FakeUnitOfWork(), new FakeClock(now));
+
+        var result = await handler.HandleAsync(new AdminTourDecisionCommand(
+            "507f1f77bcf86cd799439011", TourReviewRules.TourDiscontinuedStatus));
+
+        Assert.Equal(TourReviewRules.TourDiscontinuedStatus, result.Status);
+        Assert.Equal(TourReviewRules.ActionDiscontinueTour, Assert.Single(audit.Items).Action);
+        Assert.Equal(TourReviewRules.TourDiscontinuedStatus, tours.CurrentStatus);
+    }
+
     private static TourReviewDetailDto Detail(string status) => new(
         "507f1f77bcf86cd799439011", "TOUR-01", "Tour kiểm thử", null, null, 2, 1,
         1_000_000m, null, null, 1, 20, "507f1f77bcf86cd799439012", "Ban thử",

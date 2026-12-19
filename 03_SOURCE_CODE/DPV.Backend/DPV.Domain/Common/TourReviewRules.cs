@@ -10,6 +10,8 @@ public static class TourReviewRules
     public const string TourResourceType = "TOUR";
     public const string ActionApproveTour = "APPROVE_TOUR";
     public const string ActionRequestTourChanges = "REQUEST_TOUR_CHANGES";
+    public const string ActionPublishTour = "PUBLISH_TOUR";
+    public const string ActionDiscontinueTour = "DISCONTINUE_TOUR";
 
     public const string DepartmentLeaderPosition = "TRUONG_BAN";
     public const string AssignmentActiveStatus = "DANG_THAM_GIA";
@@ -73,6 +75,13 @@ public static class TourReviewRules
 
     public static bool CanRequestChanges(string? currentStatus) =>
         string.Equals(currentStatus, TourPendingReviewStatus, StringComparison.Ordinal);
+
+    public static bool CanPublish(string? currentStatus) =>
+        string.Equals(currentStatus, TourApprovedStatus, StringComparison.Ordinal);
+
+    public static bool CanDiscontinue(string? currentStatus) =>
+        string.Equals(currentStatus, TourPublishedStatus, StringComparison.Ordinal) ||
+        string.Equals(currentStatus, TourApprovedStatus, StringComparison.Ordinal);
 
     public static IReadOnlyList<string> GetAllowedReviewActions(string? currentStatus) =>
         CanApprove(currentStatus)
