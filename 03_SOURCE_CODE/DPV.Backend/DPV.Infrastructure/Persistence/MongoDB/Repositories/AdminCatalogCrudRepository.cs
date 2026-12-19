@@ -394,9 +394,9 @@ public sealed class AdminCatalogCrudRepository(MongoDbContext context) : IAdminC
             ["ngay_ket_thuc"] = endUtc,
             ["so_cho_toi_da"] = record.MaxSeats,
             ["so_cho_da_dat"] = 0,
-            ["gia_nguoi_lon"] = adultPrice,
-            ["gia_tre_em"] = childPrice.HasValue ? childPrice.Value : BsonNull.Value,
-            ["gia_em_be"] = infantPrice.HasValue ? infantPrice.Value : BsonNull.Value,
+            ["gia_nguoi_lon"] = new BsonDecimal128(adultPrice),
+            ["gia_tre_em"] = childPrice.HasValue ? new BsonDecimal128(childPrice.Value) : BsonNull.Value,
+            ["gia_em_be"] = infantPrice.HasValue ? new BsonDecimal128(infantPrice.Value) : BsonNull.Value,
             ["trang_thai"] = "MO_DANG_KY",
             ["ngay_tao"] = DateTime.UtcNow
         };

@@ -45,8 +45,8 @@ public sealed class BookingCancellationRepository(MongoDbContext context) : IBoo
             .Set("trang_thai", "DA_HUY")
             .Set("ly_do_huy", input.Reason)
             .Set("thoi_gian_huy", input.CancelledAtUtc)
-            .Set("phi_huy", input.FeeAmount)
-            .Set("so_tien_hoan", input.RefundAmount)
+            .Set("phi_huy", new BsonDecimal128(input.FeeAmount))
+            .Set("so_tien_hoan", new BsonDecimal128(input.RefundAmount))
             .Set("phan_tram_phi_huy", input.FeePercent)
             .Set("phan_tram_hoan_tien", input.RefundPercent);
 
@@ -94,8 +94,8 @@ public sealed class BookingCancellationRepository(MongoDbContext context) : IBoo
             {
                 ["_id"] = ObjectId.GenerateNewId(),
                 ["booking_id"] = bookingOid,
-                ["so_tien_hoan"] = input.RefundAmount,
-                ["phi_huy"] = input.FeeAmount,
+                ["so_tien_hoan"] = new BsonDecimal128(input.RefundAmount),
+                ["phi_huy"] = new BsonDecimal128(input.FeeAmount),
                 ["phan_tram_hoan"] = input.RefundPercent,
                 ["ly_do"] = input.Reason,
                 ["trang_thai"] = "CHO_XU_LY",
