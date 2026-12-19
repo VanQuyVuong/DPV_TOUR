@@ -23,15 +23,18 @@ public sealed class AdminAccountsController : ControllerBase
     private readonly GetAccountsQueryHandler _getAccountsHandler;
     private readonly GetAccountDetailQueryHandler _getAccountDetailHandler;
     private readonly UpdateAccountStatusCommandHandler _updateAccountStatusHandler;
+    private readonly AdminAccountCrudCommandHandler _crudHandler;
 
     public AdminAccountsController(
         GetAccountsQueryHandler getAccountsHandler,
         GetAccountDetailQueryHandler getAccountDetailHandler,
-        UpdateAccountStatusCommandHandler updateAccountStatusHandler)
+        UpdateAccountStatusCommandHandler updateAccountStatusHandler,
+        AdminAccountCrudCommandHandler crudHandler)
     {
         _getAccountsHandler = getAccountsHandler;
         _getAccountDetailHandler = getAccountDetailHandler;
         _updateAccountStatusHandler = updateAccountStatusHandler;
+        _crudHandler = crudHandler;
     }
 
     [HttpGet]
@@ -179,5 +182,70 @@ public sealed class AdminAccountsController : ControllerBase
             UpdatedAtUtc: result.UpdatedAtUtc,
             AuditLogId: result.AuditLogId,
             Message: result.Message));
+    }
+
+    [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateAccount(
+        [FromBody] CreateAdminAccountRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _crudHandler.CreateAsync(
+            new CreateAdminAccountCommand(
+                Username: request.Username,
+                Email: request.Email,
+                Password: request.Password,
+                PhoneNumber: request.PhoneNumber,
+                FullName: request.FullName,
+                RoleCodes: request.RoleCodes,
+                IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+                CorrelationId: HttpContext.TraceIdentifier),
+            cancellationToken);
+
+        return StatusCode(StatusCodes.Status201Created, result);
+    }
+
+    [HttpPut("{accountId}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateAccount(
+        [FromRoute] string accountId,
+        [FromBody] UpdateAdminAccountRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _crudHandler.UpdateAsync(
+            new UpdateAdminAccountCommand(
+                AccountId: accountId,
+                Email: request.Email,
+                PhoneNumber: request.PhoneNumber,
+                NewPassword: request.NewPassword,
+                FullName: request.FullName,
+                IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+                CorrelationId: HttpContext.TraceIdentifier),
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpDelete("{accountId}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteAccount(
+        [FromRoute] string accountId,
+        CancellationToken cancellationToken = default)
+    {
+        await _crudHandler.DeleteAsync(
+            new DeleteAdminAccountCommand(
+                AccountId: accountId,
+                IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+                CorrelationId: HttpContext.TraceIdentifier),
+            cancellationToken);
+
+        return NoContent();
     }
 }

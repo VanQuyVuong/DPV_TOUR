@@ -23,17 +23,20 @@ public sealed class AdminRolesController : ControllerBase
     private readonly GetAccountRoleAssignmentsQueryHandler _getAccountRolesHandler;
     private readonly AssignAccountRoleCommandHandler _assignRoleHandler;
     private readonly RevokeAccountRoleCommandHandler _revokeRoleHandler;
+    private readonly AdminRoleCrudCommandHandler _roleCrudHandler;
 
     public AdminRolesController(
         GetRoleCatalogQueryHandler getRoleCatalogHandler,
         GetAccountRoleAssignmentsQueryHandler getAccountRolesHandler,
         AssignAccountRoleCommandHandler assignRoleHandler,
-        RevokeAccountRoleCommandHandler revokeRoleHandler)
+        RevokeAccountRoleCommandHandler revokeRoleHandler,
+        AdminRoleCrudCommandHandler roleCrudHandler)
     {
         _getRoleCatalogHandler = getRoleCatalogHandler;
         _getAccountRolesHandler = getAccountRolesHandler;
         _assignRoleHandler = assignRoleHandler;
         _revokeRoleHandler = revokeRoleHandler;
+        _roleCrudHandler = roleCrudHandler;
     }
 
     [HttpGet("roles")]
@@ -66,6 +69,65 @@ public sealed class AdminRolesController : ControllerBase
                             Description: p.Description))
                         .ToList()))
                 .ToList()));
+    }
+
+    [HttpPost("roles")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateRole(
+        [FromBody] CreateAdminRoleRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _roleCrudHandler.CreateAsync(
+            new CreateAdminRoleCommand(
+                RoleCode: request.RoleCode,
+                RoleName: request.RoleName,
+                Description: request.Description,
+                IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+                CorrelationId: HttpContext.TraceIdentifier),
+            cancellationToken);
+
+        return StatusCode(StatusCodes.Status201Created, result);
+    }
+
+    [HttpPut("roles/{roleId}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateRole(
+        [FromRoute] string roleId,
+        [FromBody] UpdateAdminRoleRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _roleCrudHandler.UpdateAsync(
+            new UpdateAdminRoleCommand(
+                RoleId: roleId,
+                RoleName: request.RoleName,
+                Description: request.Description,
+                IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+                CorrelationId: HttpContext.TraceIdentifier),
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpDelete("roles/{roleId}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteRole(
+        [FromRoute] string roleId,
+        CancellationToken cancellationToken = default)
+    {
+        await _roleCrudHandler.DeleteAsync(
+            new DeleteAdminRoleCommand(
+                RoleId: roleId,
+                IpAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+                CorrelationId: HttpContext.TraceIdentifier),
+            cancellationToken);
+
+        return NoContent();
     }
 
     [HttpGet("accounts/{accountId}/roles")]

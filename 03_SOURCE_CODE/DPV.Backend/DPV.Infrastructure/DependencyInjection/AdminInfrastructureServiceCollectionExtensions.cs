@@ -20,6 +20,7 @@ public static class AdminInfrastructureServiceCollectionExtensions
         services.AddScoped<IAdminProfileRepository, AdminProfileRepository>();
         services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
         services.AddScoped<IAdminTourManagementRepository, AdminTourManagementRepository>();
+        services.AddScoped<IAdminCrudRepository, AdminCrudRepository>();
 
         return services;
     }
