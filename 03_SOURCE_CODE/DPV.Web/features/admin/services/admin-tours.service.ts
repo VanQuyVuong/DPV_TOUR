@@ -39,6 +39,20 @@ export function rejectAdminTour(accessToken: string, tourId: string, reason: str
   });
 }
 
+export function publishAdminTour(accessToken: string, tourId: string): Promise<void> {
+  return apiRequest<void>(`/api/v1/admin/tours/${encodeURIComponent(tourId)}/publish`, {
+    method: "POST",
+    accessToken,
+  });
+}
+
+export function discontinueAdminTour(accessToken: string, tourId: string): Promise<void> {
+  return apiRequest<void>(`/api/v1/admin/tours/${encodeURIComponent(tourId)}/discontinue`, {
+    method: "POST",
+    accessToken,
+  });
+}
+
 export function createAdminTour(accessToken: string, payload: AdminTourWritePayload): Promise<AdminTourWriteResult> {
   return apiRequest<AdminTourWriteResult>("/api/v1/admin/tours", { method: "POST", accessToken, body: payload });
 }

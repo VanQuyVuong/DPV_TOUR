@@ -5,7 +5,7 @@ import { AuthApiError } from "@/lib/api/auth-client";
 import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import { useToast } from "@/components/ui/DpvToast";
 import { formatVnd, TourStatusBadge } from "@/features/department-head/components/TourStatusBadge";
-import { approveAdminTour, fetchAdminTourDetail, rejectAdminTour } from "../services/admin-tours.service";
+import { approveAdminTour, discontinueAdminTour, fetchAdminTourDetail, publishAdminTour, rejectAdminTour } from "../services/admin-tours.service";
 import type { AdminTourDetail } from "../types/admin-tours.types";
 
 function formatDate(value: string | null | undefined) {
@@ -31,17 +31,28 @@ export function AdminTourDetailModal({
   const [rejectReason, setRejectReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  async function submitDecision(approve: boolean) {
+  async function submitDecision(action: "approve" | "reject" | "publish" | "discontinue") {
     if (!detail) return;
     setSubmitting(true);
     setError(null);
     try {
-      if (approve) await approveAdminTour(accessToken, detail.tourId);
-      else await rejectAdminTour(accessToken, detail.tourId, rejectReason.trim());
-      showToast({ variant: "success", title: approve ? "Đã duyệt tour" : "Đã từ chối tour", description: detail.name });
+      if (action === "approve") await approveAdminTour(accessToken, detail.tourId);
+      else if (action === "reject") await rejectAdminTour(accessToken, detail.tourId, rejectReason.trim());
+      else if (action === "publish") await publishAdminTour(accessToken, detail.tourId);
+      else await discontinueAdminTour(accessToken, detail.tourId);
+
+      const title =
+        action === "approve"
+          ? "Đã duyệt tour"
+          : action === "reject"
+            ? "Đã từ chối tour"
+            : action === "publish"
+              ? "Đã công khai tour"
+              : "Đã ngừng bán tour";
+      showToast({ variant: "success", title, description: detail.name });
       onDecision();
     } catch (reason) {
-      setError(reason instanceof AuthApiError ? reason.message : "Không thể lưu quyết định duyệt tour.");
+      setError(reason instanceof AuthApiError ? reason.message : "Không thể cập nhật trạng thái tour.");
     } finally {
       setSubmitting(false);
     }
@@ -59,17 +70,19 @@ export function AdminTourDetailModal({
   }, [accessToken, tourId]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="admin-tour-detail-title" className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div className="dpv-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="admin-tour-detail-title" className="dpv-scale-in flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-7">
           <div><p className="text-xs font-bold uppercase tracking-wide text-blue-700">ADM-06 · Hồ sơ tour</p><h2 id="admin-tour-detail-title" className="mt-1 text-xl font-bold text-slate-900">{detail?.name ?? "Chi tiết tour"}</h2>{detail ? <p className="mt-1 text-sm text-slate-500">{detail.code}</p> : null}</div>
-          <button type="button" onClick={onClose} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold hover:bg-slate-50">Đóng</button>
+          <button type="button" onClick={onClose} className="dpv-btn rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold hover:bg-slate-50 cursor-pointer">Đóng</button>
         </header>
         <div className="overflow-y-auto p-5 sm:p-7">
           {!detail && !error ? <div className="space-y-3" aria-busy="true"><div className="dpv-skeleton h-40 rounded-xl"/><div className="dpv-skeleton h-56 rounded-xl"/></div> : null}
           {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p> : null}
           {detail ? <div className="space-y-7">
-            {detail.status === "CHO_DUYET" ? <section className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><div><h3 className="text-sm font-bold text-amber-950">Tour đang chờ quyết định của Admin</h3><p className="mt-1 text-xs text-amber-800">Admin có thể duyệt hoặc từ chối trực tiếp. Quyết định được ghi vào nhật ký hệ thống.</p></div><div className="flex flex-wrap items-end gap-2"><button type="button" disabled={submitting} onClick={() => void submitDecision(true)} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">{submitting ? "Đang lưu…" : "Duyệt tour"}</button><div className="flex items-end gap-2"><label className="sr-only" htmlFor="admin-tour-reject-reason">Lý do từ chối</label><input id="admin-tour-reject-reason" value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} minLength={10} maxLength={1000} placeholder="Lý do từ chối (ít nhất 10 ký tự)" className="w-64 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"/><button type="button" disabled={submitting || rejectReason.trim().length < 10} onClick={() => void submitDecision(false)} className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">Từ chối</button></div></div></section> : null}
+            {detail.status === "CHO_DUYET" ? <section className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><div><h3 className="text-sm font-bold text-amber-950">Tour đang chờ quyết định của Admin</h3><p className="mt-1 text-xs text-amber-800">Admin có thể duyệt hoặc từ chối trực tiếp. Quyết định được ghi vào nhật ký hệ thống.</p></div><div className="flex flex-wrap items-end gap-2"><button type="button" disabled={submitting} onClick={() => void submitDecision("approve")} className="dpv-btn rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer">{submitting ? "Đang lưu…" : "Duyệt tour"}</button><div className="flex items-end gap-2"><label className="sr-only" htmlFor="admin-tour-reject-reason">Lý do từ chối</label><input id="admin-tour-reject-reason" value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} minLength={10} maxLength={1000} placeholder="Lý do từ chối (ít nhất 10 ký tự)" className="w-64 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"/><button type="button" disabled={submitting || rejectReason.trim().length < 10} onClick={() => void submitDecision("reject")} className="dpv-btn rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 cursor-pointer">Từ chối</button></div></div></section> : null}
+            {detail.status === "DA_DUYET" ? <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50 p-4"><div><h3 className="text-sm font-bold text-blue-950">Tour đã được duyệt — Sẵn sàng công khai</h3><p className="mt-1 text-xs text-blue-800">Chuyển sang trạng thái Công khai (CONG_KHAI) để khách hàng thấy các đợt mở bán của tour này.</p></div><div className="flex flex-wrap items-center gap-2"><button type="button" disabled={submitting} onClick={() => void submitDecision("publish")} className="dpv-btn rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 cursor-pointer">{submitting ? "Đang xử lý…" : "Công khai tour"}</button><button type="button" disabled={submitting} onClick={() => void submitDecision("discontinue")} className="dpv-btn rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer">Ngừng bán</button></div></section> : null}
+            {detail.status === "CONG_KHAI" ? <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4"><div><h3 className="text-sm font-bold text-emerald-950">Tour đang công khai bán trên hệ thống</h3><p className="mt-1 text-xs text-emerald-800">Bạn có thể ngừng bán (NGUNG_BAN) bất kỳ lúc nào mà vẫn giữ nguyên lịch sử đợt khởi hành và booking.</p></div><button type="button" disabled={submitting} onClick={() => void submitDecision("discontinue")} className="dpv-btn rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer">{submitting ? "Đang xử lý…" : "Ngừng bán tour"}</button></section> : null}
             <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-3"><TourStatusBadge status={detail.status}/><span className="text-sm text-slate-600">{detail.tourTypeName} · {detail.days} ngày {detail.nights} đêm</span></div>

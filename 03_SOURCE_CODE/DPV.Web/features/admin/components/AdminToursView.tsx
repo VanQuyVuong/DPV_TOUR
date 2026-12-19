@@ -42,7 +42,6 @@ export function AdminToursView() {
         if (!active) return;
         setData(result);
         setError(null);
-        showToast({ variant: "success", title: "Đã tải danh sách tour", description: `${result.totalCount} tour` });
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -59,7 +58,7 @@ export function AdminToursView() {
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [accessToken, search, status, page, refresh, reportForbidden, router, showToast]);
+  }, [accessToken, search, status, page, refresh, reportForbidden, router]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
