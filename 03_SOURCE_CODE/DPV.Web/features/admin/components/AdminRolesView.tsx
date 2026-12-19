@@ -9,6 +9,9 @@ import {
 } from "@/lib/api/auth-client";
 import { useAdminRoles } from "../hooks/useAdminRoles";
 import { useAdminAuth } from "./AdminAuthContext";
+import { AdminRoleCrudModal } from "./AdminRoleCrudModal";
+import { deleteAdminRole } from "../services/admin-roles.service";
+import type { AdminRoleCatalogItem } from "../types/admin-roles.types";
 
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -29,6 +32,28 @@ export function AdminRolesView() {
   const [assignReason, setAssignReason] = useState("");
   const [revokeTargetRole, setRevokeTargetRole] = useState<string | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [editRoleTarget, setEditRoleTarget] = useState<AdminRoleCatalogItem | null>(null);
+  const [deletingRoleId, setDeletingRoleId] = useState<string | null>(null);
+
+  const handleDeleteRole = async (role: AdminRoleCatalogItem) => {
+    if (!window.confirm(`Bạn có chắc muốn xóa vai trò "${role.roleCode}" (${role.roleName}) không?`)) {
+      return;
+    }
+    setDeletingRoleId(role.roleId);
+    try {
+      await deleteAdminRole(accessToken, role.roleId);
+      showToast({ variant: "success", title: `Đã xóa vai trò ${role.roleCode}` });
+      vm.refreshAll();
+    } catch (err) {
+      showToast({
+        variant: "error",
+        title: err instanceof Error ? err.message : "Không thể xóa vai trò.",
+      });
+    } finally {
+      setDeletingRoleId(null);
+    }
+  };
 
   const handleAccountSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -91,14 +116,26 @@ export function AdminRolesView() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={vm.refreshAll}
-          disabled={vm.catalogLoading}
-          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-        >
-          {vm.catalogLoading ? "Đang tải..." : "Làm mới dữ liệu"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEditRoleTarget(null);
+              setRoleModalOpen(true);
+            }}
+            className="dpv-btn rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 shadow-xs cursor-pointer"
+          >
+            + Thêm vai trò
+          </button>
+          <button
+            type="button"
+            onClick={vm.refreshAll}
+            disabled={vm.catalogLoading}
+            className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          >
+            {vm.catalogLoading ? "Đang tải..." : "Làm mới dữ liệu"}
+          </button>
+        </div>
       </div>
 
       {vm.banner ? (
@@ -166,10 +203,13 @@ export function AdminRolesView() {
                   <th className="px-4 py-3 text-right">TK hoạt động</th>
                   <th className="px-4 py-3 text-right">Tổng gán hiệu lực</th>
                   <th className="px-5 py-3">Quyền gắn kèm (QUYEN)</th>
+                  <th className="px-5 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
-                {vm.catalog.map((role) => (
+                {vm.catalog.map((role) => {
+                  const isSystemRole = (OFFICIAL_ROLE_CODES as readonly string[]).includes(role.roleCode);
+                  return (
                   <tr key={role.roleId} className="dpv-row-hover">
                     <td className="px-5 py-3">
                       <span className="inline-flex rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">
@@ -207,8 +247,36 @@ export function AdminRolesView() {
                         </div>
                       )}
                     </td>
+                    <td className="whitespace-nowrap px-5 py-3 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditRoleTarget(role);
+                            setRoleModalOpen(true);
+                          }}
+                          className="dpv-btn rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
+                        >
+                          Sửa
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSystemRole || deletingRoleId === role.roleId}
+                          title={isSystemRole ? "Không thể xóa vai trò cốt lõi của hệ thống" : "Xóa vai trò"}
+                          onClick={() => void handleDeleteRole(role)}
+                          className={`dpv-btn rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                            isSystemRole
+                              ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                              : "bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 cursor-pointer"
+                          }`}
+                        >
+                          {deletingRoleId === role.roleId ? "..." : "Xóa"}
+                        </button>
+                      </div>
+                    </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -569,6 +637,17 @@ export function AdminRolesView() {
           ) : null}
         </section>
       </div>
+
+      {roleModalOpen ? (
+        <AdminRoleCrudModal
+          key={editRoleTarget?.roleId ?? "new"}
+          open={roleModalOpen}
+          accessToken={accessToken}
+          editTarget={editRoleTarget}
+          onClose={() => setRoleModalOpen(false)}
+          onSaved={vm.refreshAll}
+        />
+      ) : null}
     </div>
   );
 }

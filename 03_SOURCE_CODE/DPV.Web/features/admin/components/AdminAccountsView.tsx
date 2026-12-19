@@ -16,9 +16,11 @@ import {
   type AdminAccountSummary,
 } from "../types/admin-accounts.types";
 import { AccountDetailModal } from "./AccountDetailModal";
+import { AdminAccountCrudModal } from "./AdminAccountCrudModal";
 import { AdminRolesView } from "./AdminRolesView";
 import { AccountStatusDialog } from "./AccountStatusDialog";
 import { useAdminAuth } from "./AdminAuthContext";
+import { deleteAdminAccount } from "../services/admin-accounts.service";
 
 function formatShortDate(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -51,9 +53,31 @@ function detailToSummary(detail: AdminAccountDetail): AdminAccountSummary {
 
 export function AdminAccountsView() {
   const [activeManagementTab, setActiveManagementTab] = useState<"accounts" | "roles">("accounts");
+  const [crudModalOpen, setCrudModalOpen] = useState(false);
+  const [editAccountTarget, setEditAccountTarget] = useState<AdminAccountSummary | null>(null);
+  const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null);
   const { showToast } = useToast();
   const { accessToken, workspace, reportForbidden } = useAdminAuth();
   const vm = useAdminAccounts(accessToken, reportForbidden);
+
+  const handleDeleteAccount = async (account: AdminAccountSummary) => {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa tài khoản "${account.username}" (${account.email}) không?`)) {
+      return;
+    }
+    setDeletingAccountId(account.accountId);
+    try {
+      await deleteAdminAccount(accessToken, account.accountId);
+      showToast({ variant: "success", title: `Đã xóa tài khoản ${account.username}` });
+      void vm.reload();
+    } catch (err) {
+      showToast({
+        variant: "error",
+        title: err instanceof Error ? err.message : "Không thể xóa tài khoản.",
+      });
+    } finally {
+      setDeletingAccountId(null);
+    }
+  };
 
   const handleConfirmStatusChange = async (reason: string) => {
     const target = vm.statusTarget;
@@ -138,14 +162,26 @@ export function AdminAccountsView() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void vm.reload()}
-          disabled={vm.loading}
-          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-        >
-          {vm.loading ? "Đang tải..." : "Làm mới dữ liệu"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEditAccountTarget(null);
+              setCrudModalOpen(true);
+            }}
+            className="dpv-btn rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 shadow-xs cursor-pointer"
+          >
+            + Thêm tài khoản
+          </button>
+          <button
+            type="button"
+            onClick={() => void vm.reload()}
+            disabled={vm.loading}
+            className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          >
+            {vm.loading ? "Đang tải..." : "Làm mới dữ liệu"}
+          </button>
+        </div>
       </div>
 
       {/* Feedback Toast Banner */}
@@ -436,9 +472,19 @@ export function AdminAccountsView() {
                             <button
                               type="button"
                               onClick={() => void vm.openDetail(account.accountId)}
-                              className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              className="dpv-btn rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
                             >
                               Chi tiết
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditAccountTarget(account);
+                                setCrudModalOpen(true);
+                              }}
+                              className="dpv-btn rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
+                            >
+                              Sửa
                             </button>
                             <button
                               type="button"
@@ -449,15 +495,28 @@ export function AdminAccountsView() {
                                   : undefined
                               }
                               onClick={() => vm.openStatusDialog(account)}
-                              className={`dpv-btn rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                              className={`dpv-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
                                 isSelf && !isLocked
                                   ? "bg-slate-100 text-slate-400 cursor-not-allowed"
                                   : isLocked
                                     ? "bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
-                                    : "bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 cursor-pointer"
+                                    : "bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer"
                               }`}
                             >
                               {isLocked ? "Mở khóa" : "Khóa"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isSelf || deletingAccountId === account.accountId}
+                              title={isSelf ? "Không thể tự xóa tài khoản đang đăng nhập" : "Xóa tài khoản"}
+                              onClick={() => void handleDeleteAccount(account)}
+                              className={`dpv-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                                isSelf
+                                  ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                                  : "bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 cursor-pointer"
+                              }`}
+                            >
+                              {deletingAccountId === account.accountId ? "..." : "Xóa"}
                             </button>
                           </div>
                         </td>
@@ -519,6 +578,17 @@ export function AdminAccountsView() {
         onCancel={vm.closeStatusDialog}
         onConfirm={handleConfirmStatusChange}
       />
+
+      {crudModalOpen ? (
+        <AdminAccountCrudModal
+          key={editAccountTarget?.accountId ?? "new"}
+          open={crudModalOpen}
+          accessToken={accessToken}
+          editTarget={editAccountTarget}
+          onClose={() => setCrudModalOpen(false)}
+          onSaved={() => void vm.reload()}
+        />
+      ) : null}
       </>
       )}
       </div>
