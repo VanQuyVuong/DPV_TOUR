@@ -183,10 +183,14 @@ export default function KhachHangTourDetailPage() {
     });
   }
 
-  const destinationSummary =
-    tour.destinations.length > 0
-      ? tour.destinations.map((d) => d.placeName).join(", ")
-      : meta.destinationCountry || "Theo lịch trình chương trình";
+  const destinationSummary = (() => {
+    const spots = [
+      ...tour.destinations.map((d) => d.placeName),
+      ...(meta.customPlaces ?? []),
+    ].filter(Boolean);
+    if (spots.length > 0) return spots.join(" • ");
+    return [meta.destinationProvince, meta.destinationCountry].filter(Boolean).join(", ") || "Theo lịch trình chương trình";
+  })();
 
   return (
     <div className="space-y-6 dpv-fade-up pb-12">

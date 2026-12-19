@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { CulturalTravelBannerDecor } from "@/components/ui/CulturalTravelBannerDecor";
 import { useToast } from "@/components/ui/DpvToast";
 import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import { WishlistButton } from "@/components/ui/WishlistButton";
@@ -52,6 +53,7 @@ export default function KhachHangExploreToursPage() {
 
   const [destinations, setDestinations] = useState<PublicDestinationsCatalog>({
     countries: [],
+    provinces: [],
     places: [],
   });
   const [selectedCountry, setSelectedCountry] = useState<string>("");
@@ -254,8 +256,8 @@ export default function KhachHangExploreToursPage() {
 
   return (
     <div className="space-y-6 dpv-fade-up">
-      {/* Dynamic Destination Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-700 via-blue-700 to-indigo-700 text-white shadow-lg min-h-[220px] flex flex-col justify-end">
+      {/* Dynamic Destination Hero Banner with Cultural Travel Animations */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-600 via-indigo-600 via-55% to-amber-500 text-white shadow-xl shadow-sky-600/20 min-h-[250px] flex flex-col justify-end">
         {heroBannerImage ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -264,7 +266,8 @@ export default function KhachHangExploreToursPage() {
             className="absolute inset-0 h-full w-full object-cover transition-all duration-700"
           />
         ) : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/45 to-sky-900/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-indigo-950/45 to-sky-900/25" />
+        <CulturalTravelBannerDecor variant="customer" />
 
         <div className="relative p-6 sm:p-8 space-y-3 max-w-3xl">
           <div className="flex flex-wrap items-center gap-2">

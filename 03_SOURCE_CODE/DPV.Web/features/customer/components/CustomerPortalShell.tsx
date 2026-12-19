@@ -9,11 +9,11 @@ import { useCustomerGuard } from "../hooks/useCustomerGuard";
 import { readCustomerCart } from "../services/customer-cart.storage";
 
 const NAV_ITEMS = [
-  { href: "/role/khach-hang", label: "Khám phá Chuyến đi" },
-  { href: "/role/khach-hang/wishlist", label: "Yêu thích" },
-  { href: "/role/khach-hang/cart", label: "Giỏ hàng" },
-  { href: "/role/khach-hang/bookings", label: "Booking của tôi" },
-  { href: "/role/khach-hang/profile", label: "Hồ sơ cá nhân" },
+  { href: "/role/khach-hang", label: "Khám phá", icon: "🧭" },
+  { href: "/role/khach-hang/wishlist", label: "Yêu thích", icon: "💖" },
+  { href: "/role/khach-hang/cart", label: "Giỏ hàng", icon: "🛒" },
+  { href: "/role/khach-hang/bookings", label: "Booking của tôi", icon: "🎫" },
+  { href: "/role/khach-hang/profile", label: "Hồ sơ", icon: "👤" },
 ];
 
 export function CustomerPortalShell({ children }: { children: ReactNode }) {
@@ -70,19 +70,25 @@ export function CustomerPortalShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md shadow-2xs print:hidden">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-          <Link href="/role/khach-hang" className="group flex items-center gap-2 shrink-0">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-xs font-extrabold text-white transition-transform duration-200 group-hover:scale-105">
-              DPV
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/45 via-sky-50/40 to-emerald-50/45 text-slate-900">
+      <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-rose-500 via-sky-500 to-emerald-500 print:hidden" />
+      <header className="sticky top-0 z-30 border-b border-amber-100/80 bg-white/92 backdrop-blur-md shadow-xs print:hidden">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+          <Link href="/role/khach-hang" className="group flex items-center gap-2.5 shrink-0">
+            <span className="dpv-float-slow flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-base text-white shadow-sm transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6">
+              ✈️
             </span>
-            <span className="font-bold text-emerald-700 tracking-tight group-hover:text-emerald-800 transition-colors">
-              DPV TOUR
-            </span>
+            <div>
+              <span className="block font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-700 via-blue-600 to-emerald-600 tracking-tight leading-none">
+                DPV TOUR
+              </span>
+              <span className="text-[10px] font-semibold text-amber-600 tracking-wide">
+                KHÁM PHÁ &amp; NGHỈ DƯỠNG
+              </span>
+            </div>
           </Link>
 
-          <nav className="flex items-center gap-1 overflow-x-auto">
+          <nav className="flex items-center gap-1.5 overflow-x-auto">
             {NAV_ITEMS.map((item) => {
               const active =
                 item.href === "/role/khach-hang"
@@ -94,15 +100,16 @@ export function CustomerPortalShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`dpv-nav-item px-3 py-1.5 rounded-xl text-sm font-medium whitespace-nowrap ${
+                  className={`dpv-nav-item flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
                     active
-                      ? "bg-emerald-50 text-emerald-700 font-semibold shadow-2xs border border-emerald-200/70"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      ? "bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-sm shadow-sky-500/25"
+                      : "text-slate-700 hover:bg-amber-50 hover:text-amber-800"
                   }`}
                 >
-                  {item.label}
+                  <span>{item.icon}</span>
+                  <span>{item.label}</span>
                   {item.href === "/role/khach-hang/cart" && cartCount > 0 ? (
-                    <span className="dpv-scale-in ml-1.5 inline-flex items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-bold px-1.5 py-0.5">
+                    <span className="dpv-scale-in ml-1 inline-flex items-center justify-center rounded-full bg-rose-500 text-white text-[11px] font-bold px-1.5 py-0.5">
                       {cartCount}
                     </span>
                   ) : null}
