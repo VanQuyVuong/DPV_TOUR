@@ -217,6 +217,56 @@ export function fetchBookingInvoiceApi(bookingId: string): Promise<BookingInvoic
   );
 }
 
+export interface BookingCancellationPreviewDto {
+  bookingId: string;
+  bookingCode: string;
+  currentStatus: string;
+  paymentStatus: string;
+  departureStartUtc: string;
+  canCancel: boolean;
+  hoursBeforeDeparture: number;
+  feePercent: number;
+  refundPercent: number;
+  totalAmount: number;
+  feeAmount: number;
+  refundAmount: number;
+  tierLabel: string;
+  reasonIfBlocked?: string | null;
+}
+
+export interface CancelMyBookingResultDto {
+  bookingId: string;
+  bookingCode: string;
+  newStatus: string;
+  paymentStatus: string;
+  feePercent: number;
+  refundPercent: number;
+  feeAmount: number;
+  refundAmount: number;
+  cancelledAtUtc: string;
+  reason: string;
+  tierLabel: string;
+}
+
+export function fetchBookingCancellationPreviewApi(
+  bookingId: string
+): Promise<BookingCancellationPreviewDto> {
+  return request<BookingCancellationPreviewDto>(
+    `/api/v1/bookings/${encodeURIComponent(bookingId)}/cancellation-preview`,
+    { method: "GET", auth: true }
+  );
+}
+
+export function cancelMyBookingApi(
+  bookingId: string,
+  reason: string
+): Promise<CancelMyBookingResultDto> {
+  return request<CancelMyBookingResultDto>(
+    `/api/v1/bookings/${encodeURIComponent(bookingId)}/cancel`,
+    { method: "POST", body: { reason }, auth: true }
+  );
+}
+
 export function formatVnd(amount: number): string {
   return `${Math.round(amount).toLocaleString("vi-VN")} ₫`;
 }
