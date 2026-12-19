@@ -90,13 +90,14 @@ export function AdminTourEditorModal({
     setError(null);
     try {
       const coverImageUrl = coverFile ? await uploadAdminTourImage(accessToken, coverFile) : form.coverImageUrl;
-      const uploadedImages = (await Promise.all(images.map(async (image, order) => ({
+      const uploadTasks = images.map(async (image, order) => ({
         url: image.file ? await uploadAdminTourImage(accessToken, image.file) : image.url.trim(),
         title: image.title.trim() || null,
         caption: image.caption.trim() || null,
         placement: image.placement,
         order: order + 1,
-      })))).filter((image) => image.url);
+      }));
+      const uploadedImages = (await Promise.all(uploadTasks)).filter((image) => image.url);
       const payload = { ...form, coverImageUrl, images: uploadedImages };
       const result = tourId
         ? await updateAdminTour(accessToken, tourId, payload)
