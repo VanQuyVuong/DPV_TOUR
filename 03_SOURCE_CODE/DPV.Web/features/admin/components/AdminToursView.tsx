@@ -5,7 +5,7 @@ import { AuthApiError, clearAuthSession } from "@/lib/api/auth-client";
 import { useRouter } from "next/navigation";
 import { useAdminAuth } from "./AdminAuthContext";
 import { createAdminQuickDeparture } from "../services/admin-dashboard.service";
-import { deleteAdminTour, fetchAdminTours, publishAdminTour } from "../services/admin-tours.service";
+import { deleteAdminTour, fetchAdminTours } from "../services/admin-tours.service";
 import type { AdminToursPage } from "../types/admin-tours.types";
 import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import { TourStatusBadge, formatVnd } from "@/features/department-head/components/TourStatusBadge";
@@ -89,25 +89,6 @@ export function AdminToursView() {
     setSearch(searchInput.trim());
   }
 
-  async function handleQuickPublish(tourId: string, tourName: string) {
-    if (!accessToken) return;
-    try {
-      await publishAdminTour(accessToken, tourId);
-      showToast({
-        variant: "success",
-        title: "Đã công khai tour!",
-        description: `Tour "${tourName}" đã chuyển sang CONG_KHAI. Hãy bấm "+ Mở đợt" để hiển thị lịch khởi hành cho Khách hàng.`,
-      });
-      reload();
-    } catch (reason) {
-      showToast({
-        variant: "error",
-        title: "Không thể công khai tour",
-        description: reason instanceof Error ? reason.message : "Vui lòng thử lại.",
-      });
-    }
-  }
-
   async function handleCreateQuickDeparture(e: FormEvent) {
     e.preventDefault();
     if (!accessToken || !depTarget) return;
@@ -157,7 +138,7 @@ export function AdminToursView() {
           <p className="text-xs font-bold uppercase tracking-wider text-blue-600">ADM-06 · Vận hành nội bộ</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Quản lý tour &amp; Mở bán</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Để tour hiển thị trên trang Khách hàng, tour cần ở trạng thái <strong>Công khai</strong> và có ít nhất <strong>1 đợt khởi hành</strong> (bấm <strong>+ Mở đợt</strong> ngay bên dưới).
+            Bấm <strong>+ Mở bán đợt</strong> để tạo ngày khởi hành, số chỗ và giá vé — hệ thống sẽ tự động công khai tour lên trang Khách hàng.
           </p>
         </div>
         <div className="flex gap-2">
@@ -205,11 +186,6 @@ export function AdminToursView() {
                   <td className="px-4 py-3"><TourStatusBadge status={tour.status} /></td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap justify-end gap-1.5">
-                      {tour.status === "DA_DUYET" ? (
-                        <button type="button" onClick={() => void handleQuickPublish(tour.id, tour.name)} className="dpv-btn rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer">
-                          Công khai
-                        </button>
-                      ) : null}
                       {tour.status === "DA_DUYET" || tour.status === "CONG_KHAI" ? (
                         <button
                           type="button"
@@ -226,9 +202,9 @@ export function AdminToursView() {
                             setDepChildPrice(tour.childPrice != null ? String(tour.childPrice) : "");
                             setDepInfantPrice(tour.infantPrice != null ? String(tour.infantPrice) : "");
                           }}
-                          className="dpv-btn rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                          className="dpv-btn rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
                         >
-                          + Mở đợt
+                          + Mở bán đợt
                         </button>
                       ) : null}
                       <button type="button" onClick={() => setSelectedTourId(tour.id)} className="dpv-btn rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Chi tiết</button>
