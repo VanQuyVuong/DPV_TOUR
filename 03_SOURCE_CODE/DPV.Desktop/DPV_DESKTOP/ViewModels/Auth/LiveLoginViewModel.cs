@@ -206,19 +206,9 @@ public sealed class LiveLoginViewModel : ViewModelBase
 
             if (readyDesktopRoles.Count == 0)
             {
-                if (roles.Contains("QUAN_LY_TONG", StringComparer.OrdinalIgnoreCase))
-                {
-                    await _authApiService.VerifyWorkspaceAccessAsync("QUAN_LY_TONG");
-                    SetFeedback(
-                        "Xác thực QUAN_LY_TONG thành công với Backend! Tuy nhiên các API nghiệp vụ MGR-01..MGR-03 đang được thành viên Manager triển khai nên Desktop chưa mở màn hình thật cho vai trò này.",
-                        "WARNING");
-                }
-                else
-                {
-                    SetFeedback(
-                        $"Tài khoản '{loginResponse.User.Username}' chỉ có vai trò {string.Join(", ", roles)} — vai trò Khách hàng sử dụng bản Web (http://localhost:3000/auth/login).",
-                        "WARNING");
-                }
+                SetFeedback(
+                    $"Tài khoản '{loginResponse.User.Username}' chỉ có vai trò {string.Join(", ", roles)} — vai trò Khách hàng sử dụng bản Web (http://localhost:3000/auth/login).",
+                    "WARNING");
 
                 _authApiService.SignOut();
                 return;
@@ -273,9 +263,7 @@ public sealed class LiveLoginViewModel : ViewModelBase
         if (!IsDesktopWorkspaceSupported(normalized))
         {
             SetFeedback(
-                normalized == "QUAN_LY_TONG"
-                    ? "Phân hệ QUAN_LY_TONG (MGR-01..MGR-03) đang được thành viên Manager phát triển, chưa có Backend API thật để mở trên Desktop."
-                    : "Vai trò KHACH_HANG sử dụng nền tảng Web (http://localhost:3000/auth/login).",
+                "Vai trò KHACH_HANG sử dụng nền tảng Web (http://localhost:3000/auth/login).",
                 "WARNING");
             return;
         }
@@ -300,7 +288,7 @@ public sealed class LiveLoginViewModel : ViewModelBase
                 "ADMIN" => new DesktopRoleOption("ADMIN", "Quản trị hệ thống (ADMIN)", "ADM-01..ADM-05 • Tài khoản, vai trò, nhật ký, hồ sơ, danh mục", true),
                 "TRUONG_BAN" => new DesktopRoleOption("TRUONG_BAN", "Trưởng ban (TRUONG_BAN)", "TB-01..TB-06 • Duyệt tour, theo dõi tour & đợt khởi hành phòng ban", true),
                 "HDV" => new DesktopRoleOption("HDV", "Hướng dẫn viên (HDV)", "HDV-01..HDV-03 • Lịch phân công, chi tiết đợt & danh sách hành khách", true),
-                "QUAN_LY_TONG" => new DesktopRoleOption("QUAN_LY_TONG", "Quản lý tổng (QUAN_LY_TONG)", "Đang được thành viên Manager phát triển Backend MGR-01..03", false),
+                "QUAN_LY_TONG" => new DesktopRoleOption("QUAN_LY_TONG", "Quản lý tổng (QUAN_LY_TONG)", "MGR-01..MGR-03 • Phòng ban, sản phẩm tour, đợt khởi hành & phân công HDV", true),
                 "KHACH_HANG" => new DesktopRoleOption("KHACH_HANG", "Khách hàng (KHACH_HANG)", "Sử dụng trên nền tảng Web (http://localhost:3000)", false),
                 _ => new DesktopRoleOption(code, code, "Vai trò chưa cấu hình giao diện Desktop", false)
             };
@@ -309,7 +297,7 @@ public sealed class LiveLoginViewModel : ViewModelBase
     }
 
     public static bool IsDesktopWorkspaceSupported(string roleCode) =>
-        roleCode is "ADMIN" or "TRUONG_BAN" or "HDV";
+        roleCode is "ADMIN" or "QUAN_LY_TONG" or "TRUONG_BAN" or "HDV";
 
     private void SetBusy(bool busy)
     {

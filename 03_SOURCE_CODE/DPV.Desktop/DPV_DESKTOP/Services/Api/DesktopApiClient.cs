@@ -14,7 +14,9 @@ public interface IDesktopApiClient
     void SetAccessToken(string? accessToken);
     Task<TResponse> GetAsync<TResponse>(string relativePath, CancellationToken cancellationToken = default);
     Task<TResponse> PostAsync<TRequest, TResponse>(string relativePath, TRequest? body, CancellationToken cancellationToken = default);
+    Task<TResponse> PutAsync<TRequest, TResponse>(string relativePath, TRequest body, CancellationToken cancellationToken = default);
     Task<TResponse> PatchAsync<TRequest, TResponse>(string relativePath, TRequest body, CancellationToken cancellationToken = default);
+    Task<TResponse> PostMultipartFileAsync<TResponse>(string relativePath, string formFieldName, string filePath, string? contentType = null, CancellationToken cancellationToken = default);
 }
 
 public sealed class DesktopApiClient : IDesktopApiClient, IDisposable
@@ -62,11 +64,49 @@ public sealed class DesktopApiClient : IDesktopApiClient, IDisposable
         CancellationToken cancellationToken = default) =>
         SendAsync<TRequest, TResponse>(HttpMethod.Post, relativePath, body, includeBody: body is not null, cancellationToken);
 
+    public Task<TResponse> PutAsync<TRequest, TResponse>(
+        string relativePath,
+        TRequest body,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<TRequest, TResponse>(HttpMethod.Put, relativePath, body, includeBody: true, cancellationToken);
+
     public Task<TResponse> PatchAsync<TRequest, TResponse>(
         string relativePath,
         TRequest body,
         CancellationToken cancellationToken = default) =>
         SendAsync<TRequest, TResponse>(HttpMethod.Patch, relativePath, body, includeBody: true, cancellationToken);
+
+    public async Task<TResponse> PostMultipartFileAsync<TResponse>(
+        string relativePath,
+        string formFieldName,
+        string filePath,
+        string? contentType = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !System.IO.File.Exists(filePath))
+        {
+            throw new ArgumentException("File tải lên không tồn tại.", nameof(filePath));
+        }
+
+        var requestUri = BuildUri(_baseUrl, relativePath);
+        using var request = new HttpRequestMessage(HttpMethod.Post, requestUri);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        if (!string.IsNullOrWhiteSpace(_accessToken))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        }
+
+        using var form = new MultipartFormDataContent();
+        await using var fileStream = System.IO.File.OpenRead(filePath);
+        using var fileContent = new StreamContent(fileStream);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue(
+            string.IsNullOrWhiteSpace(contentType) ? InferImageContentType(filePath) : contentType);
+        form.Add(fileContent, formFieldName, System.IO.Path.GetFileName(filePath));
+        request.Content = form;
+
+        return await ExecuteRequestAsync<TResponse>(request, cancellationToken).ConfigureAwait(false);
+    }
 
     private async Task<TResponse> SendAsync<TRequest, TResponse>(
         HttpMethod method,
@@ -90,6 +130,13 @@ public sealed class DesktopApiClient : IDesktopApiClient, IDisposable
             request.Content = new StringContent(json, Encoding.UTF8, "application/json");
         }
 
+        return await ExecuteRequestAsync<TResponse>(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<TResponse> ExecuteRequestAsync<TResponse>(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
         HttpResponseMessage response;
         try
         {
@@ -182,6 +229,15 @@ public sealed class DesktopApiClient : IDesktopApiClient, IDisposable
 
         return new DesktopApiException(statusCode, $"HTTP_{statusCode}", DefaultMessageForStatus(statusCode));
     }
+
+    private static string InferImageContentType(string filePath) =>
+        System.IO.Path.GetExtension(filePath).ToLowerInvariant() switch
+        {
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "application/octet-stream"
+        };
 
     private static string DefaultMessageForStatus(int statusCode) => statusCode switch
     {

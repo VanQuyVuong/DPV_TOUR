@@ -14,6 +14,7 @@ public partial class App : Application
     private DesktopApiClient? _apiClient;
     private DesktopAuthApiService? _authApiService;
     private AdminApiService? _adminApiService;
+    private ManagerApiService? _managerApiService;
     private DepartmentHeadApiService? _departmentHeadApiService;
     private GuideApiService? _guideApiService;
 
@@ -51,6 +52,7 @@ public partial class App : Application
         _apiClient = new DesktopApiClient();
         _authApiService = new DesktopAuthApiService(_apiClient);
         _adminApiService = new AdminApiService(_apiClient);
+        _managerApiService = new ManagerApiService(_apiClient);
         _departmentHeadApiService = new DepartmentHeadApiService(_apiClient);
         _guideApiService = new GuideApiService(_apiClient);
 
@@ -93,6 +95,15 @@ public partial class App : Application
                 var win = new LiveAdminWindow(_adminApiService!, session);
                 win.SwitchRoleRequested += (_, _) => OpenLiveAuthWindow(startInRoleSelection: true);
                 win.SignOutRequested += (_, _) => HandleSignOut("Đã đăng xuất tài khoản ADMIN.");
+                win.SessionExpired += (_, msg) => HandleSignOut(msg);
+                workspaceWindow = win;
+                break;
+            }
+            case "QUAN_LY_TONG":
+            {
+                var win = new LiveManagerWindow(_managerApiService!, session);
+                win.SwitchRoleRequested += (_, _) => OpenLiveAuthWindow(startInRoleSelection: true);
+                win.SignOutRequested += (_, _) => HandleSignOut("Đã đăng xuất tài khoản QUAN_LY_TONG.");
                 win.SessionExpired += (_, msg) => HandleSignOut(msg);
                 workspaceWindow = win;
                 break;

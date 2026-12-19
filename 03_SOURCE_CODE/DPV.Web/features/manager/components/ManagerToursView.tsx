@@ -15,6 +15,11 @@ import {
 } from "../services/manager.service";
 import { ManagerStatusBadge, formatVnd } from "./ManagerStatusBadge";
 import {
+  ManagerCoverImageField,
+  TOUR_IMAGE_ACCEPT,
+  validateTourImageFile,
+} from "./ManagerCoverImageField";
+import {
   ManagerEmptyState,
   ManagerErrorState,
   ManagerLoadingSkeleton,
@@ -47,9 +52,10 @@ export function ManagerToursView() {
   const [departmentId, setDepartmentId] = useState("");
   const [tourTypeId, setTourTypeId] = useState("");
   const [coverImageUrl, setCoverImageUrl] = useState("");
-  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [uploadingGalleryIdx, setUploadingGalleryIdx] = useState<number | null>(null);
   const [imageDrafts, setImageDrafts] = useState<
-    Array<{ url: string; title: string; caption: string; placement: string; file: File | null }>
+    Array<{ url: string; title: string; caption: string; placement: string }>
   >([]);
 
   const fetcher = useCallback(
@@ -69,26 +75,47 @@ export function ManagerToursView() {
   const lookupsFetcher = useCallback((token: string) => fetchManagerLookups(token), []);
   const { data: lookups } = useManagerQuery(lookupsFetcher, "Không thể tải danh mục.");
 
+  const handleGalleryUpload = async (idx: number, file: File | null) => {
+    if (!file) return;
+    const validationError = validateTourImageFile(file);
+    if (validationError) {
+      showToast({ variant: "error", title: validationError });
+      return;
+    }
+    setUploadingGalleryIdx(idx);
+    try {
+      const uploadedUrl = await uploadManagerTourImage(accessToken, file);
+      setImageDrafts((prev) =>
+        prev.map((item, i) => (i === idx ? { ...item, url: uploadedUrl } : item))
+      );
+      showToast({ variant: "success", title: "Đã tải ảnh minh họa lên thành công." });
+    } catch (err) {
+      if (err instanceof AuthApiError && err.status === 403) {
+        reportForbidden(err.message);
+        return;
+      }
+      showToast({
+        variant: "error",
+        title: err instanceof AuthApiError ? err.message : "Không thể tải ảnh minh họa.",
+      });
+    } finally {
+      setUploadingGalleryIdx(null);
+    }
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const resolvedCoverUrl = coverFile
-        ? await uploadManagerTourImage(accessToken, coverFile)
-        : coverImageUrl.trim() || null;
-      const uploadedImages = (
-        await Promise.all(
-          imageDrafts.map(async (item, idx) => ({
-            url: item.file
-              ? await uploadManagerTourImage(accessToken, item.file)
-              : item.url.trim(),
-            title: item.title.trim() || null,
-            caption: item.caption.trim() || null,
-            placement: item.placement,
-            order: idx + 1,
-          }))
-        )
-      ).filter((item) => item.url);
+      const uploadedImages = imageDrafts
+        .map((item, idx) => ({
+          url: item.url.trim(),
+          title: item.title.trim() || null,
+          caption: item.caption.trim() || null,
+          placement: item.placement,
+          order: idx + 1,
+        }))
+        .filter((item) => item.url);
 
       await createManagerTour(accessToken, {
         code,
@@ -104,7 +131,7 @@ export function ManagerToursView() {
         maxGuests: maxGuests ? Number(maxGuests) : null,
         departmentId,
         tourTypeId,
-        coverImageUrl: resolvedCoverUrl,
+        coverImageUrl: coverImageUrl.trim() || null,
         images: uploadedImages,
         places: [],
       });
@@ -114,7 +141,6 @@ export function ManagerToursView() {
       setName("");
       setShortDescription("");
       setCoverImageUrl("");
-      setCoverFile(null);
       setImageDrafts([]);
       reload();
     } catch (err) {
@@ -431,41 +457,24 @@ export function ManagerToursView() {
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">URL ảnh bìa (tùy chọn)</label>
-                <input
-                  value={coverImageUrl}
-                  onChange={(e) => setCoverImageUrl(e.target.value)}
-                  placeholder="https://... hoặc /uploads/tours/..."
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Hoặc tải file ảnh bìa (≤ 5MB)</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
-                />
-                {coverFile ? (
-                  <p className="mt-1 text-xs text-emerald-700">Sẽ tải lên: {coverFile.name}</p>
-                ) : null}
-              </div>
-            </div>
+            <ManagerCoverImageField
+              value={coverImageUrl}
+              onChange={setCoverImageUrl}
+              previewAlt={name || "Ảnh bìa tour mới"}
+              onUploadingChange={setCoverUploading}
+            />
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-bold text-slate-800">Bộ ảnh minh họa nhiều vị trí</p>
-                  <p className="text-[11px] text-slate-500">Hỗ trợ tải ảnh trực tiếp hoặc dán URL theo vị trí hiển thị.</p>
+                  <p className="text-[11px] text-slate-500">Hỗ trợ tải ảnh trực tiếp lên Backend hoặc dán URL theo vị trí hiển thị.</p>
                 </div>
                 <button
                   type="button"
                   onClick={() =>
                     setImageDrafts((prev) => [
                       ...prev,
-                      { url: "", title: "", caption: "", placement: "GALLERY", file: null },
+                      { url: "", title: "", caption: "", placement: "GALLERY" },
                     ])
                   }
                   className="dpv-btn rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
@@ -476,7 +485,7 @@ export function ManagerToursView() {
               {imageDrafts.map((img, idx) => (
                 <div key={`mgr-img-${idx}`} className="grid gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-[1fr_1fr_140px_auto]">
                   <input
-                    placeholder="URL ảnh (hoặc chọn file bên dưới)"
+                    placeholder="URL ảnh (hoặc tải file bên dưới)"
                     value={img.url}
                     onChange={(e) =>
                       setImageDrafts((prev) =>
@@ -516,21 +525,27 @@ export function ManagerToursView() {
                   >
                     Gỡ
                   </button>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) =>
-                      setImageDrafts((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, file: e.target.files?.[0] ?? null } : item
-                        )
-                      )
-                    }
-                    className="text-xs sm:col-span-4"
-                  />
-                  {img.file ? (
-                    <p className="text-[11px] text-emerald-700 sm:col-span-4">Sẽ tải lên: {img.file.name}</p>
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2 sm:col-span-4">
+                    <label className="dpv-btn inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer">
+                      {uploadingGalleryIdx === idx ? "Đang tải lên..." : "Tải file ảnh lên"}
+                      <input
+                        type="file"
+                        accept={TOUR_IMAGE_ACCEPT}
+                        disabled={uploadingGalleryIdx !== null}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] ?? null;
+                          e.target.value = "";
+                          void handleGalleryUpload(idx, file);
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                    {img.url ? (
+                      <span className="truncate text-[11px] text-emerald-700 max-w-xs" title={img.url}>
+                        {img.url}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               ))}
             </div>
@@ -544,7 +559,7 @@ export function ManagerToursView() {
               </button>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || coverUploading || uploadingGalleryIdx !== null}
                 className="dpv-btn rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
               >
                 {submitting ? "Đang tạo..." : "Tạo tour nháp"}

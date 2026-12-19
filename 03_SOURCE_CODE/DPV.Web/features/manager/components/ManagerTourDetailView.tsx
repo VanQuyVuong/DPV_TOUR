@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { TourMediaGallery } from "@/components/ui/TourMediaGallery";
-import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import { useToast } from "@/components/ui/DpvToast";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { useManagerQuery } from "../hooks/useManagerQuery";
@@ -22,6 +21,11 @@ import {
   translateAuditAction,
 } from "./ManagerStatusBadge";
 import { ManagerErrorState, ManagerLoadingSkeleton } from "./ManagerStateViews";
+import {
+  ManagerCoverImageField,
+  TOUR_IMAGE_ACCEPT,
+  validateTourImageFile,
+} from "./ManagerCoverImageField";
 
 export function ManagerTourDetailView({ tourId }: { tourId: string }) {
   const { accessToken, reportForbidden } = useManagerAuth();
@@ -43,9 +47,10 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
   const [departmentId, setDepartmentId] = useState("");
   const [tourTypeId, setTourTypeId] = useState("");
   const [coverImageUrl, setCoverImageUrl] = useState("");
-  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [uploadingGalleryIdx, setUploadingGalleryIdx] = useState<number | null>(null);
   const [imageDrafts, setImageDrafts] = useState<
-    Array<{ url: string; title: string; caption: string; placement: string; file: File | null }>
+    Array<{ url: string; title: string; caption: string; placement: string }>
   >([]);
   const [selectedPlaceIds, setSelectedPlaceIds] = useState<string[]>([]);
 
@@ -76,14 +81,12 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
       setDepartmentId(tour.departmentId);
       setTourTypeId(tour.tourTypeId);
       setCoverImageUrl(tour.coverImageUrl ?? "");
-      setCoverFile(null);
       setImageDrafts(
         (tour.images ?? []).map((img) => ({
           url: img.url,
           title: img.title ?? "",
           caption: img.caption ?? "",
           placement: img.placement || "GALLERY",
-          file: null,
         }))
       );
       setSelectedPlaceIds(tour.places.map((p) => p.placeId));
@@ -113,27 +116,48 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
     }
   };
 
+  const handleGalleryUpload = async (idx: number, file: File | null) => {
+    if (!file) return;
+    const validationError = validateTourImageFile(file);
+    if (validationError) {
+      showToast({ variant: "error", title: validationError });
+      return;
+    }
+    setUploadingGalleryIdx(idx);
+    try {
+      const uploadedUrl = await uploadManagerTourImage(accessToken, file);
+      setImageDrafts((prev) =>
+        prev.map((item, i) => (i === idx ? { ...item, url: uploadedUrl } : item))
+      );
+      showToast({ variant: "success", title: "Đã tải ảnh minh họa lên thành công." });
+    } catch (err) {
+      if (err instanceof AuthApiError && err.status === 403) {
+        reportForbidden(err.message);
+        return;
+      }
+      showToast({
+        variant: "error",
+        title: err instanceof AuthApiError ? err.message : "Không thể tải ảnh minh họa.",
+      });
+    } finally {
+      setUploadingGalleryIdx(null);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tour) return;
     setBusyAction("save");
     try {
-      const resolvedCoverUrl = coverFile
-        ? await uploadManagerTourImage(accessToken, coverFile)
-        : coverImageUrl.trim() || null;
-      const uploadedImages = (
-        await Promise.all(
-          imageDrafts.map(async (item, idx) => ({
-            url: item.file
-              ? await uploadManagerTourImage(accessToken, item.file)
-              : item.url.trim(),
-            title: item.title.trim() || null,
-            caption: item.caption.trim() || null,
-            placement: item.placement,
-            order: idx + 1,
-          }))
-        )
-      ).filter((item) => item.url);
+      const uploadedImages = imageDrafts
+        .map((item, idx) => ({
+          url: item.url.trim(),
+          title: item.title.trim() || null,
+          caption: item.caption.trim() || null,
+          placement: item.placement,
+          order: idx + 1,
+        }))
+        .filter((item) => item.url);
 
       await updateManagerTour(accessToken, tour.tourId, {
         name,
@@ -148,7 +172,7 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
         maxGuests: maxGuests ? Number(maxGuests) : null,
         departmentId,
         tourTypeId,
-        coverImageUrl: resolvedCoverUrl,
+        coverImageUrl: coverImageUrl.trim() || null,
         images: uploadedImages,
         places: selectedPlaceIds.map((pid, idx) => ({
           placeId: pid,
@@ -158,7 +182,6 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
       });
       showToast({ variant: "success", title: "Đã cập nhật sản phẩm tour." });
       setEditMode(false);
-      setCoverFile(null);
       reload();
     } catch (err) {
       if (err instanceof AuthApiError && err.status === 403) {
@@ -402,52 +425,27 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">URL ảnh bìa</label>
-              <input
-                value={coverImageUrl}
-                onChange={(e) => setCoverImageUrl(e.target.value)}
-                placeholder="https://... hoặc /uploads/tours/..."
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Hoặc tải ảnh bìa mới (≤ 5MB)</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
-              />
-              {coverFile ? (
-                <p className="mt-1 text-xs text-emerald-700">Sẽ tải lên: {coverFile.name}</p>
-              ) : null}
-            </div>
           </div>
 
-          {coverImageUrl && !coverFile ? (
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
-              <div className="h-14 w-22 shrink-0 overflow-hidden rounded-lg">
-                <TourMediaImage src={coverImageUrl} alt={name || "Ảnh bìa"} fallbackTitle={name || "Ảnh bìa"} />
-              </div>
-              <p className="text-xs text-slate-600 break-all">
-                Ảnh bìa hiện tại: <strong className="text-slate-800">{coverImageUrl}</strong>
-              </p>
-            </div>
-          ) : null}
+          <ManagerCoverImageField
+            value={coverImageUrl}
+            onChange={setCoverImageUrl}
+            previewAlt={name || "Ảnh bìa tour"}
+            onUploadingChange={setCoverUploading}
+          />
 
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-bold text-slate-800">Bộ ảnh minh họa ({imageDrafts.length})</p>
-                <p className="text-[11px] text-slate-500">Chọn file tải lên Backend hoặc nhập URL và chọn vị trí hiển thị.</p>
+                <p className="text-[11px] text-slate-500">Tải ảnh trực tiếp lên Backend hoặc nhập URL và chọn vị trí hiển thị.</p>
               </div>
               <button
                 type="button"
                 onClick={() =>
                   setImageDrafts((prev) => [
                     ...prev,
-                    { url: "", title: "", caption: "", placement: "GALLERY", file: null },
+                    { url: "", title: "", caption: "", placement: "GALLERY" },
                   ])
                 }
                 className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
@@ -498,21 +496,27 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
                 >
                   Gỡ
                 </button>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) =>
-                    setImageDrafts((prev) =>
-                      prev.map((item, i) =>
-                        i === idx ? { ...item, file: e.target.files?.[0] ?? null } : item
-                      )
-                    )
-                  }
-                  className="text-xs sm:col-span-4"
-                />
-                {img.file ? (
-                  <p className="text-[11px] text-emerald-700 sm:col-span-4">Sẽ tải lên: {img.file.name}</p>
-                ) : null}
+                <div className="flex flex-wrap items-center gap-2 sm:col-span-4">
+                  <label className="dpv-btn inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer">
+                    {uploadingGalleryIdx === idx ? "Đang tải lên..." : "Tải file ảnh lên"}
+                    <input
+                      type="file"
+                      accept={TOUR_IMAGE_ACCEPT}
+                      disabled={uploadingGalleryIdx !== null}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        e.target.value = "";
+                        void handleGalleryUpload(idx, file);
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                  {img.url ? (
+                    <span className="truncate text-[11px] text-emerald-700 max-w-xs" title={img.url}>
+                      {img.url}
+                    </span>
+                  ) : null}
+                </div>
               </div>
             ))}
           </div>
@@ -573,7 +577,7 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
             </button>
             <button
               type="submit"
-              disabled={busyAction === "save"}
+              disabled={busyAction === "save" || coverUploading || uploadingGalleryIdx !== null}
               className="dpv-btn rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
             >
               {busyAction === "save" ? "Đang lưu..." : "Lưu thay đổi"}
