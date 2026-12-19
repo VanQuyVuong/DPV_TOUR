@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useToast } from "@/components/ui/DpvToast";
 import {
   fetchBookingInvoiceApi,
   fetchMyBookingDetailApi,
@@ -11,8 +12,71 @@ import {
 } from "@/features/customer/services/customer-api.service";
 import type { BookingDto, BookingInvoiceDto } from "@/features/customer/types/customer-api.types";
 
+function QrVerificationMatrix({ payload }: { payload: string }) {
+  const cells = useMemo(() => {
+    const size = 21;
+    const matrix: boolean[] = Array(size * size).fill(false);
+
+    const drawFinder = (r0: number, c0: number) => {
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 7; c++) {
+          const isOuter = r === 0 || r === 6 || c === 0 || c === 6;
+          const isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          matrix[(r0 + r) * size + (c0 + c)] = isOuter || isInner;
+        }
+      }
+    };
+
+    drawFinder(0, 0);
+    drawFinder(0, size - 7);
+    drawFinder(size - 7, 0);
+
+    let hash = 2166136261;
+    for (let i = 0; i < payload.length; i++) {
+      hash ^= payload.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const inTopLeft = r < 8 && c < 8;
+        const inTopRight = r < 8 && c >= size - 8;
+        const inBottomLeft = r >= size - 8 && c < 8;
+        if (inTopLeft || inTopRight || inBottomLeft) continue;
+        hash ^= (r * 31 + c * 17) & 0xff;
+        hash = Math.imul(hash, 16777619);
+        matrix[r * size + c] = (hash >>> 24) % 2 === 0;
+      }
+    }
+    return matrix;
+  }, [payload]);
+
+  return (
+    <svg
+      viewBox="0 0 21 21"
+      className="h-28 w-28 shrink-0 rounded-xl border border-slate-200 bg-white p-2 shadow-2xs"
+      role="img"
+      aria-label={`Mã QR hóa đơn ${payload}`}
+    >
+      {cells.map((filled, idx) =>
+        filled ? (
+          <rect
+            key={idx}
+            x={idx % 21}
+            y={Math.floor(idx / 21)}
+            width={1}
+            height={1}
+            fill="#0f172a"
+          />
+        ) : null
+      )}
+    </svg>
+  );
+}
+
 export default function KhachHangBookingDetailPage() {
   const params = useParams<{ bookingId: string }>();
+  const { showToast } = useToast();
   const bookingId = params?.bookingId ?? "";
 
   const [booking, setBooking] = useState<BookingDto | null>(null);
@@ -29,7 +93,11 @@ export default function KhachHangBookingDetailPage() {
     try {
       const detail = await fetchMyBookingDetailApi(bookingId);
       setBooking(detail);
-      if (detail.status === "DA_THANH_TOAN" || detail.status === "DA_XAC_NHAN" || detail.status === "HOAN_THANH") {
+      if (
+        detail.status === "DA_THANH_TOAN" ||
+        detail.status === "DA_XAC_NHAN" ||
+        detail.status === "HOAN_THANH"
+      ) {
         const inv = await fetchBookingInvoiceApi(bookingId);
         setInvoice(inv);
       } else {
@@ -49,7 +117,11 @@ export default function KhachHangBookingDetailPage() {
       .then(async (detail) => {
         if (!active) return;
         setBooking(detail);
-        if (detail.status === "DA_THANH_TOAN" || detail.status === "DA_XAC_NHAN" || detail.status === "HOAN_THANH") {
+        if (
+          detail.status === "DA_THANH_TOAN" ||
+          detail.status === "DA_XAC_NHAN" ||
+          detail.status === "HOAN_THANH"
+        ) {
           const inv = await fetchBookingInvoiceApi(bookingId);
           if (active) setInvoice(inv);
         } else {
@@ -79,23 +151,38 @@ export default function KhachHangBookingDetailPage() {
         outcome,
         idempotencyKey,
       });
-      setNotice(
+      const msg =
         outcome === "THANH_CONG"
-          ? `Thanh toán mô phỏng thành công! Mã giao dịch: ${tx.transactionCode}`
-          : `Giao dịch mô phỏng thất bại (${tx.transactionCode}). Bạn có thể thử lại.`
-      );
+          ? `Thanh toán thành công! Mã giao dịch: ${tx.transactionCode}`
+          : `Giao dịch không thành công (${tx.transactionCode}). Bạn có thể thử lại.`;
+      setNotice(msg);
+      showToast({
+        variant: outcome === "THANH_CONG" ? "success" : "error",
+        title: outcome === "THANH_CONG" ? "Thanh toán thành công" : "Thanh toán thất bại",
+        description: msg,
+      });
       await load();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Thanh toán mô phỏng thất bại.");
+      const errMsg = err instanceof Error ? err.message : "Thanh toán thất bại.";
+      setError(errMsg);
+      showToast({ variant: "error", title: "Lỗi thanh toán", description: errMsg });
     } finally {
       setPaying(false);
     }
   }
 
-  if (loading) return <div className="py-12 text-center text-slate-500">Đang tải chi tiết booking...</div>;
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <div className="dpv-skeleton h-40 rounded-2xl border border-slate-200" />
+        <div className="dpv-skeleton h-52 rounded-2xl border border-slate-200" />
+      </div>
+    );
+  }
+
   if (error && !booking) {
     return (
-      <div className="p-6 rounded-xl bg-white border border-red-200 text-red-700 space-y-3">
+      <div className="p-6 rounded-2xl bg-white border border-red-200 text-red-700 space-y-3">
         <p>{error}</p>
         <Link href="/role/khach-hang/bookings" className="text-sm underline text-slate-700">
           ← Quay lại danh sách booking
@@ -106,15 +193,18 @@ export default function KhachHangBookingDetailPage() {
   if (!booking) return null;
 
   return (
-    <div className="space-y-6">
-      <Link href="/role/khach-hang/bookings" className="text-sm text-emerald-700 hover:underline print:hidden">
+    <div className="space-y-6 dpv-fade-up">
+      <Link
+        href="/role/khach-hang/bookings"
+        className="text-sm font-semibold text-emerald-700 hover:underline print:hidden"
+      >
         ← Quay lại Booking của tôi
       </Link>
 
-      {error ? <div className="p-4 rounded-xl bg-red-50 text-red-700 text-sm">{error}</div> : null}
-      {notice ? <div className="p-4 rounded-xl bg-emerald-50 text-emerald-800 text-sm">{notice}</div> : null}
+      {error ? <div className="dpv-fade-up p-4 rounded-xl bg-red-50 text-red-700 text-sm">{error}</div> : null}
+      {notice ? <div className="dpv-fade-up p-4 rounded-xl bg-emerald-50 text-emerald-800 text-sm font-medium">{notice}</div> : null}
 
-      <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Đơn đặt tour {booking.code}</h1>
@@ -129,27 +219,30 @@ export default function KhachHangBookingDetailPage() {
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs">
-          <span className="px-2.5 py-1 rounded bg-slate-100 font-medium">Trạng thái: {booking.status}</span>
-          <span className="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 font-medium">
+          <span className="px-2.5 py-1 rounded-full bg-slate-100 font-semibold">
+            Trạng thái: {booking.status}
+          </span>
+          <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">
             Thanh toán: {booking.paymentStatus}
           </span>
         </div>
 
         <div className="space-y-2">
           <h2 className="font-semibold text-slate-900">Danh sách hành khách ({booking.passengers.length})</h2>
-          <div className="divide-y divide-slate-100 border rounded-lg">
+          <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
             {booking.passengers.map((p) => (
-              <div key={p.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div key={p.id} className="dpv-row-hover p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div>
                   <strong>{p.fullName}</strong> ({p.passengerType})
                   {p.isContactPerson ? (
-                    <span className="ml-2 text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                    <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">
                       Người liên hệ
                     </span>
                   ) : null}
                 </div>
                 <div className="text-xs text-slate-500">
-                  {p.phone ? `SĐT: ${p.phone}` : ""} {p.documentNumber ? `• Giấy tờ: ${p.documentNumber}` : ""}
+                  {p.phone ? `SĐT: ${p.phone}` : ""}{" "}
+                  {p.documentNumber ? `• Giấy tờ: ${p.documentNumber}` : ""}
                 </div>
               </div>
             ))}
@@ -158,66 +251,88 @@ export default function KhachHangBookingDetailPage() {
       </div>
 
       {booking.status === "CHO_THANH_TOAN" ? (
-        <div className="bg-white rounded-xl border border-amber-200 p-6 space-y-4 print:hidden">
-          <h2 className="text-lg font-semibold text-slate-900">Thanh toán mô phỏng (Phương án 3A)</h2>
+        <div className="bg-white rounded-2xl border border-amber-200 p-6 space-y-4 shadow-2xs print:hidden">
+          <h2 className="text-lg font-bold text-slate-900">Thanh toán trực tuyến mô phỏng</h2>
           <p className="text-sm text-slate-600">
-            Môi trường demo không trừ tiền thật và không lưu thông tin ngân hàng thật. Giao dịch sẽ được ghi thật vào
-            collection <code>THANH_TOAN</code> và cập nhật <code>BOOKING</code> trong MongoDB Transaction.
+            Môi trường demo không trừ tiền thật và không lưu thẻ ngân hàng. Khi xác nhận, giao dịch
+            sẽ được ghi nhận đồng bộ vào hệ thống và cấp phiếu xác nhận có mã QR.
           </p>
-          <div className="p-4 rounded-lg bg-slate-50 border border-dashed border-slate-300 text-xs font-mono text-slate-700">
-            QR MÔ PHỎNG • DPV-PAY-SIM | BOOKING: {booking.code} | AMOUNT: {booking.totalAmount} VND
+          <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-4">
+            <QrVerificationMatrix payload={`DPV-PAY-SIM|${booking.code}|${booking.totalAmount}`} />
+            <div className="space-y-1 text-xs font-mono text-slate-700 break-all">
+              <p className="font-sans font-bold text-sm text-slate-900">Quét QR chuyển khoản mô phỏng</p>
+              <p>BOOKING: {booking.code}</p>
+              <p>SỐ TIỀN: {formatVnd(booking.totalAmount)}</p>
+            </div>
           </div>
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
               disabled={paying}
               onClick={() => void handleSimulatePayment("THANH_CONG")}
-              className="px-5 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50"
+              className="dpv-btn px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50"
             >
-              {paying ? "Đang xử lý..." : "Mô phỏng Thanh toán THÀNH CÔNG"}
+              {paying ? "Đang xử lý..." : "✓ Mô phỏng Thanh toán THÀNH CÔNG"}
             </button>
             <button
               type="button"
               disabled={paying}
               onClick={() => void handleSimulatePayment("THAT_BAI")}
-              className="px-5 py-2.5 rounded-lg border border-red-300 text-red-700 text-sm font-semibold hover:bg-red-50 disabled:opacity-50"
+              className="dpv-btn px-5 py-2.5 rounded-xl border border-red-300 text-red-700 text-sm font-semibold hover:bg-red-50 disabled:opacity-50"
             >
-              Mô phỏng Thanh toán THẤT BẠI
+              ✕ Mô phỏng Thanh toán THẤT BẠI
             </button>
           </div>
         </div>
       ) : null}
 
       {invoice ? (
-        <div className="bg-white rounded-xl border border-emerald-200 p-6 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="dpv-fade-up bg-white rounded-2xl border border-emerald-200 p-6 space-y-5 shadow-xs">
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-emerald-800">Hóa đơn / Phiếu xác nhận + Mã QR (Phương án 2A)</h2>
+              <h2 className="text-lg font-bold text-emerald-800">
+                Hóa đơn &amp; Phiếu xác nhận điện tử
+              </h2>
               <p className="text-xs text-slate-500">
-                Tổng hợp trực tiếp từ BOOKING + HANH_KHACH + THANH_TOAN
+                Đã thanh toán và ghi nhận chính thức trên hệ thống DPV TourDuLich
               </p>
             </div>
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-medium print:hidden"
+              className="dpv-btn px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 print:hidden"
             >
-              In hóa đơn
+              🖨 In hóa đơn
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div>Mã Booking: <strong>{invoice.bookingCode}</strong></div>
-            <div>Mã giao dịch: <strong>{invoice.transactionCode ?? "—"}</strong></div>
-            <div>Khách hàng: <strong>{invoice.customerName} ({invoice.customerCode})</strong></div>
-            <div>Tour: <strong>{invoice.tourName} ({invoice.tourCode})</strong></div>
-            <div>Đợt khởi hành: <strong>{invoice.departureCode}</strong></div>
-            <div>Tổng tiền: <strong className="text-emerald-700">{formatVnd(invoice.totalAmount)}</strong></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-slate-50/70 rounded-xl p-4 border border-slate-100">
+            <div>
+              Mã Booking: <strong>{invoice.bookingCode}</strong>
+            </div>
+            <div>
+              Mã giao dịch: <strong>{invoice.transactionCode ?? "—"}</strong>
+            </div>
+            <div>
+              Khách hàng: <strong>{invoice.customerName} ({invoice.customerCode})</strong>
+            </div>
+            <div>
+              Tour: <strong>{invoice.tourName} ({invoice.tourCode})</strong>
+            </div>
+            <div>
+              Đợt khởi hành: <strong>{invoice.departureCode}</strong>
+            </div>
+            <div>
+              Tổng tiền: <strong className="text-emerald-700">{formatVnd(invoice.totalAmount)}</strong>
+            </div>
           </div>
 
-          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-            <div className="text-xs font-semibold text-slate-600">Dữ liệu Mã QR xác nhận:</div>
-            <div className="font-mono text-xs break-all text-slate-800">{invoice.qrPayload}</div>
+          <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <QrVerificationMatrix payload={invoice.qrPayload} />
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="text-xs font-bold text-slate-700">Mã QR xác nhận điện tử</div>
+              <div className="font-mono text-xs break-all text-slate-600">{invoice.qrPayload}</div>
+            </div>
           </div>
         </div>
       ) : null}

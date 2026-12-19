@@ -1,3 +1,5 @@
+import type { TourImageItemDto } from "@/lib/media/tour-media";
+
 export type TourStatusCode =
   | "NHAP"
   | "CHO_DUYET"
@@ -133,6 +135,8 @@ export interface TourReviewDetailResponse {
   tourTypeId: string;
   tourTypeName: string;
   status: string;
+  coverImageUrl?: string | null;
+  images?: TourImageItemDto[] | null;
   createdByStaffId: string;
   createdByName: string;
   createdAtUtc: string;

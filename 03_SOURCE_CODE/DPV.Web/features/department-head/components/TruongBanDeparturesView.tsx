@@ -41,10 +41,10 @@ export function TruongBanDeparturesView() {
   );
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="dpv-fade-up space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
         <p className="text-sm text-slate-600">
-          Tổng quan lịch khởi hành, sức chứa và tổng số booking (không hiển thị PII khách hàng).
+          Tổng quan lịch khởi hành, sức chứa và tổng số booking trong phòng ban.
         </p>
         <select
           value={status}
@@ -52,7 +52,7 @@ export function TruongBanDeparturesView() {
             setPage(1);
             setStatus(e.target.value);
           }}
-          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 transition focus:border-blue-600 focus:outline-none"
         >
           {DEPARTURE_STATUS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -72,7 +72,7 @@ export function TruongBanDeparturesView() {
           description="Chưa có đợt khởi hành nào thuộc các tour trong phạm vi phòng ban của bạn."
         />
       ) : (
-        <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+        <div className="dpv-fade-up rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -87,7 +87,7 @@ export function TruongBanDeparturesView() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {data.items.map((dep) => (
-                  <tr key={dep.departureId} className="hover:bg-slate-50/70">
+                  <tr key={dep.departureId} className="dpv-row-hover">
                     <td className="px-4 py-3.5">
                       <p className="font-semibold text-slate-900">{dep.code}</p>
                       <p className="text-xs text-slate-500">

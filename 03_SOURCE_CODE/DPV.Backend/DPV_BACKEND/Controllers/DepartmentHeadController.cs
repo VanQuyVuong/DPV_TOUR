@@ -169,7 +169,11 @@ public sealed class DepartmentHeadController : ControllerBase
                 .Select(h => new TourReviewHistoryItemResponse(
                     h.AuditLogId, h.Action, h.ActorName, h.PreviousStatus, h.NewStatus, h.Reason, h.OccurredAtUtc))
                 .ToList(),
-            AllowedActions: detail.AllowedActions));
+            AllowedActions: detail.AllowedActions,
+            CoverImageUrl: detail.CoverImageUrl,
+            Images: (detail.Images ?? [])
+                .Select(i => new TourImageResponse(i.Url, i.Title, i.Caption, i.Placement, i.Order))
+                .ToList()));
     }
 
     [HttpPost("tours/{tourId}/approve")]

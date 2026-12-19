@@ -1,0 +1,66 @@
+using DPV.Application.Features.Tours.DTOs;
+
+namespace DPV.Application.Features.Departures.DTOs;
+
+public sealed record PublicDepartureItineraryDto(
+    string Id,
+    int DayNumber,
+    string Title,
+    string? Content,
+    string? PlaceId,
+    string? PlaceName,
+    string? StartTime,
+    string? EndTime,
+    int Order);
+
+public sealed record PublicDepartureCardDto(
+    string DepartureId,
+    string DepartureCode,
+    DateTime StartDateUtc,
+    DateTime EndDateUtc,
+    int MaxSeats,
+    int BookedSeats,
+    int RemainingSeats,
+    decimal AdultPrice,
+    decimal? ChildPrice,
+    decimal? InfantPrice,
+    string Status,
+    string TourId,
+    string TourCode,
+    string TourName,
+    string? ShortDescription,
+    int Days,
+    int Nights,
+    string TourTypeId,
+    string? TourTypeName,
+    string? CoverImageUrl,
+    int GalleryCount);
+
+public sealed record PublicDepartureDetailDto(
+    string DepartureId,
+    string DepartureCode,
+    DateTime StartDateUtc,
+    DateTime EndDateUtc,
+    int MaxSeats,
+    int BookedSeats,
+    int RemainingSeats,
+    decimal AdultPrice,
+    decimal? ChildPrice,
+    decimal? InfantPrice,
+    string Status,
+    string TourId,
+    string TourCode,
+    string TourName,
+    string? ShortDescription,
+    string? Description,
+    int Days,
+    int Nights,
+    int MinGuests,
+    int? MaxGuests,
+    string TourTypeId,
+    string? TourTypeName,
+    string? CoverImageUrl,
+    IReadOnlyList<TourImageDto> Images,
+    IReadOnlyList<PublicTourDestinationDto> Destinations,
+    IReadOnlyList<PublicDepartureItineraryDto> Itinerary,
+    IReadOnlyList<PublicDepartureDto> OtherDepartures);

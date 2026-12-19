@@ -40,9 +40,9 @@ export function AdminDashboardView() {
   const vm = useAdminDashboard(accessToken, reportForbidden);
 
   return (
-    <div className="space-y-6">
+    <div className="dpv-fade-up space-y-6">
       {/* Header */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs flex flex-wrap items-start justify-between gap-4">
+      <section className="dpv-card rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5">
           <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
             ADM-05 • Tổng quan quản trị (100% dữ liệu thật MongoDB Schema V2)
@@ -67,35 +67,37 @@ export function AdminDashboardView() {
           type="button"
           onClick={vm.reload}
           disabled={vm.loading}
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
         >
           {vm.loading ? "Đang tải..." : "Làm mới số liệu"}
         </button>
       </section>
 
       {vm.error ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-3">
+        <div className="dpv-fade-up rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-3">
           <p className="text-sm font-semibold text-red-700">{vm.error}</p>
           <button
             type="button"
             onClick={vm.reload}
-            className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="dpv-btn rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
           >
             Thử lại
           </button>
         </div>
       ) : vm.loading || !vm.data ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-2.5">
-          <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-          <p className="text-sm text-slate-500">
-            Đang tổng hợp dữ liệu thật từ MongoDB...
-          </p>
+        <div className="dpv-fade-in space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="dpv-skeleton h-28 rounded-2xl border border-slate-200" />
+            ))}
+          </div>
+          <div className="dpv-skeleton h-52 rounded-2xl border border-slate-200" />
         </div>
       ) : (
         <>
           {/* Top KPI Row: Accounts & Audit */}
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="dpv-card dpv-fade-up dpv-stagger-1 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <p className="text-xs font-semibold text-slate-500">Tổng tài khoản</p>
               <p className="text-3xl font-extrabold text-slate-900 mt-1">
                 {vm.data.accounts.total}
@@ -105,7 +107,7 @@ export function AdminDashboardView() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="dpv-card dpv-fade-up dpv-stagger-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <p className="text-xs font-semibold text-slate-500">Tài khoản bị khóa</p>
               <p className="text-3xl font-extrabold text-red-600 mt-1">
                 {vm.data.accounts.locked}
@@ -115,7 +117,7 @@ export function AdminDashboardView() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="dpv-card dpv-fade-up dpv-stagger-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <p className="text-xs font-semibold text-slate-500">
                 Phòng ban & Loại tour
               </p>
@@ -129,7 +131,7 @@ export function AdminDashboardView() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="dpv-card dpv-fade-up dpv-stagger-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <p className="text-xs font-semibold text-slate-500">Nhật ký kiểm toán</p>
               <p className="text-3xl font-extrabold text-slate-900 mt-1">
                 {vm.data.totalAuditLogs}
@@ -285,7 +287,7 @@ export function AdminDashboardView() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {vm.data.recentAuditLogs.map((log) => (
-                      <tr key={log.auditLogId} className="hover:bg-slate-50/70">
+                      <tr key={log.auditLogId} className="dpv-row-hover">
                         <td className="px-5 py-2.5 whitespace-nowrap text-slate-600">
                           {formatDateTime(log.createdAtUtc)}
                         </td>
@@ -321,7 +323,7 @@ export function AdminDashboardView() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="group rounded-xl border border-slate-200 bg-white p-4 shadow-xs hover:border-blue-400 hover:shadow-sm transition-all"
+                className="dpv-card dpv-card-press group rounded-xl border border-slate-200 bg-white p-4 shadow-xs hover:border-blue-400"
               >
                 <span className="rounded bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
                   {item.code}

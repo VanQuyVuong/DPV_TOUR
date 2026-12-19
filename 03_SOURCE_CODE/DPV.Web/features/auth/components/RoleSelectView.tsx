@@ -82,8 +82,8 @@ export function RoleSelectView() {
   };
 
   return (
-    <main className="min-h-screen bg-white text-slate-900 flex items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs space-y-5">
+    <main className="min-h-screen bg-gradient-to-b from-slate-50 to-blue-50/40 text-slate-900 flex items-center justify-center p-6">
+      <div className="dpv-fade-up w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm space-y-5">
         {state.kind === "LOADING" ? (
           <p className="text-sm text-slate-600 py-4">Đang tải thông tin vai trò của tài khoản...</p>
         ) : null}
@@ -105,7 +105,7 @@ export function RoleSelectView() {
                 <Link
                   key={roleCode}
                   href={OFFICIAL_ROLE_ROUTES[roleCode]}
-                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-slate-900 hover:bg-slate-50 transition-colors"
+                  className="dpv-card dpv-card-press flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-blue-600 hover:bg-blue-50/40"
                 >
                   <div>
                     <p className="text-sm font-bold text-slate-900">{roleCode}</p>

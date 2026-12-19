@@ -1,5 +1,12 @@
 namespace DPV.Application.Features.Tours.DTOs;
 
+public sealed record TourImageDto(
+    string Url,
+    string? Title,
+    string? Caption,
+    string Placement,
+    int Order);
+
 public sealed record PublicTourDestinationDto(
     string PlaceId,
     string PlaceName,
@@ -25,4 +32,6 @@ public sealed record PublicTourDto(
     string DepartmentId,
     string Status,
     int OpenDepartureCount,
-    IReadOnlyList<PublicTourDestinationDto> Destinations);
+    IReadOnlyList<PublicTourDestinationDto> Destinations,
+    string? CoverImageUrl = null,
+    IReadOnlyList<TourImageDto>? Images = null);

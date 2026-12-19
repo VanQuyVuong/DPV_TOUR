@@ -5,6 +5,8 @@ import type {
   CustomerProfileDto,
   PagedResult,
   PaymentTransactionDto,
+  PublicDepartureCardDto,
+  PublicDepartureDetailDto,
   PublicDepartureDto,
   PublicTourDto,
   WishlistItemDto,
@@ -83,6 +85,40 @@ export function fetchPublicTourDetailApi(tourId: string): Promise<PublicTourDto>
 export function fetchPublicTourDeparturesApi(tourId: string): Promise<PublicDepartureDto[]> {
   return request<PublicDepartureDto[]>(
     `/api/v1/tours/${encodeURIComponent(tourId)}/departures`,
+    { method: "GET" }
+  );
+}
+
+export function fetchPublicDeparturesApi(params: {
+  search?: string;
+  tourTypeId?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  fromDate?: string;
+  toDate?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<PagedResult<PublicDepartureCardDto>> {
+  const qs = new URLSearchParams();
+  if (params.search?.trim()) qs.set("search", params.search.trim());
+  if (params.tourTypeId?.trim()) qs.set("tourTypeId", params.tourTypeId.trim());
+  if (params.minPrice !== undefined) qs.set("minPrice", String(params.minPrice));
+  if (params.maxPrice !== undefined) qs.set("maxPrice", String(params.maxPrice));
+  if (params.fromDate?.trim()) qs.set("fromDate", params.fromDate.trim());
+  if (params.toDate?.trim()) qs.set("toDate", params.toDate.trim());
+  if (params.page) qs.set("page", String(params.page));
+  if (params.pageSize) qs.set("pageSize", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return request<PagedResult<PublicDepartureCardDto>>(`/api/v1/departures/public${suffix}`, {
+    method: "GET",
+  });
+}
+
+export function fetchPublicDepartureDetailApi(
+  departureId: string
+): Promise<PublicDepartureDetailDto> {
+  return request<PublicDepartureDetailDto>(
+    `/api/v1/departures/public/${encodeURIComponent(departureId)}`,
     { method: "GET" }
   );
 }

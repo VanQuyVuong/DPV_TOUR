@@ -56,6 +56,62 @@ public sealed class CustomerTourV2Document
 
     [BsonElement("ngay_tao")]
     public DateTime NgayTao { get; set; }
+
+    [BsonElement("anh_bia")]
+    public string? AnhBia { get; set; }
+
+    [BsonElement("hinh_anh")]
+    public List<TourImageEmbeddedDocument>? HinhAnh { get; set; }
+}
+
+[BsonIgnoreExtraElements]
+public sealed class TourImageEmbeddedDocument
+{
+    [BsonElement("url")]
+    public string Url { get; set; } = string.Empty;
+
+    [BsonElement("tieu_de")]
+    public string? TieuDe { get; set; }
+
+    [BsonElement("mo_ta")]
+    public string? MoTa { get; set; }
+
+    [BsonElement("vi_tri")]
+    public string ViTri { get; set; } = "GALLERY";
+
+    [BsonElement("thu_tu")]
+    public int ThuTu { get; set; }
+}
+
+[BsonIgnoreExtraElements]
+public sealed class CustomerLichTrinhV2Document
+{
+    [BsonId]
+    public ObjectId Id { get; set; }
+
+    [BsonElement("dot_khoi_hanh_id")]
+    public ObjectId DotKhoiHanhId { get; set; }
+
+    [BsonElement("ngay_thu")]
+    public int NgayThu { get; set; }
+
+    [BsonElement("tieu_de")]
+    public string TieuDe { get; set; } = string.Empty;
+
+    [BsonElement("noi_dung")]
+    public string? NoiDung { get; set; }
+
+    [BsonElement("dia_diem_id")]
+    public ObjectId? DiaDiemId { get; set; }
+
+    [BsonElement("gio_bat_dau")]
+    public string? GioBatDau { get; set; }
+
+    [BsonElement("gio_ket_thuc")]
+    public string? GioKetThuc { get; set; }
+
+    [BsonElement("thu_tu")]
+    public int ThuTu { get; set; }
 }
 
 [BsonIgnoreExtraElements]

@@ -20,7 +20,29 @@ public sealed class Tour
     public string Status { get; set; } = string.Empty;
     public DateTime CreatedAtUtc { get; set; }
     public int OpenDepartureCount { get; set; }
+    public string? CoverImageUrl { get; set; }
+    public IReadOnlyList<TourImageItem> Images { get; set; } = [];
     public IReadOnlyList<TourDestinationItem> Destinations { get; set; } = [];
+}
+
+public static class TourImagePlacements
+{
+    public const string Gallery = "GALLERY";
+    public const string Intro = "GIOI_THIEU";
+    public const string Destination = "DIEM_DEN";
+    public const string Itinerary = "LICH_TRINH";
+
+    public static bool IsValid(string? placement) =>
+        placement is Gallery or Intro or Destination or Itinerary;
+}
+
+public sealed class TourImageItem
+{
+    public string Url { get; set; } = string.Empty;
+    public string? Title { get; set; }
+    public string? Caption { get; set; }
+    public string Placement { get; set; } = TourImagePlacements.Gallery;
+    public int Order { get; set; }
 }
 
 public sealed class TourDestinationItem

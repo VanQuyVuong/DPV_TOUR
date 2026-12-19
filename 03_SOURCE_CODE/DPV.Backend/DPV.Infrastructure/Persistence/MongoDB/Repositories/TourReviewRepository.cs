@@ -263,7 +263,17 @@ public sealed class TourReviewRepository : ITourReviewRepository
             Places: places,
             DeparturesSummary: departuresSummary,
             ReviewHistory: reviewHistory,
-            AllowedActions: TourReviewRules.GetAllowedReviewActions(tour.TrangThai));
+            AllowedActions: TourReviewRules.GetAllowedReviewActions(tour.TrangThai),
+            CoverImageUrl: tour.AnhBia,
+            Images: (tour.HinhAnh ?? [])
+                .OrderBy(i => i.ThuTu)
+                .Select(i => new TourImageDto(
+                    i.Url,
+                    i.TieuDe,
+                    i.MoTa,
+                    string.IsNullOrWhiteSpace(i.ViTri) ? "GALLERY" : i.ViTri,
+                    i.ThuTu))
+                .ToArray());
     }
 
     public async Task<TourReviewActionTargetDto?> GetTourForReviewActionAsync(

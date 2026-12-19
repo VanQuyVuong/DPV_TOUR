@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useToast } from "@/components/ui/DpvToast";
 import { useAdminProfile } from "../hooks/useAdminProfile";
 import type {
   AdminSelfProfileResponse,
@@ -172,7 +173,7 @@ function ProfileEditForm({ profile, saving, saveError, onSave }: ProfileEditForm
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+          className="dpv-btn rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
         >
           {saving ? "Đang lưu..." : "Lưu thay đổi hồ sơ"}
         </button>
@@ -182,11 +183,24 @@ function ProfileEditForm({ profile, saving, saveError, onSave }: ProfileEditForm
 }
 
 export function AdminProfileView() {
+  const { showToast } = useToast();
   const { accessToken, reportForbidden } = useAdminAuth();
   const vm = useAdminProfile(accessToken, reportForbidden);
 
+  const handleSaveProfile = async (payload: UpdateAdminSelfProfileRequest) => {
+    const ok = await vm.saveProfile(payload);
+    if (ok) {
+      showToast({
+        variant: "success",
+        title: "Đã cập nhật hồ sơ quản trị",
+        description: "Thông tin cá nhân và nhật ký cập nhật đã được lưu.",
+      });
+    }
+    return ok;
+  };
+
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="dpv-fade-up space-y-6 max-w-5xl">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
@@ -204,14 +218,14 @@ export function AdminProfileView() {
           type="button"
           onClick={vm.reload}
           disabled={vm.loading}
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
         >
           {vm.loading ? "Đang tải..." : "Làm mới"}
         </button>
       </div>
 
       {vm.banner ? (
-        <div className="flex items-start justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="dpv-fade-in flex items-start justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           <p className="font-medium break-words">{vm.banner.text}</p>
           <button
             type="button"
@@ -368,7 +382,7 @@ export function AdminProfileView() {
             profile={vm.profile}
             saving={vm.saving}
             saveError={vm.saveError}
-            onSave={vm.saveProfile}
+            onSave={handleSaveProfile}
           />
 
           {/* Privileged Provisioning Policy */}

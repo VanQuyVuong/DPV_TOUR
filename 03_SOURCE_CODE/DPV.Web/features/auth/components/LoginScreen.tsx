@@ -110,38 +110,34 @@ export function LoginScreen() {
         <>
           <div className="space-y-4">
             <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              DPV TOUR • Xác thực thật (MongoDB + JWT)
+              DPV TOUR DU LỊCH
             </span>
             <h1 className="text-3xl font-bold leading-tight">
-              Đăng nhập &amp; phân luồng theo vai trò chính thức
+              Chào mừng bạn quay lại DPV TOUR
             </h1>
             <p className="text-sm text-blue-100 leading-relaxed">
-              Sử dụng tên đăng nhập (ten_dang_nhap) và mật khẩu. Sau khi đăng nhập, hệ thống gọi{" "}
-              <code className="font-mono">/api/v1/auth/me</code> để xác định vai trò thực tế từ
-              MongoDB và điều hướng đến đúng không gian vai trò được Backend bảo vệ.
+              Đăng nhập bằng tên đăng nhập và mật khẩu của bạn. Hệ thống sẽ tự động đưa bạn đến
+              đúng trang làm việc hoặc trang đặt tour phù hợp.
             </p>
           </div>
 
           <div className="space-y-2.5 pt-8">
             <p className="text-[11px] font-bold uppercase tracking-wider text-blue-100">
-              5 vai trò chính thức trong Schema V2
+              Tiện ích khi đăng nhập
             </p>
-            <div className="space-y-2">
-              {(
-                Object.entries(OFFICIAL_ROLE_ROUTES) as Array<
-                  [keyof typeof OFFICIAL_ROLE_ROUTES, string]
-                >
-              ).map(([roleCode, route]) => (
-                <div
-                  key={roleCode}
-                  className="rounded-2xl bg-white/12 backdrop-blur-xs px-3.5 py-2 text-xs flex items-center justify-between gap-2"
-                >
-                  <span className="font-bold">
-                    {roleCode} — {OFFICIAL_ROLE_LABELS[roleCode]}
-                  </span>
-                  <span className="font-mono text-[11px] text-cyan-200">{route}</span>
-                </div>
-              ))}
+            <div className="space-y-2.5">
+              <div className="rounded-2xl bg-white/12 px-4 py-3 text-xs leading-relaxed">
+                <p className="font-bold text-white">Khách hàng</p>
+                <p className="mt-0.5 text-blue-100">
+                  Lưu tour yêu thích, đặt chỗ trực tuyến và theo dõi lịch trình chuyến đi của bạn.
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/12 px-4 py-3 text-xs leading-relaxed">
+                <p className="font-bold text-white">Đội ngũ điều hành &amp; Hướng dẫn viên</p>
+                <p className="mt-0.5 text-blue-100">
+                  Truy cập nhanh công việc quản trị, phê duyệt tour và lịch dẫn đoàn được phân công.
+                </p>
+              </div>
             </div>
           </div>
         </>
@@ -149,12 +145,9 @@ export function LoginScreen() {
     >
       <div className="max-w-md mx-auto space-y-5">
         <div>
-          <span className="inline-flex rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-[11px] font-bold text-blue-700 font-mono">
-            DPVWEBAuthDangNhap • ĐĂNG NHẬP
-          </span>
-          <h2 className="mt-2.5 text-2xl font-bold text-slate-900">Đăng nhập hệ thống DPV</h2>
+          <h2 className="text-2xl font-bold text-slate-900">Đăng nhập hệ thống DPV</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Nhập tên đăng nhập và mật khẩu để truy cập đúng vai trò được phân quyền.
+            Nhập tên đăng nhập và mật khẩu để tiếp tục.
           </p>
         </div>
 
@@ -228,16 +221,16 @@ export function LoginScreen() {
                 onChange={(e) => setRememberUsername(e.target.checked)}
                 className="h-4 w-4 rounded border-slate-300 text-blue-600"
               />
-              Ghi nhớ tên đăng nhập (không lưu mật khẩu)
+              Ghi nhớ tên đăng nhập
             </label>
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="dpv-btn w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {isSubmitting ? "Đang xác thực với Backend..." : "Đăng nhập"}
+            {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
         </form>
 
@@ -246,11 +239,6 @@ export function LoginScreen() {
           <Link href="/auth/register" className="font-bold text-blue-700 hover:underline">
             Đăng ký ngay →
           </Link>
-        </p>
-
-        <p className="text-[11px] text-slate-400 text-center">
-          API thực tế: <code className="font-mono">POST /api/v1/auth/login</code> &amp;{" "}
-          <code className="font-mono">GET /api/v1/auth/me</code>
         </p>
       </div>
     </AuthSplitCard>

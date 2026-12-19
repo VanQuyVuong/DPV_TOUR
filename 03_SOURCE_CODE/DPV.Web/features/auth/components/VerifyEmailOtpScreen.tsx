@@ -139,10 +139,10 @@ export function VerifyEmailOtpScreen() {
 
   return (
     <AuthCenteredCard
-      screenCode="DPVWEBAuthXacThucOTP"
+      screenCode="XÁC THỰC EMAIL"
       badgeIcon="OTP"
       title="Xác thực Email đăng ký"
-      subtitle="Nhập mã xác thực OTP 6 chữ số đã gửi về hộp thư của bạn để kích hoạt tài khoản."
+      subtitle="Nhập mã xác thực 6 chữ số đã gửi về hộp thư của bạn để kích hoạt tài khoản."
       footer={
         <div className="flex items-center justify-between gap-2 text-xs">
           <Link href="/auth/register" className="font-semibold text-slate-600 hover:text-slate-900">
@@ -228,7 +228,7 @@ export function VerifyEmailOtpScreen() {
           <button
             type="submit"
             disabled={isVerifying || otp.length < OTP_LENGTH}
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer"
+            className="dpv-btn w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60"
           >
             {isVerifying ? "Đang xác thực mã OTP..." : "Xác nhận OTP & Tạo tài khoản"}
           </button>
@@ -285,8 +285,7 @@ export function VerifyEmailOtpScreen() {
       ) : null}
 
       <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-        API thực tế: <code className="font-mono">POST /api/v1/auth/register/verify-otp</code> &amp;{" "}
-        <code className="font-mono">resend-otp</code>
+        Mã OTP chỉ có hiệu lực trong 5 phút kể từ khi gửi. Kiểm tra cả thư mục Spam nếu chưa thấy email.
       </p>
     </AuthCenteredCard>
   );

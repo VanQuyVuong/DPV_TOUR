@@ -79,7 +79,9 @@ public sealed record TourReviewDetailDto(
     IReadOnlyList<TourPlaceDetailDto> Places,
     IReadOnlyList<TourDepartureBriefDto> DeparturesSummary,
     IReadOnlyList<TourReviewHistoryItemDto> ReviewHistory,
-    IReadOnlyList<string> AllowedActions);
+    IReadOnlyList<string> AllowedActions,
+    string? CoverImageUrl = null,
+    IReadOnlyList<TourImageDto>? Images = null);
 
 public sealed record TourReviewActionTargetDto(
     string TourId,

@@ -36,6 +36,28 @@ public sealed class TourRepository : ITourRepository
     private IMongoCollection<CustomerTinhThanhV2Document> Provinces =>
         _context.Database.GetCollection<CustomerTinhThanhV2Document>(MongoCollectionNames.TinhThanh);
 
+    public async Task<PagedResult<Tour>> GetAdminToursAsync(
+        string? search, string? status, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var fb = Builders<CustomerTourV2Document>.Filter;
+        var filters = new List<FilterDefinition<CustomerTourV2Document>>();
+        if (!string.IsNullOrWhiteSpace(status)) filters.Add(fb.Eq(t => t.TrangThai, status));
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var regex = new BsonRegularExpression(System.Text.RegularExpressions.Regex.Escape(search.Trim()), "i");
+            filters.Add(fb.Or(fb.Regex(t => t.TenTour, regex), fb.Regex(t => t.MaTour, regex)));
+        }
+
+        var filter = filters.Count == 0 ? FilterDefinition<CustomerTourV2Document>.Empty : fb.And(filters);
+        var total = await Tours.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
+        var docs = await Tours.Find(filter).SortByDescending(t => t.NgayTao)
+            .Skip((page - 1) * pageSize).Limit(pageSize).ToListAsync(cancellationToken);
+        var items = await EnrichTourListAsync(docs, includeDestinations: false, cancellationToken);
+        return new PagedResult<Tour>(items, total, page, pageSize);
+    }
+
     public async Task<PagedResult<Tour>> GetPublicToursAsync(
         PublicTourFilter filter,
         CancellationToken cancellationToken)
@@ -226,6 +248,18 @@ public sealed class TourRepository : ITourRepository
             Status = d.TrangThai,
             CreatedAtUtc = d.NgayTao,
             OpenDepartureCount = openCountMap.GetValueOrDefault(d.Id),
+            CoverImageUrl = d.AnhBia,
+            Images = (d.HinhAnh ?? [])
+                .OrderBy(i => i.ThuTu)
+                .Select(i => new TourImageItem
+                {
+                    Url = i.Url,
+                    Title = i.TieuDe,
+                    Caption = i.MoTa,
+                    Placement = string.IsNullOrWhiteSpace(i.ViTri) ? TourImagePlacements.Gallery : i.ViTri,
+                    Order = i.ThuTu
+                })
+                .ToArray(),
             Destinations = destMap.GetValueOrDefault(d.Id) ?? []
         }).ToArray();
     }

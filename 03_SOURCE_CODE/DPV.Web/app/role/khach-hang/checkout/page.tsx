@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useToast } from "@/components/ui/DpvToast";
 import { createBookingApi, formatVnd } from "@/features/customer/services/customer-api.service";
 import { readCustomerCart, removeCartItem } from "@/features/customer/services/customer-cart.storage";
 import type { CartItem } from "@/features/customer/types/customer-api.types";
@@ -80,6 +81,7 @@ function buildInitialRows(matched: CartItem | null): PassengerFormRow[] {
 function CheckoutInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { showToast } = useToast();
   const departureIdParam = searchParams.get("departureId") ?? "";
 
   const [cartItem] = useState<CartItem | null>(() => {
@@ -128,6 +130,11 @@ function CheckoutInner() {
         })),
       });
       removeCartItem(departureId.trim());
+      showToast({
+        variant: "success",
+        title: `Đã tạo đơn đặt tour ${booking.code}`,
+        description: "Chuyển sang bước thanh toán và xuất hóa đơn.",
+      });
       router.push(`/role/khach-hang/bookings/${booking.id}`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Đặt tour không thành công.");
@@ -145,13 +152,13 @@ function CheckoutInner() {
     : 0;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-6 dpv-fade-up">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Đặt tour & Nhập danh sách hành khách (HANH_KHACH)</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Đặt tour &amp; Nhập danh sách hành khách</h1>
         {cartItem ? (
           <p className="text-sm text-slate-600 mt-1">
             {cartItem.tourName} • Đợt {cartItem.departureCode} • Tạm tính:{" "}
-            <strong className="text-emerald-700">{formatVnd(estimatedTotal)}</strong> (giá cuối tính bởi Backend)
+            <strong className="text-emerald-700">{formatVnd(estimatedTotal)}</strong>
           </p>
         ) : null}
       </div>
@@ -196,7 +203,7 @@ function CheckoutInner() {
                     checked={p.isContactPerson}
                     onChange={() => updateRow(idx, { isContactPerson: true })}
                   />
-                  Người liên hệ chính (la_nguoi_lien_he)
+                  Người liên hệ chính
                 </label>
                 {passengers.length > 1 ? (
                   <button
@@ -270,7 +277,7 @@ function CheckoutInner() {
           <button
             type="submit"
             disabled={submitting}
-            className="px-6 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50"
+            className="dpv-btn px-6 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50"
           >
             {submitting ? "Đang tạo Booking..." : "Xác nhận đặt tour"}
           </button>

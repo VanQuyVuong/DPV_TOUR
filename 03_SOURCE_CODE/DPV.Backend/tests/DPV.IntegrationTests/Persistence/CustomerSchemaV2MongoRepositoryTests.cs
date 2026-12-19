@@ -41,6 +41,7 @@ public sealed class CustomerSchemaV2MongoRepositoryTests
         var customerRepo = new CustomerProfileRepository(context);
         var tourRepo = new TourRepository(context);
         var departureRepo = new DepartureRepository(context);
+        var publicDepartureReadRepo = new PublicDepartureReadRepository(context);
         var bookingRepo = new BookingRepository(context);
         var paymentRepo = new PaymentRepository(context);
         var wishlistRepo = new CustomerWishlistRepository(context);
@@ -79,7 +80,20 @@ public sealed class CustomerSchemaV2MongoRepositoryTests
                 ["loai_tour_id"] = loaiTourOid,
                 ["ban_id"] = banOid,
                 ["trang_thai"] = TourStatus.CongKhai,
-                ["ngay_tao"] = utcNow
+                ["nguoi_tao_id"] = accountOid,
+                ["ngay_tao"] = utcNow,
+                ["anh_bia"] = "/uploads/tours/da-nang-cover.svg",
+                ["hinh_anh"] = new BsonArray
+                {
+                    new BsonDocument
+                    {
+                        ["url"] = "/uploads/tours/hoi-an-lanterns.svg",
+                        ["tieu_de"] = "Hội An",
+                        ["mo_ta"] = "Đêm đèn lồng",
+                        ["vi_tri"] = "GALLERY",
+                        ["thu_tu"] = 1
+                    }
+                }
             });
 
             await db.GetCollection<BsonDocument>(MongoCollectionNames.DotKhoiHanh).InsertOneAsync(new BsonDocument
@@ -96,10 +110,23 @@ public sealed class CustomerSchemaV2MongoRepositoryTests
                 ["ngay_tao"] = utcNow
             });
 
-            // 1. Verify public tour & departure read
+            // 1. Verify public tour, media & public departure card read
             var publicTour = await tourRepo.GetPublicTourByIdAsync(tourOid.ToString(), CancellationToken.None);
             Assert.NotNull(publicTour);
             Assert.Equal("Bien Dao", publicTour.TourTypeName);
+            Assert.Equal("/uploads/tours/da-nang-cover.svg", publicTour.CoverImageUrl);
+            Assert.Single(publicTour.Images);
+
+            var depCards = await publicDepartureReadRepo.GetPublicOpenDeparturesAsync(
+                new DPV.Application.Common.Interfaces.PublicDepartureFilter(Search: "Phu Quoc"),
+                CancellationToken.None);
+            Assert.Single(depCards.Items);
+            Assert.Equal(depOid.ToString(), depCards.Items[0].DepartureId);
+            Assert.Equal("/uploads/tours/da-nang-cover.svg", depCards.Items[0].CoverImageUrl);
+
+            var depDetail = await publicDepartureReadRepo.GetPublicDepartureDetailAsync(depOid.ToString(), CancellationToken.None);
+            Assert.NotNull(depDetail);
+            Assert.Single(depDetail.Images);
 
             // 2. Transaction: ensure KHACH_HANG (COUNTERS KH-000001) + reserve 2/2 seats (DA_DAY) + BOOKING + HANH_KHACH
             var createdBooking = await unitOfWork.ExecuteInTransactionAsync(async ct =>

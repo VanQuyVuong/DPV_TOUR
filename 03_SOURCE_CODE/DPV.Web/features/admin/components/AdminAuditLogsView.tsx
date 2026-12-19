@@ -35,7 +35,7 @@ export function AdminAuditLogsView() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="dpv-fade-up space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
@@ -53,7 +53,7 @@ export function AdminAuditLogsView() {
           type="button"
           onClick={vm.reload}
           disabled={vm.loading}
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
         >
           {vm.loading ? "Đang tải..." : "Làm mới dữ liệu"}
         </button>
@@ -113,7 +113,7 @@ export function AdminAuditLogsView() {
           <div className="md:col-span-2 flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+              className="dpv-btn flex-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
             >
               Lọc
             </button>
@@ -121,7 +121,7 @@ export function AdminAuditLogsView() {
               <button
                 type="button"
                 onClick={vm.resetFilters}
-                className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                className="dpv-btn rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
               >
                 Xóa
               </button>
@@ -167,11 +167,10 @@ export function AdminAuditLogsView() {
             </button>
           </div>
         ) : vm.loading ? (
-          <div className="p-10 text-center space-y-2.5">
-            <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-            <p className="text-sm text-slate-500">
-              Đang tải nhật ký hệ thống từ MongoDB...
-            </p>
+          <div className="p-6 space-y-3" aria-busy="true">
+            {[1, 2, 3, 4, 5].map((row) => (
+              <div key={row} className="dpv-skeleton h-11 rounded-xl" />
+            ))}
           </div>
         ) : !vm.data || vm.data.items.length === 0 ? (
           <div className="p-10 text-center space-y-1.5">
@@ -198,7 +197,7 @@ export function AdminAuditLogsView() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
                   {vm.data.items.map((log) => (
-                    <tr key={log.auditLogId} className="hover:bg-slate-50/70">
+                    <tr key={log.auditLogId} className="dpv-row-hover">
                       <td className="px-5 py-3 text-xs text-slate-600 whitespace-nowrap">
                         {formatShortDate(log.createdAtUtc)}
                       </td>
@@ -227,7 +226,7 @@ export function AdminAuditLogsView() {
                         <button
                           type="button"
                           onClick={() => void vm.openDetail(log.auditLogId)}
-                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                          className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
                         >
                           Xem chi tiết
                         </button>
@@ -248,7 +247,7 @@ export function AdminAuditLogsView() {
                   type="button"
                   disabled={vm.data.page <= 1}
                   onClick={() => vm.setPage(Math.max(1, vm.page - 1))}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+                  className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
                 >
                   Trang trước
                 </button>
@@ -256,7 +255,7 @@ export function AdminAuditLogsView() {
                   type="button"
                   disabled={vm.data.page >= vm.data.totalPages}
                   onClick={() => vm.setPage(vm.page + 1)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+                  className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
                 >
                   Trang sau
                 </button>

@@ -53,6 +53,13 @@ public sealed record TourLastReviewResponse(
     DateTime? ReviewedAtUtc,
     string? RejectionReason);
 
+public sealed record TourImageResponse(
+    string Url,
+    string? Title,
+    string? Caption,
+    string Placement,
+    int Order);
+
 public sealed record TourReviewDetailResponse(
     string TourId,
     string Code,
@@ -78,7 +85,9 @@ public sealed record TourReviewDetailResponse(
     IReadOnlyList<TourPlaceDetailResponse> Places,
     IReadOnlyList<TourDepartureBriefResponse> DeparturesSummary,
     IReadOnlyList<TourReviewHistoryItemResponse> ReviewHistory,
-    IReadOnlyList<string> AllowedActions);
+    IReadOnlyList<string> AllowedActions,
+    string? CoverImageUrl = null,
+    IReadOnlyList<TourImageResponse>? Images = null);
 
 public sealed record TourReviewActionResponse(
     string TourId,

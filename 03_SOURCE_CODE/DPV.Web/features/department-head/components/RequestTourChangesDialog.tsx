@@ -47,12 +47,12 @@ export function RequestTourChangesDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="dpv-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="request-changes-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className="dpv-scale-in w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
         <h2 id="request-changes-title" className="text-lg font-bold text-slate-900">
           Yêu cầu chỉnh sửa tour
         </h2>
@@ -93,14 +93,14 @@ export function RequestTourChangesDialog({
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+              className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 cursor-pointer disabled:opacity-50"
+              className="dpv-btn rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 cursor-pointer disabled:opacity-50"
             >
               {submitting ? "Đang gửi..." : "Xác nhận yêu cầu chỉnh sửa"}
             </button>

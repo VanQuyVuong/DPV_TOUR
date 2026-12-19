@@ -58,5 +58,8 @@ public sealed class GetPublicToursQueryHandler
         t.Status,
         t.OpenDepartureCount,
         t.Destinations.Select(d => new PublicTourDestinationDto(
-            d.PlaceId, d.PlaceName, d.ProvinceName, d.Order, d.Note)).ToArray());
+            d.PlaceId, d.PlaceName, d.ProvinceName, d.Order, d.Note)).ToArray(),
+        t.CoverImageUrl,
+        t.Images.OrderBy(i => i.Order).Select(i => new TourImageDto(
+            i.Url, i.Title, i.Caption, i.Placement, i.Order)).ToArray());
 }

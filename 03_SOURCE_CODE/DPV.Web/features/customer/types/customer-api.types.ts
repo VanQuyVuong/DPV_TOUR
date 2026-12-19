@@ -1,3 +1,5 @@
+import type { TourImageItemDto } from "@/lib/media/tour-media";
+
 export interface PagedResult<T> {
   items: T[];
   totalCount: number;
@@ -33,6 +35,74 @@ export interface PublicTourDto {
   status: string;
   openDepartureCount: number;
   destinations: PublicTourDestinationDto[];
+  coverImageUrl?: string | null;
+  images?: TourImageItemDto[] | null;
+}
+
+export interface PublicDepartureItineraryDto {
+  id: string;
+  dayNumber: number;
+  title: string;
+  content?: string | null;
+  placeId?: string | null;
+  placeName?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  order: number;
+}
+
+export interface PublicDepartureCardDto {
+  departureId: string;
+  departureCode: string;
+  startDateUtc: string;
+  endDateUtc: string;
+  maxSeats: number;
+  bookedSeats: number;
+  remainingSeats: number;
+  adultPrice: number;
+  childPrice?: number | null;
+  infantPrice?: number | null;
+  status: string;
+  tourId: string;
+  tourCode: string;
+  tourName: string;
+  shortDescription?: string | null;
+  days: number;
+  nights: number;
+  tourTypeId: string;
+  tourTypeName?: string | null;
+  coverImageUrl?: string | null;
+  galleryCount: number;
+}
+
+export interface PublicDepartureDetailDto {
+  departureId: string;
+  departureCode: string;
+  startDateUtc: string;
+  endDateUtc: string;
+  maxSeats: number;
+  bookedSeats: number;
+  remainingSeats: number;
+  adultPrice: number;
+  childPrice?: number | null;
+  infantPrice?: number | null;
+  status: string;
+  tourId: string;
+  tourCode: string;
+  tourName: string;
+  shortDescription?: string | null;
+  description?: string | null;
+  days: number;
+  nights: number;
+  minGuests: number;
+  maxGuests?: number | null;
+  tourTypeId: string;
+  tourTypeName?: string | null;
+  coverImageUrl?: string | null;
+  images: TourImageItemDto[];
+  destinations: PublicTourDestinationDto[];
+  itinerary: PublicDepartureItineraryDto[];
+  otherDepartures: PublicDepartureDto[];
 }
 
 export interface PublicDepartureDto {
@@ -156,6 +226,8 @@ export interface CartItem {
   departureId: string;
   departureCode: string;
   startDateUtc: string;
+  endDateUtc?: string | null;
+  coverImageUrl?: string | null;
   adultPrice: number;
   childPrice: number;
   infantPrice: number;
