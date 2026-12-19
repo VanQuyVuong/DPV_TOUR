@@ -10,9 +10,9 @@ public static class AdminTourWriteValidators
     {
         ArgumentNullException.ThrowIfNull(value);
         var errors = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        var code = value.Code.Trim().ToUpperInvariant();
+        var code = (value.Code ?? string.Empty).Trim().ToUpperInvariant();
         var name = value.Name.Trim();
-        if (code.Length is < 3 or > 50 || code.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-')) Add(errors, "code", "Mã tour gồm 3–50 ký tự chữ, số hoặc dấu gạch ngang.");
+        if (!string.IsNullOrEmpty(code) && (code.Length is < 3 or > 50 || code.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))) Add(errors, "code", "Mã tour gồm 3–50 ký tự chữ, số hoặc dấu gạch ngang.");
         if (name.Length is < 3 or > 200) Add(errors, "name", "Tên tour gồm 3–200 ký tự.");
         if (value.Days < 1 || value.Days > 60) Add(errors, "days", "Số ngày phải từ 1 đến 60.");
         if (value.Nights < 0 || value.Nights > 59 || value.Nights >= value.Days) Add(errors, "nights", "Số đêm phải nhỏ hơn số ngày và không vượt quá 59.");
@@ -23,7 +23,7 @@ public static class AdminTourWriteValidators
         if (!ObjectIdText(value.TourTypeId)) Add(errors, "tourTypeId", "Mã loại tour không hợp lệ.");
         if (!ObjectIdText(value.DepartmentId)) Add(errors, "departmentId", "Mã phòng ban không hợp lệ.");
         if (value.ShortDescription?.Length > 500) Add(errors, "shortDescription", "Mô tả ngắn không vượt quá 500 ký tự.");
-        if (value.Description?.Length > 10_000) Add(errors, "description", "Mô tả chi tiết không vượt quá 10.000 ký tự.");
+        if (value.Description?.Length > 20_000) Add(errors, "description", "Mô tả chi tiết không vượt quá 20.000 ký tự.");
         if (value.CoverImageUrl?.Length > 2_000) Add(errors, "coverImageUrl", "Đường dẫn ảnh bìa không vượt quá 2.000 ký tự.");
         if (value.PlaceIds.Count > 50) Add(errors, "placeIds", "Mỗi tour tối đa 50 điểm đến.");
         if (value.Images.Count > 30) Add(errors, "images", "Mỗi tour tối đa 30 ảnh.");

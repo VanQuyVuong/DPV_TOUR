@@ -23,13 +23,15 @@ public sealed class AdminTourManagementCommandHandler(
             return await unitOfWork.ExecuteInTransactionAsync(async ct =>
             {
                 var id = await repository.CreateAsync(value, accountId, now, ct);
+                var createdDetail = await tourReads.GetAdminTourDetailAsync(id, ct);
+                var createdCode = !string.IsNullOrWhiteSpace(createdDetail?.Code) ? createdDetail.Code : value.Code;
                 var auditId = auditLogs.GenerateId();
                 await auditLogs.CreateAsync(new SystemAuditLog(
                     auditId, accountId, "CREATE_TOUR", TourReviewRules.TourTableName, id,
                     null,
-                    new Dictionary<string, string?> { ["ma_tour"] = value.Code, ["ten_tour"] = value.Name, ["trang_thai"] = TourReviewRules.TourApprovedStatus },
+                    new Dictionary<string, string?> { ["ma_tour"] = createdCode, ["ten_tour"] = value.Name, ["trang_thai"] = TourReviewRules.TourApprovedStatus },
                     ipAddress, now, TourReviewRules.TourResourceType, id, SystemAuditLog.ResultSuccess, correlationId), ct);
-                return new AdminTourWriteResultDto(id, value.Code, value.Name, TourReviewRules.TourApprovedStatus, "Tour đã được tạo và chuyển thẳng sang trạng thái đã duyệt.");
+                return new AdminTourWriteResultDto(id, createdCode, value.Name, TourReviewRules.TourApprovedStatus, "Tour đã được tạo và chuyển thẳng sang trạng thái đã duyệt.");
             }, cancellationToken);
         }, cancellationToken);
 

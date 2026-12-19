@@ -23,12 +23,15 @@ public sealed class AdminTourManagementRepository(MongoDbContext context) : IAdm
     {
         var creatorStaffId = await EnsureAdminStaffProfileAsync(actorAccountId, utcNow, cancellationToken);
         await ValidateReferencesAsync(request, cancellationToken);
-        if (await Tours.Find(x => x.MaTour == request.Code).AnyAsync(cancellationToken))
+        var resolvedCode = string.IsNullOrWhiteSpace(request.Code)
+            ? await GenerateNextTourCodeAsync(cancellationToken)
+            : request.Code.Trim().ToUpperInvariant();
+        if (await Tours.Find(x => x.MaTour == resolvedCode).AnyAsync(cancellationToken))
             throw new ConflictAppException("TOUR_CODE_EXISTS", "Mã tour đã tồn tại.");
 
         var id = ObjectId.GenerateNewId();
         var staffId = ObjectId.Parse(creatorStaffId);
-        var doc = MapTour(id, request, staffId, utcNow, TourReviewRules.TourApprovedStatus);
+        var doc = MapTour(id, request with { Code = resolvedCode }, staffId, utcNow, TourReviewRules.TourApprovedStatus);
         doc.NguoiDuyetId = staffId;
         doc.NgayDuyet = utcNow;
         var session = MongoTransactionContext.CurrentSession;
@@ -38,6 +41,28 @@ public sealed class AdminTourManagementRepository(MongoDbContext context) : IAdm
         return id.ToString();
     }
 
+    private async Task<string> GenerateNextTourCodeAsync(CancellationToken cancellationToken)
+    {
+        var counters = context.Database.GetCollection<BsonDocument>("COUNTERS");
+        var filter = Builders<BsonDocument>.Filter.Eq("_id", "TOUR_CODE");
+        var update = Builders<BsonDocument>.Update.Inc("seq", 1L);
+        var options = new FindOneAndUpdateOptions<BsonDocument> { IsUpsert = true, ReturnDocument = ReturnDocument.After };
+        var session = MongoTransactionContext.CurrentSession;
+
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var counter = session is null
+                ? await counters.FindOneAndUpdateAsync(filter, update, options, cancellationToken)
+                : await counters.FindOneAndUpdateAsync(session, filter, update, options, cancellationToken);
+            var seq = counter.GetValue("seq", 1L).ToInt64();
+            var candidate = $"DPV-TOUR-{seq:D5}";
+            var exists = await Tours.Find(x => x.MaTour == candidate).AnyAsync(cancellationToken);
+            if (!exists) return candidate;
+        }
+
+        return $"DPV-TOUR-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+    }
+
     public async Task UpdateAsync(string tourId, AdminTourWriteDto request, string actorAccountId, DateTime utcNow, CancellationToken cancellationToken = default)
     {
         if (!ObjectId.TryParse(tourId, out var id)) throw new ValidationAppException(new Dictionary<string, string[]> { ["tourId"] = ["Mã tour không hợp lệ."] });
@@ -45,11 +70,12 @@ public sealed class AdminTourManagementRepository(MongoDbContext context) : IAdm
             ?? throw new NotFoundAppException("TOUR_NOT_FOUND", "Không tìm thấy tour.");
         var staffId = ObjectId.Parse(await EnsureAdminStaffProfileAsync(actorAccountId, utcNow, cancellationToken));
         await ValidateReferencesAsync(request, cancellationToken);
-        if (!string.Equals(existing.MaTour, request.Code, StringComparison.Ordinal) &&
-            await Tours.Find(x => x.MaTour == request.Code).AnyAsync(cancellationToken))
+        var resolvedCode = string.IsNullOrWhiteSpace(request.Code) ? existing.MaTour : request.Code.Trim().ToUpperInvariant();
+        if (!string.Equals(existing.MaTour, resolvedCode, StringComparison.Ordinal) &&
+            await Tours.Find(x => x.MaTour == resolvedCode).AnyAsync(cancellationToken))
             throw new ConflictAppException("TOUR_CODE_EXISTS", "Mã tour đã tồn tại.");
 
-        var updated = MapTour(id, request, existing.NguoiTaoId, existing.NgayTao, existing.TrangThai);
+        var updated = MapTour(id, request with { Code = resolvedCode }, existing.NguoiTaoId, existing.NgayTao, existing.TrangThai);
         var nextStatus = existing.TrangThai;
         var reviewerId = existing.NguoiDuyetId;
         var reviewedAt = existing.NgayDuyet;

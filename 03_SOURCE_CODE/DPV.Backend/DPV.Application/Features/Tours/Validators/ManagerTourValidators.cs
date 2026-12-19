@@ -36,11 +36,7 @@ public static class ManagerTourValidators
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
 
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            errors["code"] = ["Mã tour không được để trống."];
-        }
-        else if (code.Trim().Length is < 3 or > 50)
+        if (!string.IsNullOrWhiteSpace(code) && code.Trim().Length is < 3 or > 50)
         {
             errors["code"] = ["Mã tour phải từ 3 đến 50 ký tự."];
         }

@@ -83,8 +83,8 @@ namespace DPV.Application.Features.Tours.Commands;
                     "Tài khoản Quản lý tổng hiện chưa có hồ sơ nhân sự (HO_SO_NHAN_SU) đang hoạt động nên không thể tạo tour mới.");
             }
 
-            var code = command.Code.Trim().ToUpperInvariant();
-            if (await _tourRepository.ExistsByCodeAsync(code, cancellationToken))
+            var code = (command.Code ?? string.Empty).Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(code) && await _tourRepository.ExistsByCodeAsync(code, cancellationToken))
             {
                 throw new ConflictAppException("TOUR_CODE_EXISTS", $"Mã tour '{code}' đã tồn tại.");
             }

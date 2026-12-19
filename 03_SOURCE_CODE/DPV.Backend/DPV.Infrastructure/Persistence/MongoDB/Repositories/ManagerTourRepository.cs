@@ -240,10 +240,14 @@ public sealed class ManagerTourRepository : IManagerTourRepository
         CreateManagerTourRecord record,
         CancellationToken cancellationToken = default)
     {
+        var resolvedCode = string.IsNullOrWhiteSpace(record.Code)
+            ? await GenerateNextTourCodeAsync(cancellationToken)
+            : record.Code.Trim().ToUpperInvariant();
+
         var tourDoc = new ManagerTourDocument
         {
             Id = ObjectId.GenerateNewId(),
-            MaTour = record.Code,
+            MaTour = resolvedCode,
             TenTour = record.Name,
             MoTaNgan = record.ShortDescription,
             MoTa = record.Description,
@@ -269,6 +273,25 @@ public sealed class ManagerTourRepository : IManagerTourRepository
         await Tours.InsertOneAsync(tourDoc, cancellationToken: cancellationToken);
         await ReplacePlacesAsync(tourDoc.Id, record.Places, cancellationToken);
         return tourDoc.Id.ToString();
+    }
+
+    private async Task<string> GenerateNextTourCodeAsync(CancellationToken cancellationToken)
+    {
+        var counters = _context.Database.GetCollection<BsonDocument>("COUNTERS");
+        var filter = Builders<BsonDocument>.Filter.Eq("_id", "TOUR_CODE");
+        var update = Builders<BsonDocument>.Update.Inc("seq", 1L);
+        var options = new FindOneAndUpdateOptions<BsonDocument> { IsUpsert = true, ReturnDocument = ReturnDocument.After };
+
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var counter = await counters.FindOneAndUpdateAsync(filter, update, options, cancellationToken);
+            var seq = counter.GetValue("seq", 1L).ToInt64();
+            var candidate = $"DPV-TOUR-{seq:D5}";
+            var exists = await Tours.Find(x => x.MaTour == candidate).AnyAsync(cancellationToken);
+            if (!exists) return candidate;
+        }
+
+        return $"DPV-TOUR-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
     }
 
     public async Task<bool> UpdateAsync(
