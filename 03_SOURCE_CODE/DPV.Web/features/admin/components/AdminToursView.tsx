@@ -32,7 +32,14 @@ export function AdminToursView() {
   const [editorOpen, setEditorOpen] = useState(false);
 
   // Quick Open Departure Modal
-  const [depTarget, setDepTarget] = useState<{ id: string; name: string; code: string; adultPrice: number } | null>(null);
+  const [depTarget, setDepTarget] = useState<{
+    id: string;
+    name: string;
+    code: string;
+    adultPrice: number;
+    childPrice: number | null;
+    infantPrice: number | null;
+  } | null>(null);
   const [depStartDate, setDepStartDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 14);
@@ -40,6 +47,8 @@ export function AdminToursView() {
   });
   const [depMaxSeats, setDepMaxSeats] = useState(30);
   const [depAdultPrice, setDepAdultPrice] = useState<number>(0);
+  const [depChildPrice, setDepChildPrice] = useState<string>("");
+  const [depInfantPrice, setDepInfantPrice] = useState<string>("");
   const [depSaving, setDepSaving] = useState(false);
 
   const reload = useCallback(() => {
@@ -108,6 +117,8 @@ export function AdminToursView() {
         startDateUtc: `${depStartDate}T08:00:00Z`,
         maxSeats: depMaxSeats,
         adultPrice: depAdultPrice > 0 ? depAdultPrice : depTarget.adultPrice,
+        childPrice: depChildPrice.trim() !== "" ? Number(depChildPrice) : null,
+        infantPrice: depInfantPrice.trim() !== "" ? Number(depInfantPrice) : null,
       });
       showToast({
         variant: "success",
@@ -203,8 +214,17 @@ export function AdminToursView() {
                         <button
                           type="button"
                           onClick={() => {
-                            setDepTarget({ id: tour.id, name: tour.name, code: tour.code, adultPrice: tour.adultPrice });
+                            setDepTarget({
+                              id: tour.id,
+                              name: tour.name,
+                              code: tour.code,
+                              adultPrice: tour.adultPrice,
+                              childPrice: tour.childPrice ?? null,
+                              infantPrice: tour.infantPrice ?? null,
+                            });
                             setDepAdultPrice(tour.adultPrice);
+                            setDepChildPrice(tour.childPrice != null ? String(tour.childPrice) : "");
+                            setDepInfantPrice(tour.infantPrice != null ? String(tour.infantPrice) : "");
                           }}
                           className="dpv-btn rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 hover:bg-sky-100 cursor-pointer"
                         >
@@ -247,6 +267,14 @@ export function AdminToursView() {
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Giá người lớn (VND) *</label>
                   <input type="number" required min={0} value={depAdultPrice} onChange={(e) => setDepAdultPrice(Number(e.target.value))} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Giá trẻ em (VND)</label>
+                  <input type="number" min={0} value={depChildPrice} onChange={(e) => setDepChildPrice(e.target.value)} placeholder="Để trống nếu dùng giá gốc" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Giá em bé (VND)</label>
+                  <input type="number" min={0} value={depInfantPrice} onChange={(e) => setDepInfantPrice(e.target.value)} placeholder="Để trống nếu miễn phí" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
