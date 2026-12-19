@@ -9,6 +9,7 @@ import type { AdminToursPage } from "../types/admin-tours.types";
 import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import { TourStatusBadge, formatVnd } from "@/features/department-head/components/TourStatusBadge";
 import { useToast } from "@/components/ui/DpvToast";
+import { AdminTourDetailModal } from "./AdminTourDetailModal";
 
 const STATUSES = ["", "NHAP", "CHO_DUYET", "DA_DUYET", "TU_CHOI", "CONG_KHAI", "NGUNG_BAN"];
 
@@ -24,6 +25,7 @@ export function AdminToursView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [selectedTourId, setSelectedTourId] = useState<string | null>(null);
   const reload = useCallback(() => {
     setLoading(true);
     setRefresh((value) => value + 1);
@@ -92,13 +94,14 @@ export function AdminToursView() {
           <div className="overflow-x-auto"><table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Tour</th><th className="px-4 py-3">Thời lượng</th><th className="px-4 py-3">Giá từ</th><th className="px-4 py-3">Đợt mở</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3">Xem</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {data.items.map((tour) => <tr key={tour.id} className="dpv-row-hover"><td className="px-4 py-3"><div className="flex items-center gap-3"><div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg"><TourMediaImage src={tour.coverImageUrl} alt={tour.name} fallbackTitle={tour.name} /></div><div><strong className="text-slate-900">{tour.name}</strong><div className="text-xs text-slate-500">{tour.code}</div></div></div></td><td className="px-4 py-3">{tour.days}N{tour.nights}Đ</td><td className="px-4 py-3">{formatVnd(tour.adultPrice)}</td><td className="px-4 py-3">{tour.openDepartureCount}</td><td className="px-4 py-3"><TourStatusBadge status={tour.status} /></td><td className="px-4 py-3"><button type="button" onClick={() => showToast({ variant: "info", title: tour.name, description: tour.shortDescription || `Mã ${tour.code} · ${tour.departmentId}` })} className="dpv-btn rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50">Chi tiết</button></td></tr>)}
+              {data.items.map((tour) => <tr key={tour.id} className="dpv-row-hover"><td className="px-4 py-3"><div className="flex items-center gap-3"><div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg"><TourMediaImage src={tour.coverImageUrl} alt={tour.name} fallbackTitle={tour.name} /></div><div><strong className="text-slate-900">{tour.name}</strong><div className="text-xs text-slate-500">{tour.code}</div></div></div></td><td className="px-4 py-3">{tour.days}N{tour.nights}Đ</td><td className="px-4 py-3">{formatVnd(tour.adultPrice)}</td><td className="px-4 py-3">{tour.openDepartureCount}</td><td className="px-4 py-3"><TourStatusBadge status={tour.status} /></td><td className="px-4 py-3"><button type="button" onClick={() => setSelectedTourId(tour.id)} className="dpv-btn rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50">Chi tiết</button></td></tr>)}
               {!data.items.length ? <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-500">Chưa có tour phù hợp.</td></tr> : null}
             </tbody>
           </table></div>
           {data.totalPages > 1 ? <div className="flex items-center justify-center gap-4 border-t border-slate-100 p-3"><button disabled={page <= 1} onClick={() => { setLoading(true); setPage((n) => n - 1); }} className="dpv-btn rounded-lg border px-3 py-1.5 disabled:opacity-40">Trước</button><span className="text-sm">Trang {page} / {data.totalPages}</span><button disabled={page >= data.totalPages} onClick={() => { setLoading(true); setPage((n) => n + 1); }} className="dpv-btn rounded-lg border px-3 py-1.5 disabled:opacity-40">Sau</button></div> : null}
         </div>
       ) : null}
+      {selectedTourId && accessToken ? <AdminTourDetailModal tourId={selectedTourId} accessToken={accessToken} onClose={() => setSelectedTourId(null)} onDecision={() => { setSelectedTourId(null); reload(); }} /> : null}
     </section>
   );
 }

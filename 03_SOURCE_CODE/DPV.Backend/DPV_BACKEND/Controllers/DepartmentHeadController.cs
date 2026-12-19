@@ -163,7 +163,7 @@ public sealed class DepartmentHeadController : ControllerBase
                 .ToList(),
             DeparturesSummary: detail.DeparturesSummary
                 .Select(d => new TourDepartureBriefResponse(
-                    d.DepartureId, d.Code, d.StartDateUtc, d.EndDateUtc, d.MaxCapacity, d.BookedSeats, d.AdultPrice, d.Status))
+                    d.DepartureId, d.Code, d.StartDateUtc, d.EndDateUtc, d.MaxCapacity, d.BookedSeats, d.AdultPrice, d.Status, d.GuideNames))
                 .ToList(),
             ReviewHistory: detail.ReviewHistory
                 .Select(h => new TourReviewHistoryItemResponse(
@@ -173,7 +173,8 @@ public sealed class DepartmentHeadController : ControllerBase
             CoverImageUrl: detail.CoverImageUrl,
             Images: (detail.Images ?? [])
                 .Select(i => new TourImageResponse(i.Url, i.Title, i.Caption, i.Placement, i.Order))
-                .ToList()));
+                .ToList(),
+            DepartmentHeadName: detail.DepartmentHeadName));
     }
 
     [HttpPost("tours/{tourId}/approve")]

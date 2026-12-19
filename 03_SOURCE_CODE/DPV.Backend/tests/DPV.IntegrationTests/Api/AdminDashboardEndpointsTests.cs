@@ -35,6 +35,7 @@ public sealed class AdminDashboardEndpointsTests : IClassFixture<AdminDashboardE
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/dashboard")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/catalogs/tour-types")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/tours")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/tours/507f1f77bcf86cd799439011")).StatusCode);
     }
 
     [Theory]
@@ -49,6 +50,8 @@ public sealed class AdminDashboardEndpointsTests : IClassFixture<AdminDashboardE
         var token = await LoginAndGetTokenAsync(client, username, "StrongPass1");
         Assert.Equal(HttpStatusCode.Forbidden,
             (await SendAsync(client, HttpMethod.Get, "/api/v1/admin/tours", token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await SendAsync(client, HttpMethod.Get, "/api/v1/admin/tours/507f1f77bcf86cd799439011", token)).StatusCode);
     }
 
     [Fact]
