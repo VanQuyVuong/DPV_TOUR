@@ -1,4 +1,5 @@
 using DPV.Application.Features.Users.Commands;
+using DPV.Application.Features.Users.DTOs;
 using DPV.Application.Features.Users.Queries;
 using DPV.Application.Features.Users.Validators;
 using DPV_BACKEND.Common;
@@ -63,7 +64,17 @@ public sealed class AdminAccountsController : ControllerBase
                 LockedUntilUtc: item.LockedUntilUtc,
                 LastLoginAtUtc: item.LastLoginAtUtc,
                 CreatedAtUtc: item.CreatedAtUtc,
-                UpdatedAtUtc: item.UpdatedAtUtc))
+                UpdatedAtUtc: item.UpdatedAtUtc,
+                StaffName: item.StaffName,
+                DepartmentAssignments: (item.DepartmentAssignments ?? Array.Empty<AdminAccountDepartmentAssignmentDto>())
+                    .Select(assignment => new AdminAccountDepartmentAssignmentResponse(
+                        DepartmentId: assignment.DepartmentId,
+                        DepartmentCode: assignment.DepartmentCode,
+                        DepartmentName: assignment.DepartmentName,
+                        DepartmentStatus: assignment.DepartmentStatus,
+                        Position: assignment.Position,
+                        AssignedAtUtc: assignment.AssignedAtUtc))
+                    .ToList()))
             .ToList();
 
         return Ok(new PagedAccountsResponse(
@@ -116,7 +127,16 @@ public sealed class AdminAccountsController : ControllerBase
                     FullName: detail.StaffProfile.FullName,
                     PhoneNumber: detail.StaffProfile.PhoneNumber,
                     Status: detail.StaffProfile.Status,
-                    JoinedAtUtc: detail.StaffProfile.JoinedAtUtc),
+                    JoinedAtUtc: detail.StaffProfile.JoinedAtUtc,
+                    DepartmentAssignments: (detail.StaffProfile.DepartmentAssignments ?? Array.Empty<AdminAccountDepartmentAssignmentDto>())
+                        .Select(assignment => new AdminAccountDepartmentAssignmentResponse(
+                            DepartmentId: assignment.DepartmentId,
+                            DepartmentCode: assignment.DepartmentCode,
+                            DepartmentName: assignment.DepartmentName,
+                            DepartmentStatus: assignment.DepartmentStatus,
+                            Position: assignment.Position,
+                            AssignedAtUtc: assignment.AssignedAtUtc))
+                        .ToList()),
             CustomerProfile: detail.CustomerProfile is null
                 ? null
                 : new LinkedCustomerProfileResponse(

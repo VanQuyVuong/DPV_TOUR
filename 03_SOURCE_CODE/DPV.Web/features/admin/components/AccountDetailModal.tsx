@@ -240,6 +240,32 @@ export function AccountDetailModal({
                       {detail.staffProfile.phoneNumber || "—"} • Ngày vào làm:{" "}
                       {formatDateTime(detail.staffProfile.joinedAtUtc)}
                     </p>
+                    <div className="pt-2">
+                      <p className="text-xs font-semibold text-slate-700">Phòng ban hiện tại</p>
+                      {detail.staffProfile.departmentAssignments?.length ? (
+                        <ul className="mt-1 space-y-1">
+                          {detail.staffProfile.departmentAssignments.map((assignment) => (
+                            <li
+                              key={`${assignment.departmentId}-${assignment.position}`}
+                              className="text-xs text-slate-600"
+                            >
+                              {assignment.departmentName}
+                              {assignment.departmentCode ? ` (${assignment.departmentCode})` : ""}
+                              {" • "}
+                              {assignment.position === "TRUONG_BAN"
+                                ? "Trưởng ban"
+                                : assignment.position === "HDV"
+                                  ? "Hướng dẫn viên"
+                                  : assignment.position}
+                              {" • Bắt đầu: "}
+                              {formatDateTime(assignment.assignedAtUtc)}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-1 text-xs text-amber-700">Chưa có phân công phòng ban hiệu lực.</p>
+                      )}
+                    </div>
                   </div>
                 ) : null}
 

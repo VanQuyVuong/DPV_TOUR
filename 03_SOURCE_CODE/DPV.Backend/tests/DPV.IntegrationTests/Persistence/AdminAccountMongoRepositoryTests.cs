@@ -40,6 +40,8 @@ public sealed class AdminAccountMongoRepositoryTests
 
         var customerRole = await roleRepo.GetByCodeAsync(Role.CustomerRoleCode);
         Assert.NotNull(customerRole);
+        var departmentHeadRole = await roleRepo.GetByCodeAsync(Role.DepartmentHeadRoleCode);
+        Assert.NotNull(departmentHeadRole);
 
         var suffix = Guid.NewGuid().ToString("N")[..10];
         var username = $"dpv_adm01_{suffix}";
@@ -49,6 +51,11 @@ public sealed class AdminAccountMongoRepositoryTests
         var accountId = accountRepo.GenerateId();
         var accountOid = ObjectId.Parse(accountId);
         var customerProfileOid = ObjectId.GenerateNewId();
+        var staffAccountId = accountRepo.GenerateId();
+        var staffAccountOid = ObjectId.Parse(staffAccountId);
+        var staffProfileOid = ObjectId.GenerateNewId();
+        var departmentOid = ObjectId.GenerateNewId();
+        var departmentAssignmentOid = ObjectId.GenerateNewId();
         string? auditLogId = null;
 
         try
@@ -78,7 +85,70 @@ public sealed class AdminAccountMongoRepositoryTests
                 NgayTao = utcNow
             });
 
-            // 1. Paged list filter by search + role + status
+            var staffAccount = Account.CreateSeededAccount(
+                id: staffAccountId,
+                username: $"dpv_adm01_staff_{suffix}",
+                normalizedEmail: $"dpv_adm01_staff_{suffix}@dpv.local",
+                passwordHash: "TEST_HASH_ONLY",
+                utcNow: utcNow);
+            await accountRepo.CreateAsync(staffAccount);
+            await roleRepo.AssignRoleAsync(new AccountRoleAssignment(
+                roleRepo.GenerateAssignmentId(),
+                staffAccountId,
+                departmentHeadRole!.Id,
+                utcNow));
+
+            await context.HoSoNhanSu.InsertOneAsync(new HoSoNhanSuDocument
+            {
+                Id = staffProfileOid,
+                TaiKhoanId = staffAccountOid,
+                MaNhanSu = $"NS_TEST_{suffix}",
+                HoTen = "Truong Ban Schema V2 Test",
+                TrangThai = "HOAT_DONG"
+            });
+
+            await context.Database.GetCollection<AdminAccountDepartmentReadDocument>(MongoCollectionNames.Ban)
+                .InsertOneAsync(new AdminAccountDepartmentReadDocument
+                {
+                    Id = departmentOid,
+                    MaBan = $"BAN_TEST_{suffix}",
+                    TenBan = "Ban Schema V2 Test",
+                    TrangThai = "HOAT_DONG"
+                });
+
+            await context.Database.GetCollection<AdminAccountDepartmentAssignmentReadDocument>(MongoCollectionNames.PhanCongBan)
+                .InsertOneAsync(new AdminAccountDepartmentAssignmentReadDocument
+                {
+                    Id = departmentAssignmentOid,
+                    NhanSuId = staffProfileOid,
+                    BanId = departmentOid,
+                    ViTriTrongBan = "TRUONG_BAN",
+                    NgayBatDau = utcNow.AddDays(-10),
+                    TrangThai = "DANG_THAM_GIA"
+                });
+
+            // 1. Account list returns current staff and department as separate linked records.
+            var staffPage = await adminRepo.GetPagedAccountsAsync(new AdminAccountQueryCriteria(
+                Search: $"dpv_adm01_staff_{suffix}",
+                RoleCode: Role.DepartmentHeadRoleCode,
+                Status: Account.ActiveStatus,
+                Page: 1,
+                PageSize: 10,
+                UtcNow: utcNow.AddSeconds(5)));
+
+            Assert.Single(staffPage.Items);
+            Assert.Equal("Truong Ban Schema V2 Test", staffPage.Items[0].StaffName);
+            var departmentAssignment = Assert.Single(staffPage.Items[0].DepartmentAssignments!);
+            Assert.Equal(departmentOid.ToString(), departmentAssignment.DepartmentId);
+            Assert.Equal($"BAN_TEST_{suffix}", departmentAssignment.DepartmentCode);
+            Assert.Equal("Ban Schema V2 Test", departmentAssignment.DepartmentName);
+            Assert.Equal("TRUONG_BAN", departmentAssignment.Position);
+
+            var staffDetail = await adminRepo.GetAccountDetailByIdAsync(staffAccountId, utcNow.AddSeconds(5));
+            Assert.NotNull(staffDetail?.StaffProfile);
+            Assert.Equal("Ban Schema V2 Test", Assert.Single(staffDetail.StaffProfile!.DepartmentAssignments!).DepartmentName);
+
+            // 2. Paged list filter by search + role + status
             var paged = await adminRepo.GetPagedAccountsAsync(new AdminAccountQueryCriteria(
                 Search: username,
                 RoleCode: Role.CustomerRoleCode,
@@ -92,14 +162,14 @@ public sealed class AdminAccountMongoRepositoryTests
             Assert.Equal(username, paged.Items[0].Username);
             Assert.Equal([Role.CustomerRoleCode], paged.Items[0].Roles);
 
-            // 2. Detail includes linked KHACH_HANG profile and active roles
+            // 3. Detail includes linked KHACH_HANG profile and active roles
             var detail = await adminRepo.GetAccountDetailByIdAsync(accountId, utcNow.AddSeconds(5));
             Assert.NotNull(detail);
             Assert.NotNull(detail.CustomerProfile);
             Assert.Equal($"KH_TEST_{suffix}", detail.CustomerProfile.CustomerCode);
             Assert.Single(detail.ActiveRoles);
 
-            // 3. Transactional status update + NHAT_KY_HE_THONG insert (validates Schema V2 validator!)
+            // 4. Transactional status update + NHAT_KY_HE_THONG insert (validates Schema V2 validator!)
             auditLogId = await unitOfWork.ExecuteInTransactionAsync(async ct =>
             {
                 account.ApplyAdministrativeStatus(Account.LockedStatus, utcNow.AddSeconds(10));
@@ -149,6 +219,13 @@ public sealed class AdminAccountMongoRepositoryTests
             await context.KhachHang.DeleteOneAsync(Builders<KhachHangDocument>.Filter.Eq(x => x.Id, customerProfileOid));
             await context.TaiKhoanVaiTro.DeleteManyAsync(Builders<TaiKhoanVaiTroDocument>.Filter.Eq(x => x.TaiKhoanId, accountOid));
             await context.TaiKhoan.DeleteOneAsync(Builders<TaiKhoanDocument>.Filter.Eq(x => x.Id, accountOid));
+            await context.Database.GetCollection<AdminAccountDepartmentAssignmentReadDocument>(MongoCollectionNames.PhanCongBan)
+                .DeleteOneAsync(Builders<AdminAccountDepartmentAssignmentReadDocument>.Filter.Eq(x => x.Id, departmentAssignmentOid));
+            await context.Database.GetCollection<AdminAccountDepartmentReadDocument>(MongoCollectionNames.Ban)
+                .DeleteOneAsync(Builders<AdminAccountDepartmentReadDocument>.Filter.Eq(x => x.Id, departmentOid));
+            await context.HoSoNhanSu.DeleteOneAsync(Builders<HoSoNhanSuDocument>.Filter.Eq(x => x.Id, staffProfileOid));
+            await context.TaiKhoanVaiTro.DeleteManyAsync(Builders<TaiKhoanVaiTroDocument>.Filter.Eq(x => x.TaiKhoanId, staffAccountOid));
+            await context.TaiKhoan.DeleteOneAsync(Builders<TaiKhoanDocument>.Filter.Eq(x => x.Id, staffAccountOid));
         }
     }
 }

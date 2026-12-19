@@ -43,6 +43,8 @@ function detailToSummary(detail: AdminAccountDetail): AdminAccountSummary {
     lastLoginAtUtc: detail.lastLoginAtUtc,
     createdAtUtc: detail.createdAtUtc,
     updatedAtUtc: detail.updatedAtUtc,
+    staffName: detail.staffProfile?.fullName ?? null,
+    departmentAssignments: detail.staffProfile?.departmentAssignments ?? [],
   };
 }
 
@@ -248,6 +250,7 @@ export function AdminAccountsView() {
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="px-5 py-3.5">Tài khoản</th>
                     <th className="px-4 py-3.5">Vai trò hiệu lực</th>
+                    <th className="px-4 py-3.5">Nhân sự / Phòng ban</th>
                     <th className="px-4 py-3.5">Trạng thái</th>
                     <th className="px-4 py-3.5">Đăng nhập gần nhất</th>
                     <th className="px-4 py-3.5">Ngày tạo</th>
@@ -283,6 +286,40 @@ export function AdminAccountsView() {
                               </span>
                             ) : null}
                           </p>
+                          {account.staffName ? (
+                            <p className="mt-1 text-xs font-medium text-indigo-700">
+                              Nhân sự: {account.staffName}
+                            </p>
+                          ) : null}
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          {account.departmentAssignments?.length ? (
+                            <div className="space-y-1.5">
+                              {account.departmentAssignments.map((assignment) => (
+                                <div
+                                  key={`${assignment.departmentId}-${assignment.position}`}
+                                  className="flex flex-col items-start"
+                                >
+                                  <span className="text-xs font-semibold text-slate-800">
+                                    {assignment.departmentName}
+                                  </span>
+                                  <span className="text-[11px] text-slate-500">
+                                    {assignment.departmentCode ? `${assignment.departmentCode} · ` : ""}
+                                    {assignment.position === "TRUONG_BAN"
+                                      ? "Trưởng ban"
+                                      : assignment.position === "HDV"
+                                        ? "Hướng dẫn viên"
+                                        : assignment.position}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : account.staffName ? (
+                            <span className="text-xs text-amber-700">Chưa được phân ban</span>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
                         </td>
 
                         <td className="px-4 py-3.5">
@@ -295,12 +332,14 @@ export function AdminAccountsView() {
                                   key={code}
                                   title={
                                     isOfficialRoleCode(code)
-                                      ? OFFICIAL_ROLE_LABELS[code]
+                                      ? `${OFFICIAL_ROLE_LABELS[code]} (${code})`
                                       : code
                                   }
                                   className="inline-flex items-center rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700"
                                 >
-                                  {code}
+                                  {isOfficialRoleCode(code)
+                                    ? OFFICIAL_ROLE_LABELS[code]
+                                    : code}
                                 </span>
                               ))
                             )}

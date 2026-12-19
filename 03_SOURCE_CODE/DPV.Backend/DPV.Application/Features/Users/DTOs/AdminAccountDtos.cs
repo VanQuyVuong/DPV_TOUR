@@ -14,6 +14,14 @@ public sealed record AdminAccountRoleDto(
     DateTime AssignedAtUtc,
     DateTime? EndsAtUtc);
 
+public sealed record AdminAccountDepartmentAssignmentDto(
+    string DepartmentId,
+    string DepartmentCode,
+    string DepartmentName,
+    string DepartmentStatus,
+    string Position,
+    DateTime AssignedAtUtc);
+
 public sealed record AdminAccountSummaryDto(
     string AccountId,
     string Username,
@@ -26,7 +34,9 @@ public sealed record AdminAccountSummaryDto(
     DateTime? LockedUntilUtc,
     DateTime? LastLoginAtUtc,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc);
+    DateTime UpdatedAtUtc,
+    string? StaffName = null,
+    IReadOnlyList<AdminAccountDepartmentAssignmentDto>? DepartmentAssignments = null);
 
 public sealed record LinkedStaffProfileSummaryDto(
     string StaffProfileId,
@@ -34,7 +44,8 @@ public sealed record LinkedStaffProfileSummaryDto(
     string FullName,
     string? PhoneNumber,
     string Status,
-    DateTime? JoinedAtUtc);
+    DateTime? JoinedAtUtc,
+    IReadOnlyList<AdminAccountDepartmentAssignmentDto>? DepartmentAssignments = null);
 
 public sealed record LinkedCustomerProfileSummaryDto(
     string CustomerProfileId,

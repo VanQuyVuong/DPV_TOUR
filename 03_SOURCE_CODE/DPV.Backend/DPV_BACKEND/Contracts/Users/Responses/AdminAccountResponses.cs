@@ -12,7 +12,9 @@ public sealed record AdminAccountSummaryResponse(
     DateTime? LockedUntilUtc,
     DateTime? LastLoginAtUtc,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc);
+    DateTime UpdatedAtUtc,
+    string? StaffName = null,
+    IReadOnlyList<AdminAccountDepartmentAssignmentResponse>? DepartmentAssignments = null);
 
 public sealed record PagedAccountsResponse(
     IReadOnlyList<AdminAccountSummaryResponse> Items,
@@ -27,13 +29,22 @@ public sealed record AdminAccountRoleResponse(
     DateTime AssignedAtUtc,
     DateTime? EndsAtUtc);
 
+public sealed record AdminAccountDepartmentAssignmentResponse(
+    string DepartmentId,
+    string DepartmentCode,
+    string DepartmentName,
+    string DepartmentStatus,
+    string Position,
+    DateTime AssignedAtUtc);
+
 public sealed record LinkedStaffProfileResponse(
     string StaffProfileId,
     string StaffCode,
     string FullName,
     string? PhoneNumber,
     string Status,
-    DateTime? JoinedAtUtc);
+    DateTime? JoinedAtUtc,
+    IReadOnlyList<AdminAccountDepartmentAssignmentResponse>? DepartmentAssignments = null);
 
 public sealed record LinkedCustomerProfileResponse(
     string CustomerProfileId,
