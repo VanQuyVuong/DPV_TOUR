@@ -1,43 +1,46 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { useAdminCatalogs } from "../hooks/useAdminDashboard";
 import {
-  createAdminCountry,
-  createAdminPlace,
-  deleteAdminCountry,
-  deleteAdminPlace,
-  fetchAdminCatalog,
+  createAdminCatalogRecord,
+  deleteAdminCatalogRecord,
   fetchPublicDestinations,
-  updateAdminCountry,
-  updateAdminPlace,
+  updateAdminCatalogRecord,
   type PublicDestinationsCatalog,
 } from "../services/admin-dashboard.service";
 import { uploadAdminTourImage } from "../services/admin-tours.service";
 import {
   ADMIN_CATALOG_TABS,
   type AdminCatalogItem,
+  type AdminCatalogType,
 } from "../types/admin-dashboard.types";
 import { useAdminAuth } from "./AdminAuthContext";
 
 interface EditorState {
-  kind: "country" | "place";
+  catalogType: AdminCatalogType;
   id: string | null;
   code: string;
   name: string;
+  countryId: string;
   provinceId: string;
   address: string;
   description: string;
   bannerImageUrl: string;
 }
 
+const HAS_BANNER_TABS: AdminCatalogType[] = ["countries", "provinces", "places"];
+
 export function AdminCatalogsView() {
   const { accessToken, reportForbidden } = useAdminAuth();
   const vm = useAdminCatalogs(accessToken, reportForbidden);
 
-  const [publicDest, setPublicDest] = useState<PublicDestinationsCatalog | null>(null);
-  const [provinces, setProvinces] = useState<AdminCatalogItem[]>([]);
+  const [publicDest, setPublicDest] = useState<PublicDestinationsCatalog>({
+    countries: [],
+    provinces: [],
+    places: [],
+  });
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -48,7 +51,7 @@ export function AdminCatalogsView() {
     ADMIN_CATALOG_TABS.find((t) => t.type === vm.catalogType) ??
     ADMIN_CATALOG_TABS[0];
 
-  const isEditableTab = vm.catalogType === "countries" || vm.catalogType === "places";
+  const hasBannerColumn = HAS_BANNER_TABS.includes(vm.catalogType);
 
   const refreshPublicDestinations = () => {
     void fetchPublicDestinations()
@@ -58,16 +61,20 @@ export function AdminCatalogsView() {
 
   useEffect(() => {
     refreshPublicDestinations();
-    if (!accessToken) return;
-    void fetchAdminCatalog(accessToken, "provinces", { page: 1, pageSize: 100 })
-      .then((res) => setProvinces(res.items))
-      .catch(() => {});
-  }, [accessToken]);
+  }, []);
+
+  const filteredProvincesForEditor = useMemo(() => {
+    if (!editor || editor.catalogType !== "places") return publicDest.provinces;
+    if (!editor.countryId) return publicDest.provinces;
+    return publicDest.provinces.filter((p) => p.countryId === editor.countryId);
+  }, [editor, publicDest.provinces]);
 
   const getBannerForItem = (item: AdminCatalogItem): string | null => {
-    if (!publicDest) return null;
     if (vm.catalogType === "countries") {
       return publicDest.countries.find((c) => c.id === item.id)?.bannerImageUrl ?? null;
+    }
+    if (vm.catalogType === "provinces") {
+      return publicDest.provinces.find((p) => p.id === item.id)?.bannerImageUrl ?? null;
     }
     if (vm.catalogType === "places") {
       return publicDest.places.find((p) => p.id === item.id)?.bannerImageUrl ?? null;
@@ -83,60 +90,58 @@ export function AdminCatalogsView() {
   const openCreateModal = () => {
     setActionError(null);
     setActionNotice(null);
-    if (vm.catalogType === "countries") {
-      setEditor({
-        kind: "country",
-        id: null,
-        code: "",
-        name: "",
-        provinceId: "",
-        address: "",
-        description: "",
-        bannerImageUrl: "",
-      });
-    } else if (vm.catalogType === "places") {
-      setEditor({
-        kind: "place",
-        id: null,
-        code: "",
-        name: "",
-        provinceId: provinces[0]?.id ?? "",
-        address: "",
-        description: "",
-        bannerImageUrl: "",
-      });
-    }
+    const defaultCountryId = publicDest.countries[0]?.id ?? "";
+    const defaultProvinceId =
+      publicDest.provinces.find((p) => p.countryId === defaultCountryId)?.id ??
+      publicDest.provinces[0]?.id ??
+      "";
+    setEditor({
+      catalogType: vm.catalogType,
+      id: null,
+      code: "",
+      name: "",
+      countryId: defaultCountryId,
+      provinceId: defaultProvinceId,
+      address: "",
+      description: "",
+      bannerImageUrl: "",
+    });
   };
 
   const openEditModal = (item: AdminCatalogItem) => {
     setActionError(null);
     setActionNotice(null);
     const banner = getBannerForItem(item) ?? "";
+
+    let countryId = publicDest.countries[0]?.id ?? "";
+    let provinceId = item.parentId ?? "";
+    let description = item.description ?? "";
+
     if (vm.catalogType === "countries") {
-      const pub = publicDest?.countries.find((c) => c.id === item.id);
-      setEditor({
-        kind: "country",
-        id: item.id,
-        code: item.code ?? "",
-        name: item.name,
-        provinceId: "",
-        address: "",
-        description: pub?.description ?? item.description ?? "",
-        bannerImageUrl: banner,
-      });
+      const found = publicDest.countries.find((c) => c.id === item.id);
+      if (found?.description) description = found.description;
+    } else if (vm.catalogType === "provinces") {
+      const found = publicDest.provinces.find((p) => p.id === item.id);
+      countryId = found?.countryId || item.parentId || countryId;
+      if (found?.description) description = found.description;
     } else if (vm.catalogType === "places") {
-      const pub = publicDest?.places.find((p) => p.id === item.id);
-      setEditor({
-        kind: "place",
-        id: item.id,
-        code: "",
-        name: item.name,
-        provinceId: item.parentId ?? provinces[0]?.id ?? "",
-        address: item.address ?? "",
-        description: pub?.description ?? item.description ?? "",
-        bannerImageUrl: banner,
-      });
+      const found = publicDest.places.find((p) => p.id === item.id);
+      provinceId = found?.provinceId || item.parentId || "";
+      countryId = found?.countryId || "";
+      if (found?.description) description = found.description;
     }
+
+    setEditor({
+      catalogType: vm.catalogType,
+      id: item.id,
+      code: item.code ?? "",
+      name: item.name,
+      countryId,
+      provinceId,
+      address: item.address ?? "",
+      description,
+      bannerImageUrl: banner,
+    });
   };
 
   const handleBannerUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -161,37 +166,48 @@ export function AdminCatalogsView() {
     setSaving(true);
     setActionError(null);
     setActionNotice(null);
+
     try {
-      if (editor.kind === "country") {
-        const payload = {
+      let payload;
+      if (editor.catalogType === "countries") {
+        payload = {
           code: editor.code.trim().toUpperCase(),
           name: editor.name.trim(),
           description: editor.description.trim() || null,
           bannerImageUrl: editor.bannerImageUrl.trim() || null,
         };
-        if (editor.id) {
-          await updateAdminCountry(accessToken, editor.id, payload);
-          setActionNotice(`Đã cập nhật quốc gia "${payload.name}".`);
-        } else {
-          await createAdminCountry(accessToken, payload);
-          setActionNotice(`Đã thêm quốc gia "${payload.name}" vào hệ thống.`);
-        }
-      } else {
-        const payload = {
+      } else if (editor.catalogType === "provinces") {
+        payload = {
+          countryId: editor.countryId,
+          code: editor.code.trim().toUpperCase() || null,
+          name: editor.name.trim(),
+          description: editor.description.trim() || null,
+          bannerImageUrl: editor.bannerImageUrl.trim() || null,
+        };
+      } else if (editor.catalogType === "places") {
+        payload = {
           name: editor.name.trim(),
           provinceId: editor.provinceId || null,
           address: editor.address.trim() || null,
           description: editor.description.trim() || null,
           bannerImageUrl: editor.bannerImageUrl.trim() || null,
         };
-        if (editor.id) {
-          await updateAdminPlace(accessToken, editor.id, payload);
-          setActionNotice(`Đã cập nhật địa điểm "${payload.name}".`);
-        } else {
-          await createAdminPlace(accessToken, payload);
-          setActionNotice(`Đã thêm địa điểm "${payload.name}" vào hệ thống.`);
-        }
+      } else {
+        payload = {
+          code: editor.code.trim().toUpperCase(),
+          name: editor.name.trim(),
+          description: editor.description.trim() || null,
+        };
       }
+
+      if (editor.id) {
+        await updateAdminCatalogRecord(accessToken, editor.catalogType, editor.id, payload);
+        setActionNotice(`Đã cập nhật "${editor.name.trim()}" trong ${currentTab.collectionName}.`);
+      } else {
+        await createAdminCatalogRecord(accessToken, editor.catalogType, payload);
+        setActionNotice(`Đã thêm "${editor.name.trim()}" vào ${currentTab.collectionName}.`);
+      }
+
       setEditor(null);
       vm.reload();
       refreshPublicDestinations();
@@ -204,17 +220,15 @@ export function AdminCatalogsView() {
 
   const handleDelete = async (item: AdminCatalogItem) => {
     if (!accessToken) return;
-    const confirmed = window.confirm(`Xác nhận xóa "${item.name}" khỏi ${currentTab.collectionName}?`);
+    const confirmed = window.confirm(
+      `Xác nhận xóa "${item.name}" khỏi ${currentTab.collectionName}?`
+    );
     if (!confirmed) return;
     setActionError(null);
     setActionNotice(null);
     try {
-      if (vm.catalogType === "countries") {
-        await deleteAdminCountry(accessToken, item.id);
-      } else if (vm.catalogType === "places") {
-        await deleteAdminPlace(accessToken, item.id);
-      }
-      setActionNotice(`Đã xóa "${item.name}".`);
+      await deleteAdminCatalogRecord(accessToken, vm.catalogType, item.id);
+      setActionNotice(`Đã xóa "${item.name}" khỏi ${currentTab.collectionName}.`);
       vm.reload();
       refreshPublicDestinations();
     } catch (err) {
@@ -229,26 +243,24 @@ export function AdminCatalogsView() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-            ADM-05 • Quản trị 6 danh mục chuẩn Schema V2
+            ADM-05 • Quản trị toàn bộ 6 danh mục liên kết (MongoDB Schema V2)
           </p>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Danh mục quốc gia, địa điểm & phân loại
+            Quốc gia → Tỉnh/Thành → Địa điểm &amp; Danh mục hệ thống
           </h2>
           <p className="text-sm text-slate-600">
-            Quản lý <strong>Quốc gia (QUOC_GIA)</strong> và <strong>Địa điểm (DIA_DIEM)</strong> kèm mô tả & ảnh nền banner để hiển thị tự động trên trang tìm kiếm tour khách hàng.
+            Thêm / sửa / xóa trực tiếp tất cả danh mục liên kết 3 cấp (<strong>QUOC_GIA → TINH_THANH → DIA_DIEM</strong>) cùng <strong>LOAI_TOUR</strong>, <strong>BAN</strong> và <strong>NGON_NGU</strong>.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isEditableTab ? (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="dpv-btn rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-sky-500 hover:to-blue-500 cursor-pointer"
-            >
-              + Thêm {vm.catalogType === "countries" ? "quốc gia" : "địa điểm"}
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="dpv-btn rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-sky-500 hover:to-blue-500 cursor-pointer"
+          >
+            + Thêm {currentTab.label.toLowerCase()}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -278,7 +290,6 @@ export function AdminCatalogsView() {
       <div className="flex flex-wrap gap-2">
         {ADMIN_CATALOG_TABS.map((tab) => {
           const active = tab.type === vm.catalogType;
-          const editable = tab.type === "countries" || tab.type === "places";
           return (
             <button
               key={tab.type}
@@ -290,27 +301,18 @@ export function AdminCatalogsView() {
               }}
               className={`dpv-btn rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
                 active
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm"
+                  : "border border-slate-200 bg-white text-slate-700 hover:bg-sky-50"
               }`}
             >
               {tab.label}{" "}
               <span
                 className={`ml-1 font-mono text-[10px] ${
-                  active ? "text-blue-100" : "text-slate-400"
+                  active ? "text-sky-100" : "text-slate-400"
                 }`}
               >
                 ({tab.collectionName})
               </span>
-              {editable ? (
-                <span
-                  className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
-                    active ? "bg-white/20 text-white" : "bg-sky-50 text-sky-700"
-                  }`}
-                >
-                  CRUD
-                </span>
-              ) : null}
             </button>
           );
         })}
@@ -398,15 +400,13 @@ export function AdminCatalogsView() {
             <p className="text-sm font-semibold text-slate-700">
               Chưa có bản ghi nào trong {currentTab.collectionName}.
             </p>
-            {isEditableTab ? (
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className="dpv-btn mt-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
-              >
-                + Tạo {vm.catalogType === "countries" ? "quốc gia" : "địa điểm"} đầu tiên
-              </button>
-            ) : null}
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="dpv-btn mt-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
+            >
+              + Thêm {currentTab.label.toLowerCase()} đầu tiên
+            </button>
           </div>
         ) : (
           <>
@@ -414,21 +414,21 @@ export function AdminCatalogsView() {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    {isEditableTab ? <th className="px-4 py-3">Banner</th> : null}
+                    {hasBannerColumn ? <th className="px-4 py-3">Banner</th> : null}
                     <th className="px-5 py-3">Mã</th>
                     <th className="px-4 py-3">Tên danh mục</th>
-                    <th className="px-4 py-3">Thuộc / Phân loại</th>
+                    <th className="px-4 py-3">Thuộc cấp trên</th>
                     <th className="px-4 py-3">Mô tả / Địa chỉ</th>
                     <th className="px-5 py-3 text-right">Trạng thái</th>
-                    {isEditableTab ? <th className="px-5 py-3 text-right">Thao tác</th> : null}
+                    <th className="px-5 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {vm.data.items.map((item) => {
-                    const bannerUrl = isEditableTab ? getBannerForItem(item) : null;
+                    const bannerUrl = hasBannerColumn ? getBannerForItem(item) : null;
                     return (
                       <tr key={item.id} className="dpv-row-hover">
-                        {isEditableTab ? (
+                        {hasBannerColumn ? (
                           <td className="px-4 py-3">
                             {bannerUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element
@@ -469,26 +469,24 @@ export function AdminCatalogsView() {
                             {item.status || "—"}
                           </span>
                         </td>
-                        {isEditableTab ? (
-                          <td className="px-5 py-3 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(item)}
-                                className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100 cursor-pointer"
-                              >
-                                Sửa
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void handleDelete(item)}
-                                className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
-                              >
-                                Xóa
-                              </button>
-                            </div>
-                          </td>
-                        ) : null}
+                        <td className="px-5 py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(item)}
+                              className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                            >
+                              Sửa
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDelete(item)}
+                              className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                            >
+                              Xóa
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}
@@ -524,7 +522,7 @@ export function AdminCatalogsView() {
         )}
       </section>
 
-      {/* Country / Place CRUD Modal */}
+      {/* Universal 6-Catalog CRUD Modal */}
       {editor ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
@@ -537,11 +535,10 @@ export function AdminCatalogsView() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-sky-600">
-                  {editor.kind === "country" ? "QUOC_GIA" : "DIA_DIEM"}
+                  {currentTab.collectionName}
                 </p>
                 <h3 className="text-lg font-bold text-slate-900">
-                  {editor.id ? "Chỉnh sửa" : "Thêm mới"}{" "}
-                  {editor.kind === "country" ? "Quốc gia" : "Địa điểm du lịch"}
+                  {editor.id ? "Chỉnh sửa" : "Thêm mới"} {currentTab.label}
                 </h3>
               </div>
               <button
@@ -560,11 +557,125 @@ export function AdminCatalogsView() {
             ) : null}
 
             <form onSubmit={(e) => void handleSaveEditor(e)} className="space-y-4">
-              {editor.kind === "country" ? (
+              {editor.catalogType === "provinces" ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Thuộc Quốc gia (QUOC_GIA) *
+                    </label>
+                    <select
+                      required
+                      value={editor.countryId}
+                      onChange={(e) => setEditor({ ...editor, countryId: e.target.value })}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="">-- Chọn quốc gia --</option>
+                      {publicDest.countries.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Mã tỉnh/thành (tùy chọn)
+                    </label>
+                    <input
+                      type="text"
+                      value={editor.code}
+                      onChange={(e) => setEditor({ ...editor, code: e.target.value.toUpperCase() })}
+                      placeholder="VD: HZ, KUL, HN"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Tên Tỉnh / Thành phố *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editor.name}
+                      onChange={(e) => setEditor({ ...editor, name: e.target.value })}
+                      placeholder="VD: Hàng Châu, Kuala Lumpur, Đà Nẵng..."
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+              ) : editor.catalogType === "places" ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Lọc theo Quốc gia
+                    </label>
+                    <select
+                      value={editor.countryId}
+                      onChange={(e) => {
+                        const nextCountry = e.target.value;
+                        const firstProv =
+                          publicDest.provinces.find((p) => p.countryId === nextCountry)?.id ?? "";
+                        setEditor({ ...editor, countryId: nextCountry, provinceId: firstProv });
+                      }}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="">Tất cả quốc gia</option>
+                      {publicDest.countries.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Thuộc Tỉnh / Thành phố *
+                    </label>
+                    <select
+                      required
+                      value={editor.provinceId}
+                      onChange={(e) => setEditor({ ...editor, provinceId: e.target.value })}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="">-- Chọn tỉnh/thành --</option>
+                      {filteredProvincesForEditor.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} {p.countryName ? `(${p.countryName})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Tên Địa điểm du lịch *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editor.name}
+                      onChange={(e) => setEditor({ ...editor, name: e.target.value })}
+                      placeholder="VD: Tây Hồ Hàng Châu, Tháp đôi Petronas, Bà Nà Hills..."
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Địa chỉ / Khu vực cụ thể
+                    </label>
+                    <input
+                      type="text"
+                      value={editor.address}
+                      onChange={(e) => setEditor({ ...editor, address: e.target.value })}
+                      placeholder="VD: Chiết Giang, Trung Quốc"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+              ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Mã quốc gia *
+                      Mã danh mục *
                     </label>
                     <input
                       type="text"
@@ -572,118 +683,77 @@ export function AdminCatalogsView() {
                       disabled={Boolean(editor.id)}
                       value={editor.code}
                       onChange={(e) => setEditor({ ...editor, code: e.target.value.toUpperCase() })}
-                      placeholder="VD: SG, JP, CN"
+                      placeholder="VD: MY, CN, SG..."
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono uppercase disabled:bg-slate-100"
                     />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Tên quốc gia *
+                      Tên {currentTab.label.toLowerCase()} *
                     </label>
                     <input
                       type="text"
                       required
                       value={editor.name}
                       onChange={(e) => setEditor({ ...editor, name: e.target.value })}
-                      placeholder="VD: Singapore, Nhật Bản, Trung Quốc..."
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Tên địa điểm *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={editor.name}
-                      onChange={(e) => setEditor({ ...editor, name: e.target.value })}
-                      placeholder="VD: Vịnh Hạ Long, Trương Gia Giới..."
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Tỉnh / Thành phố
-                    </label>
-                    <select
-                      value={editor.provinceId}
-                      onChange={(e) => setEditor({ ...editor, provinceId: e.target.value })}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-                    >
-                      <option value="">— Tự động / Mặc định —</option>
-                      {provinces.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Địa chỉ / Khu vực
-                    </label>
-                    <input
-                      type="text"
-                      value={editor.address}
-                      onChange={(e) => setEditor({ ...editor, address: e.target.value })}
-                      placeholder="VD: Tỉnh Hồ Nam, Trung Quốc"
+                      placeholder={`Nhập tên ${currentTab.label.toLowerCase()}...`}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
               )}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Giới thiệu ngắn (hiển thị trên Banner trang tìm kiếm tour khách hàng)
-                </label>
-                <textarea
-                  rows={3}
-                  value={editor.description}
-                  onChange={(e) => setEditor({ ...editor, description: e.target.value })}
-                  placeholder="Mô tả nổi bật về quốc gia hoặc điểm đến du lịch này..."
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-700">
-                  Ảnh nền Banner quảng cáo
-                </label>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="text"
-                    value={editor.bannerImageUrl}
-                    onChange={(e) => setEditor({ ...editor, bannerImageUrl: e.target.value })}
-                    placeholder="https://... hoặc tải ảnh từ máy"
-                    className="flex-1 min-w-[200px] rounded-xl border border-slate-300 px-3 py-2 text-xs"
-                  />
-                  <label className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100 cursor-pointer">
-                    <span>{uploading ? "Đang tải..." : "Tải ảnh lên"}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      disabled={uploading}
-                      onChange={(e) => void handleBannerUpload(e)}
-                      className="hidden"
-                    />
+              {editor.catalogType !== "languages" ? (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Mô tả / Giới thiệu ngắn
                   </label>
+                  <textarea
+                    rows={3}
+                    value={editor.description}
+                    onChange={(e) => setEditor({ ...editor, description: e.target.value })}
+                    placeholder="Dòng mô tả ngắn (với Quốc gia/Tỉnh/Địa điểm sẽ hiển thị trên Banner khách hàng)..."
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  />
                 </div>
-                {editor.bannerImageUrl ? (
-                  <div className="relative mt-2 overflow-hidden rounded-xl border border-slate-200">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={editor.bannerImageUrl}
-                      alt="Banner preview"
-                      className="h-36 w-full object-cover"
+              ) : null}
+
+              {HAS_BANNER_TABS.includes(editor.catalogType) ? (
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Ảnh nền Banner quảng cáo
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={editor.bannerImageUrl}
+                      onChange={(e) => setEditor({ ...editor, bannerImageUrl: e.target.value })}
+                      placeholder="https://... hoặc tải ảnh từ máy"
+                      className="flex-1 min-w-[200px] rounded-xl border border-slate-300 px-3 py-2 text-xs"
                     />
+                    <label className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100 cursor-pointer">
+                      <span>{uploading ? "Đang tải..." : "Tải ảnh lên"}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploading}
+                        onChange={(e) => void handleBannerUpload(e)}
+                        className="hidden"
+                      />
+                    </label>
                   </div>
-                ) : null}
-              </div>
+                  {editor.bannerImageUrl ? (
+                    <div className="relative mt-2 overflow-hidden rounded-xl border border-slate-200">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={editor.bannerImageUrl}
+                        alt="Banner preview"
+                        className="h-36 w-full object-cover"
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                 <button

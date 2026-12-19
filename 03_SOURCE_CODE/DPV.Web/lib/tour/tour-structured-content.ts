@@ -8,6 +8,8 @@ export interface StructuredItineraryDay {
 export interface TourStructuredContent {
   departureFrom: string;
   destinationCountry: string;
+  destinationProvince: string;
+  customPlaces: string[];
   transport: string;
   tourLine: string;
   cuisine: string;
@@ -23,6 +25,8 @@ export interface TourStructuredContent {
 export const DEFAULT_TOUR_STRUCTURED_CONTENT: TourStructuredContent = {
   departureFrom: "TP. Hồ Chí Minh",
   destinationCountry: "Việt Nam",
+  destinationProvince: "",
+  customPlaces: [],
   transport: "Máy bay, Xe du lịch",
   tourLine: "Tiêu chuẩn",
   cuisine: "Buffet sáng, Theo thực đơn địa phương",
@@ -42,6 +46,8 @@ export function serializeTourStructuredContent(data: TourStructuredContent): str
   const cleaned: TourStructuredContent = {
     departureFrom: data.departureFrom.trim() || "TP. Hồ Chí Minh",
     destinationCountry: data.destinationCountry.trim() || "Việt Nam",
+    destinationProvince: (data.destinationProvince ?? "").trim(),
+    customPlaces: (data.customPlaces ?? []).map((x) => x.trim()).filter(Boolean),
     transport: data.transport.trim() || "Máy bay, Xe du lịch",
     tourLine: data.tourLine.trim() || "Tiêu chuẩn",
     cuisine: data.cuisine.trim() || "Buffet sáng, Theo thực đơn",
@@ -86,6 +92,8 @@ export function parseTourStructuredContent(rawDescription: string | null | undef
       return {
         ...DEFAULT_TOUR_STRUCTURED_CONTENT,
         ...parsed,
+        destinationProvince: typeof parsed.destinationProvince === "string" ? parsed.destinationProvince : "",
+        customPlaces: Array.isArray(parsed.customPlaces) ? parsed.customPlaces : [],
         highlights: Array.isArray(parsed.highlights) ? parsed.highlights : [],
         dailyItinerary: Array.isArray(parsed.dailyItinerary) ? parsed.dailyItinerary : [],
       };

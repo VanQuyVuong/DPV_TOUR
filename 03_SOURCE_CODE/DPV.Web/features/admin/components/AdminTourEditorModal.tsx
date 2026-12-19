@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import {
@@ -9,7 +9,11 @@ import {
   serializeTourStructuredContent,
   type TourStructuredContent,
 } from "@/lib/tour/tour-structured-content";
-import { fetchAdminCatalog } from "../services/admin-dashboard.service";
+import {
+  fetchAdminCatalog,
+  fetchPublicDestinations,
+  type PublicDestinationsCatalog,
+} from "../services/admin-dashboard.service";
 import { createAdminTour, fetchAdminTourDetail, updateAdminTour, uploadAdminTourImage } from "../services/admin-tours.service";
 import type { AdminCatalogItem } from "../types/admin-dashboard.types";
 import type { AdminTourWritePayload } from "../types/admin-tours.types";
@@ -22,11 +26,48 @@ interface ImageDraft {
   file: File | null;
 }
 
+interface SpotRow {
+  mode: "catalog" | "custom";
+  placeId: string;
+  customName: string;
+}
+
+const TRANSPORT_OPTIONS = [
+  { label: "Máy bay", icon: "✈️" },
+  { label: "Xe du lịch", icon: "🚌" },
+  { label: "Tàu hỏa", icon: "🚆" },
+  { label: "Du thuyền", icon: "🚢" },
+  { label: "Xe Limousine", icon: "🚐" },
+  { label: "Cáp treo", icon: "🚠" },
+] as const;
+
+const IDEAL_TIME_OPTIONS = [
+  { label: "Quanh năm", icon: "🌤️" },
+  { label: "Mùa xuân (T2–T4)", icon: "🌸" },
+  { label: "Mùa hè (T5–T8)", icon: "☀️" },
+  { label: "Mùa thu (T9–T11)", icon: "🍁" },
+  { label: "Mùa đông (T12–T1)", icon: "❄️" },
+  { label: "Dịp Lễ, Tết", icon: "🏮" },
+] as const;
+
 const emptyForm: AdminTourWritePayload = {
   code: "", name: "", shortDescription: "", description: "", days: 3, nights: 2,
   adultPrice: 0, childPrice: null, infantPrice: null, minGuests: 1, maxGuests: 30,
   tourTypeId: "", departmentId: "", coverImageUrl: null, placeIds: [], images: [],
 };
+
+function parseCsvTags(raw: string): string[] {
+  return raw.split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+function toggleTag(currentCsv: string, tag: string): string {
+  const tags = parseCsvTags(currentCsv);
+  const exists = tags.some((t) => t.toLowerCase() === tag.toLowerCase());
+  const next = exists
+    ? tags.filter((t) => t.toLowerCase() !== tag.toLowerCase())
+    : [...tags, tag];
+  return next.join(", ");
+}
 
 export function AdminTourEditorModal({
   accessToken,
@@ -45,12 +86,16 @@ export function AdminTourEditorModal({
     highlights: [""],
     dailyItinerary: [{ day: 1, title: "", meals: "Ăn sáng, trưa, tối", detail: "" }],
   });
+  const [spotRows, setSpotRows] = useState<SpotRow[]>([{ mode: "catalog", placeId: "", customName: "" }]);
   const [images, setImages] = useState<ImageDraft[]>([]);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [departments, setDepartments] = useState<AdminCatalogItem[]>([]);
   const [tourTypes, setTourTypes] = useState<AdminCatalogItem[]>([]);
-  const [places, setPlaces] = useState<AdminCatalogItem[]>([]);
-  const [countries, setCountries] = useState<AdminCatalogItem[]>([]);
+  const [destinations, setDestinations] = useState<PublicDestinationsCatalog>({
+    countries: [],
+    provinces: [],
+    places: [],
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,15 +105,13 @@ export function AdminTourEditorModal({
     Promise.all([
       fetchAdminCatalog(accessToken, "departments", { status: "HOAT_DONG", pageSize: 100 }),
       fetchAdminCatalog(accessToken, "tour-types", { status: "HOAT_DONG", pageSize: 100 }),
-      fetchAdminCatalog(accessToken, "places", { status: "HOAT_DONG", pageSize: 100 }),
-      fetchAdminCatalog(accessToken, "countries", { status: "HOAT_DONG", pageSize: 100 }),
+      fetchPublicDestinations(),
       tourId ? fetchAdminTourDetail(accessToken, tourId) : Promise.resolve(null),
-    ]).then(([departmentPage, typePage, placePage, countryPage, detail]) => {
+    ]).then(([departmentPage, typePage, destCatalog, detail]) => {
       if (!active) return;
       setDepartments(departmentPage.items);
       setTourTypes(typePage.items);
-      setPlaces(placePage.items);
-      setCountries(countryPage.items);
+      setDestinations(destCatalog);
       if (detail) {
         setForm({
           code: detail.code,
@@ -97,6 +140,11 @@ export function AdminTourEditorModal({
               ? parsed.dailyItinerary
               : [{ day: 1, title: "", meals: "Ăn sáng, trưa, tối", detail: "" }],
         });
+        const initialSpots: SpotRow[] = [
+          ...detail.places.map((p) => ({ mode: "catalog" as const, placeId: p.placeId, customName: "" })),
+          ...parsed.customPlaces.map((name) => ({ mode: "custom" as const, placeId: "", customName: name })),
+        ];
+        setSpotRows(initialSpots.length > 0 ? initialSpots : [{ mode: "catalog", placeId: "", customName: "" }]);
         setImages((detail.images || []).map((image) => ({ url: image.url, title: image.title || "", caption: image.caption || "", placement: image.placement, file: null })));
       }
     }).catch((reason: unknown) => {
@@ -104,6 +152,34 @@ export function AdminTourEditorModal({
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [accessToken, tourId]);
+
+  const selectedCountryObj = useMemo(
+    () => destinations.countries.find((c) => c.name.toLowerCase() === meta.destinationCountry.toLowerCase()) ?? null,
+    [destinations.countries, meta.destinationCountry]
+  );
+
+  const filteredProvinces = useMemo(() => {
+    if (!selectedCountryObj) return destinations.provinces;
+    const byCountry = destinations.provinces.filter((p) => p.countryId === selectedCountryObj.id);
+    return byCountry.length > 0 ? byCountry : destinations.provinces;
+  }, [destinations.provinces, selectedCountryObj]);
+
+  const selectedProvinceObj = useMemo(
+    () => filteredProvinces.find((p) => p.name.toLowerCase() === (meta.destinationProvince || "").toLowerCase()) ?? null,
+    [filteredProvinces, meta.destinationProvince]
+  );
+
+  const filteredPlaces = useMemo(() => {
+    if (selectedProvinceObj) {
+      const byProv = destinations.places.filter((p) => p.provinceId === selectedProvinceObj.id);
+      if (byProv.length > 0) return byProv;
+    }
+    if (selectedCountryObj) {
+      const byCountry = destinations.places.filter((p) => p.countryId === selectedCountryObj.id);
+      if (byCountry.length > 0) return byCountry;
+    }
+    return destinations.places;
+  }, [destinations.places, selectedCountryObj, selectedProvinceObj]);
 
   const setField = <K extends keyof AdminTourWritePayload>(key: K, value: AdminTourWritePayload[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -125,12 +201,25 @@ export function AdminTourEditorModal({
         order: order + 1,
       }));
       const uploadedImages = (await Promise.all(uploadTasks)).filter((image) => image.url);
-      const serializedDescription = serializeTourStructuredContent(meta);
+
+      const catalogPlaceIds = Array.from(
+        new Set(spotRows.filter((r) => r.mode === "catalog" && r.placeId).map((r) => r.placeId))
+      );
+      const customPlaceNames = spotRows
+        .filter((r) => r.mode === "custom" && r.customName.trim())
+        .map((r) => r.customName.trim());
+
+      const serializedDescription = serializeTourStructuredContent({
+        ...meta,
+        customPlaces: customPlaceNames,
+      });
+
       const payload: AdminTourWritePayload = {
         ...form,
         code: tourId ? form.code : "",
         description: serializedDescription,
         coverImageUrl,
+        placeIds: catalogPlaceIds,
         images: uploadedImages,
       };
       const result = tourId
@@ -144,17 +233,20 @@ export function AdminTourEditorModal({
     }
   };
 
+  const selectedTransports = parseCsvTags(meta.transport);
+  const selectedIdealTimes = parseCsvTags(meta.idealTime);
+
   return (
     <div className="dpv-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="admin-tour-editor-title" className="dpv-scale-in flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-blue-50 via-sky-50 to-white px-5 py-4">
+        <header className="flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 px-5 py-4 text-white">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-blue-700">ADM-06 · Biểu mẫu chuẩn du lịch</p>
-            <h2 id="admin-tour-editor-title" className="mt-0.5 text-xl font-bold text-slate-900">
+            <p className="text-xs font-bold uppercase tracking-wide text-sky-100">ADM-06 · Biểu mẫu chuẩn du lịch 3 cấp</p>
+            <h2 id="admin-tour-editor-title" className="mt-0.5 text-xl font-bold text-white">
               {tourId ? `Chỉnh sửa tour (${form.code})` : "Thêm sản phẩm tour mới"}
             </h2>
           </div>
-          <button type="button" onClick={onClose} className="dpv-btn rounded-lg border bg-white px-3 py-1.5 text-sm font-semibold hover:bg-slate-50 cursor-pointer">Đóng</button>
+          <button type="button" onClick={onClose} className="dpv-btn rounded-lg border border-white/30 bg-white/15 px-3 py-1.5 text-sm font-semibold text-white hover:bg-white/25 cursor-pointer">Đóng</button>
         </header>
 
         {loading ? (
@@ -163,17 +255,18 @@ export function AdminTourEditorModal({
           <form onSubmit={submit} className="overflow-y-auto p-5 sm:p-7 space-y-6">
             {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
 
-            {/* SECTION 1: Basic Info + Auto Code */}
+            {/* SECTION 1: Basic Info + 3-Level Destination Hierarchy */}
             <section className="rounded-2xl border border-slate-200 p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                <h3 className="text-sm font-bold text-slate-900">1. Thông tin chung &amp; Định giá gốc</h3>
+                <h3 className="text-sm font-bold text-slate-900">1. Thông tin chung &amp; Tuyến điểm đến (Quốc gia → Tỉnh/Thành → Địa điểm)</h3>
                 <span className="rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700">
-                  {tourId ? `Mã tour: ${form.code}` : "Mã tour: Tự động sinh từ Database (DPV-TOUR-XXXXX)"}
+                  {tourId ? `Mã tour: ${form.code}` : "Mã tour: Tự động sinh từ MongoDB (DPV-TOUR-XXXXX)"}
                 </span>
               </div>
+
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Tên chương trình tour *" wide>
-                  <input required minLength={3} maxLength={200} value={form.name} onChange={(e) => setField("name", e.target.value)} placeholder="VD: Trung Quốc: Trương Gia Giới – Phượng Hoàng Cổ Trấn – Thiên Môn Sơn" className={inputClass} />
+                  <input required minLength={3} maxLength={200} value={form.name} onChange={(e) => setField("name", e.target.value)} placeholder="VD: Trung Quốc: Hàng Châu – Tây Hồ – Ô Trấn 4N3Đ" className={inputClass} />
                 </Field>
                 <Field label="Phòng ban phụ trách *">
                   <select required value={form.departmentId} onChange={(e) => setField("departmentId", e.target.value)} className={inputClass}>
@@ -187,14 +280,46 @@ export function AdminTourEditorModal({
                     {tourTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </Field>
-                <Field label="Quốc gia / Khu vực điểm đến (từ danh mục Admin)">
-                  <select value={meta.destinationCountry} onChange={(e) => setMetaField("destinationCountry", e.target.value)} className={inputClass}>
+
+                {/* 3-Level Destination Cascade */}
+                <Field label="Quốc gia đến (QUOC_GIA)">
+                  <select
+                    value={meta.destinationCountry}
+                    onChange={(e) => {
+                      setMetaField("destinationCountry", e.target.value);
+                      setMetaField("destinationProvince", "");
+                    }}
+                    className={inputClass}
+                  >
                     <option value="Việt Nam">Việt Nam</option>
-                    {countries.filter((c) => c.name !== "Việt Nam").map((c) => (
+                    {destinations.countries.filter((c) => c.name !== "Việt Nam").map((c) => (
                       <option key={c.id} value={c.name}>{c.name} ({c.code})</option>
                     ))}
                   </select>
                 </Field>
+                <Field label="Tỉnh / Thành phố đến (TINH_THANH)">
+                  <div className="flex gap-2">
+                    <select
+                      value={filteredProvinces.some((p) => p.name === meta.destinationProvince) ? meta.destinationProvince : ""}
+                      onChange={(e) => setMetaField("destinationProvince", e.target.value)}
+                      className={inputClass}
+                    >
+                      <option value="">-- Chọn tỉnh/thành theo quốc gia --</option>
+                      {filteredProvinces.map((p) => (
+                        <option key={p.id} value={p.name}>
+                          {p.name}{p.countryName ? ` (${p.countryName})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      value={meta.destinationProvince}
+                      onChange={(e) => setMetaField("destinationProvince", e.target.value)}
+                      placeholder="Hoặc nhập tên TP..."
+                      className={`${inputClass} max-w-[180px]`}
+                    />
+                  </div>
+                </Field>
+
                 <Field label="Điểm khởi hành">
                   <input value={meta.departureFrom} onChange={(e) => setMetaField("departureFrom", e.target.value)} placeholder="VD: TP. Hồ Chí Minh / Hà Nội" className={inputClass} />
                 </Field>
@@ -214,17 +339,151 @@ export function AdminTourEditorModal({
                 <Field label="Mô tả tóm tắt ngắn" wide>
                   <input maxLength={500} value={form.shortDescription} onChange={(e) => setField("shortDescription", e.target.value)} placeholder="1–2 câu giới thiệu ngắn gọn hấp dẫn về hành trình..." className={inputClass} />
                 </Field>
-                <Field label="Điểm tham quan (chọn từ danh mục Admin)" wide>
-                  <select multiple size={4} value={form.placeIds} onChange={(e) => setField("placeIds", Array.from(e.target.selectedOptions, (option) => option.value))} className={inputClass}>
-                    {places.map((item) => <option key={item.id} value={item.id}>{item.name}{item.address ? ` · ${item.address}` : ""}</option>)}
-                  </select>
-                </Field>
+              </div>
+
+              {/* Dynamic Table of Sightseeing Spots (+ Thêm điểm tham quan) */}
+              <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">📍 Danh sách điểm tham quan trong tour ({spotRows.length} điểm)</p>
+                    <p className="text-[11px] text-slate-500">Chọn từng điểm từ danh mục Địa điểm (DIA_DIEM) hoặc gõ trực tiếp tên điểm, bấm + để thêm nhiều điểm.</p>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSpotRows((rows) => [...rows, { mode: "catalog", placeId: "", customName: "" }])}
+                      className="dpv-btn rounded-lg border border-blue-200 bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
+                    >
+                      + Thêm từ danh mục
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSpotRows((rows) => [...rows, { mode: "custom", placeId: "", customName: "" }])}
+                      className="dpv-btn rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-xs font-bold text-sky-700 hover:bg-sky-50 cursor-pointer"
+                    >
+                      + Thêm điểm tự nhập
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {spotRows.map((row, idx) => (
+                    <div key={`spot-${idx}`} className="flex flex-wrap sm:flex-nowrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-[11px] font-bold text-sky-800">
+                        {idx + 1}
+                      </span>
+                      {row.mode === "catalog" ? (
+                        <select
+                          value={row.placeId}
+                          onChange={(e) =>
+                            setSpotRows((rows) =>
+                              rows.map((r, i) => (i === idx ? { ...r, placeId: e.target.value } : r))
+                            )
+                          }
+                          className={inputClass}
+                        >
+                          <option value="">-- Chọn địa điểm trong danh mục ({filteredPlaces.length}) --</option>
+                          {filteredPlaces.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                              {p.provinceName ? ` — ${p.provinceName}` : ""}
+                              {p.countryName ? ` (${p.countryName})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          value={row.customName}
+                          onChange={(e) =>
+                            setSpotRows((rows) =>
+                              rows.map((r, i) => (i === idx ? { ...r, customName: e.target.value } : r))
+                            )
+                          }
+                          placeholder={`Nhập tên điểm tham quan #${idx + 1} (VD: Tháp đôi Petronas, Tây Hồ...)`}
+                          className={inputClass}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSpotRows((rows) =>
+                            rows.length > 1 ? rows.filter((_, i) => i !== idx) : [{ mode: "catalog", placeId: "", customName: "" }]
+                          )
+                        }
+                        className="dpv-btn shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             </section>
 
-            {/* SECTION 2: Trip Metadata (5 Cards on Customer Detail) */}
+            {/* SECTION 2: Trip Metadata with Interactive Chips */}
             <section className="rounded-2xl border border-sky-200 bg-sky-50/40 p-4 space-y-4">
               <h3 className="text-sm font-bold text-slate-900">2. Thông tin thêm về chuyến đi &amp; Ưu đãi</h3>
+
+              {/* Transport Quick-Select Chips */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-slate-700">Phương tiện di chuyển (bấm chọn nhanh nhiều phương tiện):</p>
+                <div className="flex flex-wrap gap-2">
+                  {TRANSPORT_OPTIONS.map((opt) => {
+                    const active = selectedTransports.some((t) => t.toLowerCase() === opt.label.toLowerCase());
+                    return (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        onClick={() => setMetaField("transport", toggleTag(meta.transport, opt.label))}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                          active
+                            ? "bg-blue-600 text-white shadow-xs scale-[1.02]"
+                            : "border border-slate-200 bg-white text-slate-700 hover:bg-sky-50 hover:border-sky-300"
+                        }`}
+                      >
+                        {opt.icon} {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  value={meta.transport}
+                  onChange={(e) => setMetaField("transport", e.target.value)}
+                  placeholder="Hoặc chỉnh sửa trực tiếp..."
+                  className={inputClass}
+                />
+              </div>
+
+              {/* Ideal Time Quick-Select Chips */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-slate-700">Thời gian lý tưởng (bấm chọn theo mùa / thời điểm):</p>
+                <div className="flex flex-wrap gap-2">
+                  {IDEAL_TIME_OPTIONS.map((opt) => {
+                    const active = selectedIdealTimes.some((t) => t.toLowerCase() === opt.label.toLowerCase());
+                    return (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        onClick={() => setMetaField("idealTime", toggleTag(meta.idealTime, opt.label))}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                          active
+                            ? "bg-emerald-600 text-white shadow-xs scale-[1.02]"
+                            : "border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 hover:border-emerald-300"
+                        }`}
+                      >
+                        {opt.icon} {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  value={meta.idealTime}
+                  onChange={(e) => setMetaField("idealTime", e.target.value)}
+                  placeholder="Hoặc nhập thêm mô tả mùa đẹp..."
+                  className={inputClass}
+                />
+              </div>
+
               <div className="grid gap-3 md:grid-cols-3">
                 <Field label="Dòng tour">
                   <select value={meta.tourLine} onChange={(e) => setMetaField("tourLine", e.target.value)} className={inputClass}>
@@ -234,14 +493,8 @@ export function AdminTourEditorModal({
                     <option value="Cao cấp">Cao cấp</option>
                   </select>
                 </Field>
-                <Field label="Phương tiện di chuyển">
-                  <input value={meta.transport} onChange={(e) => setMetaField("transport", e.target.value)} placeholder="Máy bay, Xe du lịch" className={inputClass} />
-                </Field>
-                <Field label="Thời gian lý tưởng">
-                  <input value={meta.idealTime} onChange={(e) => setMetaField("idealTime", e.target.value)} placeholder="Quanh năm / Mùa thu" className={inputClass} />
-                </Field>
-                <Field label="Ẩm thực">
-                  <input value={meta.cuisine} onChange={(e) => setMetaField("cuisine", e.target.value)} placeholder="Buffet sáng, Theo thực đơn" className={inputClass} />
+                <Field label="Ẩm thực" wide>
+                  <input value={meta.cuisine} onChange={(e) => setMetaField("cuisine", e.target.value)} placeholder="Buffet sáng, Theo thực đơn địa phương" className={inputClass} />
                 </Field>
                 <Field label="Quà tặng / Ưu đãi đi kèm" wide>
                   <input value={meta.giftOrOffer} onChange={(e) => setMetaField("giftOrOffer", e.target.value)} placeholder="Tặng SIM Data, Nón du lịch, Bảo hiểm..." className={inputClass} />
@@ -305,7 +558,7 @@ export function AdminTourEditorModal({
                       <input
                         value={dayItem.title}
                         onChange={(e) => setMetaField("dailyItinerary", meta.dailyItinerary.map((d, i) => (i === idx ? { ...d, title: e.target.value } : d)))}
-                        placeholder="VD: TP. Hồ Chí Minh – Trương Gia Giới"
+                        placeholder="VD: TP. Hồ Chí Minh – Hàng Châu – Tây Hồ"
                         className={`${inputClass} md:col-span-2`}
                       />
                       <input
