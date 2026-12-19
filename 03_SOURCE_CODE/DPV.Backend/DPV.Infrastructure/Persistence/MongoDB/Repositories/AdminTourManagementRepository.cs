@@ -17,6 +17,7 @@ public sealed class AdminTourManagementRepository(MongoDbContext context) : IAdm
     private IMongoCollection<CustomerDiaDiemV2Document> Places => context.Database.GetCollection<CustomerDiaDiemV2Document>(MongoCollectionNames.DiaDiem);
     private IMongoCollection<CustomerTourDiaDiemV2Document> TourPlaces => context.Database.GetCollection<CustomerTourDiaDiemV2Document>(MongoCollectionNames.TourDiaDiem);
     private IMongoCollection<DepartmentHeadDotKhoiHanhDocument> Departures => context.Database.GetCollection<DepartmentHeadDotKhoiHanhDocument>(MongoCollectionNames.DotKhoiHanh);
+    private IMongoCollection<NhatKyHeThongDocument> AuditLogs => context.Database.GetCollection<NhatKyHeThongDocument>(MongoCollectionNames.NhatKyHeThong);
 
     public async Task<string> CreateAsync(AdminTourWriteDto request, string actorAccountId, DateTime utcNow, CancellationToken cancellationToken = default)
     {
@@ -100,11 +101,31 @@ public sealed class AdminTourManagementRepository(MongoDbContext context) : IAdm
         if (!ObjectId.TryParse(tourId, out var id)) throw new ValidationAppException(new Dictionary<string, string[]> { ["tourId"] = ["Mã tour không hợp lệ."] });
         var tour = await Tours.Find(x => x.Id == id).FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundAppException("TOUR_NOT_FOUND", "Không tìm thấy tour.");
-        var hasDeparture = await Departures.Find(x => x.TourId == id).AnyAsync(cancellationToken);
-        var wishlist = context.Database.GetCollection<BsonDocument>(MongoCollectionNames.TourYeuThich);
-        var hasWishlist = await wishlist.Find(new BsonDocument("tour_id", id)).AnyAsync(cancellationToken);
         var session = MongoTransactionContext.CurrentSession;
-        if (hasDeparture || hasWishlist)
+        var departureFilter = Builders<DepartmentHeadDotKhoiHanhDocument>.Filter.Eq(x => x.TourId, id);
+        var hasDeparture = session is null
+            ? await Departures.Find(departureFilter).AnyAsync(cancellationToken)
+            : await Departures.Find(session, departureFilter).AnyAsync(cancellationToken);
+        var wishlist = context.Database.GetCollection<BsonDocument>(MongoCollectionNames.TourYeuThich);
+        var wishlistFilter = new BsonDocument("tour_id", id);
+        var hasWishlist = session is null
+            ? await wishlist.Find(wishlistFilter).AnyAsync(cancellationToken)
+            : await wishlist.Find(session, wishlistFilter).AnyAsync(cancellationToken);
+        var customTourRequests = context.Database.GetCollection<BsonDocument>("TOUR_TU_YEU_CAU");
+        var hasCustomTourRequest = session is null
+            ? await customTourRequests.Find(wishlistFilter).AnyAsync(cancellationToken)
+            : await customTourRequests.Find(session, wishlistFilter).AnyAsync(cancellationToken);
+        var auditFilter = Builders<NhatKyHeThongDocument>.Filter.Or(
+            Builders<NhatKyHeThongDocument>.Filter.And(
+                Builders<NhatKyHeThongDocument>.Filter.Eq(x => x.ResourceType, TourReviewRules.TourResourceType),
+                Builders<NhatKyHeThongDocument>.Filter.Eq(x => x.ResourceId, id)),
+            Builders<NhatKyHeThongDocument>.Filter.And(
+                Builders<NhatKyHeThongDocument>.Filter.Eq(x => x.TenBang, TourReviewRules.TourTableName),
+                Builders<NhatKyHeThongDocument>.Filter.Eq(x => x.IdBanGhi, id)));
+        var hasAuditHistory = session is null
+            ? await AuditLogs.Find(auditFilter).AnyAsync(cancellationToken)
+            : await AuditLogs.Find(session, auditFilter).AnyAsync(cancellationToken);
+        if (hasDeparture || hasWishlist || hasCustomTourRequest || hasAuditHistory)
         {
             var filter = Builders<DepartmentHeadTourDocument>.Filter.And(
                 Builders<DepartmentHeadTourDocument>.Filter.Eq(x => x.Id, id),
@@ -116,7 +137,7 @@ public sealed class AdminTourManagementRepository(MongoDbContext context) : IAdm
             if (result.ModifiedCount == 0 && tour.TrangThai != TourReviewRules.TourDiscontinuedStatus)
                 throw new ConflictAppException("TOUR_DELETE_CONFLICT", "Không thể ngừng bán tour do dữ liệu vừa thay đổi.");
             return new AdminTourDeleteResultDto(tourId, true, TourReviewRules.TourDiscontinuedStatus,
-                "Tour đã có đợt khởi hành hoặc khách lưu yêu thích nên được chuyển sang trạng thái ngừng bán để giữ lịch sử.");
+                "Tour đã có đợt khởi hành, liên kết yêu cầu riêng, lượt yêu thích hoặc lịch sử kiểm toán nên được chuyển sang ngừng bán để giữ dữ liệu liên quan.");
         }
 
         var links = TourPlaces;
