@@ -134,8 +134,8 @@ public sealed class AdminDashboardEndpointsTests : IClassFixture<AdminDashboardE
         Assert.NotNull(err);
         Assert.Equal("VALIDATION_ERROR", err.Code);
 
-        // 4. Catalog endpoint is strictly read-only -> POST/PUT/DELETE return 405 Method Not Allowed
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await SendAsync(client, HttpMethod.Post, "/api/v1/admin/catalogs/tour-types", token, new { })).StatusCode);
+        // 4. Catalog CRUD endpoint validates body on POST and requires id on DELETE
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, HttpMethod.Post, "/api/v1/admin/catalogs/tour-types", token, new { })).StatusCode);
         Assert.Equal(HttpStatusCode.MethodNotAllowed, (await SendAsync(client, HttpMethod.Delete, "/api/v1/admin/catalogs/tour-types", token)).StatusCode);
     }
 
