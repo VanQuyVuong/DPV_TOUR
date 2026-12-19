@@ -13,6 +13,7 @@ public static class DepartmentHeadInfrastructureServiceCollectionExtensions
         services.AddScoped<IDepartmentHeadScopeRepository, DepartmentHeadScopeRepository>();
         services.AddScoped<ITourReviewRepository, TourReviewRepository>();
         services.AddScoped<IDepartmentDepartureReadRepository, DepartmentDepartureReadRepository>();
+        services.AddScoped<IDepartmentHeadOperationsRepository, DepartmentHeadOperationsRepository>();
 
         return services;
     }
