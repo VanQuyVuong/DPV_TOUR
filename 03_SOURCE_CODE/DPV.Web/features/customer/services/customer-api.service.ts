@@ -48,11 +48,21 @@ async function request<T>(
   }
 
   if (!res.ok) {
-    const err = (parsed ?? {}) as { code?: string; title?: string };
+    const err = (parsed ?? {}) as {
+      code?: string;
+      title?: string;
+      detail?: string;
+      message?: string;
+      errors?: Record<string, string[]>;
+      error?: { code?: string; title?: string; detail?: string; message?: string };
+    };
+    const nested = err.error;
+    const validationMessage = err.errors ? Object.values(err.errors).flat().join(" ") : "";
     throw new AuthApiError(
       res.status,
-      err.code || `HTTP_${res.status}`,
-      err.title || "Yêu cầu không thành công."
+      err.code || nested?.code || `HTTP_${res.status}`,
+      err.title || err.detail || err.message || nested?.title || nested?.detail || nested?.message ||
+        validationMessage || `Backend từ chối yêu cầu (HTTP ${res.status}).`
     );
   }
 

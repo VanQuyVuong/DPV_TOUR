@@ -20,6 +20,19 @@ public interface ITourReviewRepository
         IReadOnlyList<string> departmentIds,
         CancellationToken cancellationToken = default);
 
+    Task<TourReviewDetailDto?> GetAdminTourDetailAsync(
+        string tourId,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> TryUpdateAdminTourReviewStatusAsync(
+        string tourId,
+        string expectedCurrentStatus,
+        string targetStatus,
+        string? reviewerStaffProfileId,
+        DateTime reviewedAtUtc,
+        string? rejectionReason,
+        CancellationToken cancellationToken = default);
+
     Task<TourReviewActionTargetDto?> GetTourForReviewActionAsync(
         string tourId,
         IReadOnlyList<string> departmentIds,

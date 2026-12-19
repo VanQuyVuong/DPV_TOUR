@@ -511,6 +511,13 @@ public sealed record TourLastReviewApiDto(
     DateTime? ReviewedAtUtc,
     string? RejectionReason);
 
+public sealed record TourImageApiDto(
+    string Url,
+    string? Title,
+    string? Caption,
+    string Placement,
+    int Order);
+
 public sealed record TourReviewDetailApiResponse(
     string TourId,
     string Code,
@@ -536,7 +543,9 @@ public sealed record TourReviewDetailApiResponse(
     IReadOnlyList<TourPlaceDetailApiDto> Places,
     IReadOnlyList<TourDepartureBriefApiDto> DeparturesSummary,
     IReadOnlyList<TourReviewHistoryItemApiDto> ReviewHistory,
-    IReadOnlyList<string> AllowedActions)
+    IReadOnlyList<string> AllowedActions,
+    string? CoverImageUrl = null,
+    IReadOnlyList<TourImageApiDto>? Images = null)
 {
     public string DurationDisplay => $"{Days} ngày {Nights} đêm";
     public string AdultPriceDisplay => $"{AdultPrice:N0} đ";

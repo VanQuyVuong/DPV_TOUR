@@ -38,7 +38,17 @@ public sealed record TourDepartureBriefDto(
     int MaxCapacity,
     int BookedSeats,
     decimal AdultPrice,
-    string Status);
+    string Status,
+    IReadOnlyList<string>? GuideNames = null,
+    IReadOnlyList<TourItineraryItemDto>? Itinerary = null);
+
+public sealed record TourItineraryItemDto(
+    int Day,
+    string Title,
+    string? Content,
+    string? PlaceName,
+    string? StartTime,
+    string? EndTime);
 
 public sealed record TourReviewHistoryItemDto(
     string AuditLogId,
@@ -81,7 +91,8 @@ public sealed record TourReviewDetailDto(
     IReadOnlyList<TourReviewHistoryItemDto> ReviewHistory,
     IReadOnlyList<string> AllowedActions,
     string? CoverImageUrl = null,
-    IReadOnlyList<TourImageDto>? Images = null);
+    IReadOnlyList<TourImageDto>? Images = null,
+    string? DepartmentHeadName = null);
 
 public sealed record TourReviewActionTargetDto(
     string TourId,

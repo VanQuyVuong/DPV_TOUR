@@ -4,6 +4,7 @@ using DPV.Application.Features.RolesAndPermissions.Queries;
 using DPV.Application.Features.Users.Commands;
 using DPV.Application.Features.Users.Queries;
 using DPV.Application.Features.Tours.Queries;
+using DPV.Application.Features.Tours.Commands;
 using DPV.Infrastructure.DependencyInjection;
 
 namespace DPV_BACKEND.Extensions;
@@ -41,6 +42,9 @@ public static class AdminUsersServiceCollectionExtensions
 
         // ADM-06
         services.AddScoped<GetAdminToursQueryHandler>();
+        services.AddScoped<GetAdminTourDetailQueryHandler>();
+        services.AddScoped<AdminTourDecisionCommandHandler>();
+        services.AddScoped<AdminTourManagementCommandHandler>();
 
         return services;
     }

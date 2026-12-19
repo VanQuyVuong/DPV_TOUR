@@ -1,10 +1,5 @@
-import type { Metadata } from "next";
-import { RolePlaceholderView } from "@/features/auth/components/RolePlaceholderView";
-
-export const metadata: Metadata = {
-  title: "QUAN_LY_TONG — DPV TOUR",
-};
+import { ManagerDashboardView } from "@/features/manager/components/ManagerDashboardView";
 
 export default function ManagerRolePage() {
-  return <RolePlaceholderView expectedRole="QUAN_LY_TONG" />;
+  return <ManagerDashboardView />;
 }

@@ -105,6 +105,8 @@ public sealed class AdminAccountsEndpointsTests : IClassFixture<AdminAccountsEnd
             Assert.Single(paged.Items);
             Assert.Equal(customerId, paged.Items[0].AccountId);
             Assert.Equal([Role.CustomerRoleCode], paged.Items[0].Roles);
+            Assert.NotNull(paged.Items[0].DepartmentAssignments);
+            Assert.Empty(paged.Items[0].DepartmentAssignments!);
         }
 
         // 2. Get detail with linked customer profile — never exposes password_hash

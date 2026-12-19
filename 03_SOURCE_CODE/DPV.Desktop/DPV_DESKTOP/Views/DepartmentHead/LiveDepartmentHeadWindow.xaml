@@ -249,6 +249,11 @@
 
                                     <Border Background="{StaticResource SurfaceSubtleBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,12">
                                         <StackPanel>
+                                            <Border CornerRadius="8" ClipToBounds="True" Height="150" Margin="0,0,0,8"
+                                                    Visibility="{Binding HasSelectedTourCoverImage, Converter={StaticResource BoolToVis}}">
+                                                <Image Source="{Binding SelectedTourCoverImageUri}" Stretch="UniformToFill" />
+                                            </Border>
+                                            <TextBlock Text="{Binding SelectedTourMediaSummary}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6" />
                                             <TextBlock FontSize="12.5" Margin="0,0,0,4"><Run Text="Thời lượng: " FontWeight="SemiBold" /><Run Text="{Binding SelectedTourDetail.DurationDisplay}" /><Run Text=" • Giá người lớn: " FontWeight="SemiBold" /><Run Text="{Binding SelectedTourDetail.AdultPriceDisplay}" /></TextBlock>
                                             <TextBlock FontSize="12.5" Margin="0,0,0,4"><Run Text="Người tạo: " FontWeight="SemiBold" /><Run Text="{Binding SelectedTourDetail.CreatedByName}" /></TextBlock>
                                             <TextBlock Text="{Binding SelectedTourDetail.ShortDescription}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />

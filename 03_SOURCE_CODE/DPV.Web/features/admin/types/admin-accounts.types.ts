@@ -20,6 +20,8 @@ export interface AdminAccountSummary {
   lastLoginAtUtc: string | null;
   createdAtUtc: string;
   updatedAtUtc: string;
+  staffName?: string | null;
+  departmentAssignments?: AdminAccountDepartmentAssignment[] | null;
 }
 
 export interface PagedAccountsResponse {
@@ -37,6 +39,15 @@ export interface AdminAccountRoleItem {
   endsAtUtc: string | null;
 }
 
+export interface AdminAccountDepartmentAssignment {
+  departmentId: string;
+  departmentCode: string;
+  departmentName: string;
+  departmentStatus: string;
+  position: string;
+  assignedAtUtc: string;
+}
+
 export interface LinkedStaffProfileSummary {
   staffProfileId: string;
   staffCode: string;
@@ -44,6 +55,7 @@ export interface LinkedStaffProfileSummary {
   phoneNumber: string | null;
   status: string;
   joinedAtUtc: string | null;
+  departmentAssignments?: AdminAccountDepartmentAssignment[] | null;
 }
 
 export interface LinkedCustomerProfileSummary {

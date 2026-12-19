@@ -37,7 +37,17 @@ public sealed record TourDepartureBriefResponse(
     int MaxCapacity,
     int BookedSeats,
     decimal AdultPrice,
-    string Status);
+    string Status,
+    IReadOnlyList<string>? GuideNames = null,
+    IReadOnlyList<TourItineraryItemResponse>? Itinerary = null);
+
+public sealed record TourItineraryItemResponse(
+    int Day,
+    string Title,
+    string? Content,
+    string? PlaceName,
+    string? StartTime,
+    string? EndTime);
 
 public sealed record TourReviewHistoryItemResponse(
     string AuditLogId,
@@ -87,7 +97,8 @@ public sealed record TourReviewDetailResponse(
     IReadOnlyList<TourReviewHistoryItemResponse> ReviewHistory,
     IReadOnlyList<string> AllowedActions,
     string? CoverImageUrl = null,
-    IReadOnlyList<TourImageResponse>? Images = null);
+    IReadOnlyList<TourImageResponse>? Images = null,
+    string? DepartmentHeadName = null);
 
 public sealed record TourReviewActionResponse(
     string TourId,

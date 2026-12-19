@@ -3,6 +3,7 @@ using DPV.Application.Common.Interfaces;
 using DPV.Application.Common.Models;
 using DPV.Application.Features.Users.DTOs;
 using DPV.Domain.Entities;
+using DPV.Domain.Common;
 using DPV.Infrastructure.Persistence.MongoDB.Configuration;
 using DPV.Infrastructure.Persistence.MongoDB.Documents;
 using DPV.Infrastructure.Persistence.MongoDB.Mappings;
@@ -109,6 +110,11 @@ public sealed class AdminAccountRepository : IAdminAccountRepository
             criteria.UtcNow,
             session,
             cancellationToken);
+        var staffProfiles = await LoadStaffProfilesAsync(
+            pageAccountIds,
+            criteria.UtcNow,
+            session,
+            cancellationToken);
 
         var items = accountDocs
             .Select(doc =>
@@ -118,6 +124,7 @@ public sealed class AdminAccountRepository : IAdminAccountRepository
                     : Array.Empty<string>();
 
                 var isTempLocked = doc.KhoaDen.HasValue && doc.KhoaDen.Value > criteria.UtcNow;
+                staffProfiles.TryGetValue(doc.Id, out var staffProfile);
 
                 return new AdminAccountSummaryDto(
                     AccountId: doc.Id.ToString(),
@@ -131,7 +138,9 @@ public sealed class AdminAccountRepository : IAdminAccountRepository
                     LockedUntilUtc: isTempLocked ? doc.KhoaDen : null,
                     LastLoginAtUtc: doc.LanDangNhapCuoi,
                     CreatedAtUtc: doc.NgayTao,
-                    UpdatedAtUtc: doc.NgayCapNhat);
+                    UpdatedAtUtc: doc.NgayCapNhat,
+                    StaffName: staffProfile?.FullName,
+                    DepartmentAssignments: staffProfile?.DepartmentAssignments ?? Array.Empty<AdminAccountDepartmentAssignmentDto>());
             })
             .ToList();
 
@@ -213,7 +222,12 @@ public sealed class AdminAccountRepository : IAdminAccountRepository
                 FullName: staffDoc.HoTen,
                 PhoneNumber: staffDoc.SoDienThoai,
                 Status: staffDoc.TrangThai,
-                JoinedAtUtc: staffDoc.NgayVaoLam);
+                JoinedAtUtc: staffDoc.NgayVaoLam,
+                DepartmentAssignments: (await LoadDepartmentAssignmentsAsync(
+                    [staffDoc.Id],
+                    utcNow,
+                    session,
+                    cancellationToken)).GetValueOrDefault(staffDoc.Id) ?? Array.Empty<AdminAccountDepartmentAssignmentDto>());
 
         var customerProfile = customerDoc is null
             ? null
@@ -365,6 +379,94 @@ public sealed class AdminAccountRepository : IAdminAccountRepository
                     .ToList());
     }
 
+    private async Task<Dictionary<ObjectId, AdminStaffReadModel>> LoadStaffProfilesAsync(
+        IReadOnlyList<ObjectId> accountIds,
+        DateTime utcNow,
+        IClientSessionHandle? session,
+        CancellationToken cancellationToken)
+    {
+        var staffFilter = Builders<HoSoNhanSuDocument>.Filter.In(x => x.TaiKhoanId, accountIds);
+        var staffDocs = session is not null
+            ? await _context.HoSoNhanSu.Find(session, staffFilter).ToListAsync(cancellationToken)
+            : await _context.HoSoNhanSu.Find(staffFilter).ToListAsync(cancellationToken);
+
+        if (staffDocs.Count == 0)
+        {
+            return new Dictionary<ObjectId, AdminStaffReadModel>();
+        }
+
+        var departmentsByStaffId = await LoadDepartmentAssignmentsAsync(
+            staffDocs.Select(x => x.Id).ToList(),
+            utcNow,
+            session,
+            cancellationToken);
+
+        return staffDocs.ToDictionary(
+            staff => staff.TaiKhoanId,
+            staff => new AdminStaffReadModel(
+                staff.HoTen,
+                departmentsByStaffId.GetValueOrDefault(staff.Id) ?? Array.Empty<AdminAccountDepartmentAssignmentDto>()));
+    }
+
+    private async Task<Dictionary<ObjectId, IReadOnlyList<AdminAccountDepartmentAssignmentDto>>> LoadDepartmentAssignmentsAsync(
+        IReadOnlyList<ObjectId> staffProfileIds,
+        DateTime utcNow,
+        IClientSessionHandle? session,
+        CancellationToken cancellationToken)
+    {
+        if (staffProfileIds.Count == 0)
+        {
+            return new Dictionary<ObjectId, IReadOnlyList<AdminAccountDepartmentAssignmentDto>>();
+        }
+
+        var assignmentsCollection = _context.Database.GetCollection<AdminAccountDepartmentAssignmentReadDocument>(
+            MongoCollectionNames.PhanCongBan);
+        var assignmentFilter = Builders<AdminAccountDepartmentAssignmentReadDocument>.Filter.And(
+            Builders<AdminAccountDepartmentAssignmentReadDocument>.Filter.In(x => x.NhanSuId, staffProfileIds),
+            Builders<AdminAccountDepartmentAssignmentReadDocument>.Filter.Eq(x => x.TrangThai, TourReviewRules.AssignmentActiveStatus),
+            Builders<AdminAccountDepartmentAssignmentReadDocument>.Filter.Lte(x => x.NgayBatDau, utcNow),
+            Builders<AdminAccountDepartmentAssignmentReadDocument>.Filter.Or(
+                Builders<AdminAccountDepartmentAssignmentReadDocument>.Filter.Eq(x => x.NgayKetThuc, null),
+                Builders<AdminAccountDepartmentAssignmentReadDocument>.Filter.Gte(x => x.NgayKetThuc, utcNow)));
+
+        var assignments = session is not null
+            ? await assignmentsCollection.Find(session, assignmentFilter).ToListAsync(cancellationToken)
+            : await assignmentsCollection.Find(assignmentFilter).ToListAsync(cancellationToken);
+
+        if (assignments.Count == 0)
+        {
+            return new Dictionary<ObjectId, IReadOnlyList<AdminAccountDepartmentAssignmentDto>>();
+        }
+
+        var departmentIds = assignments.Select(x => x.BanId).Distinct().ToList();
+        var departmentsCollection = _context.Database.GetCollection<AdminAccountDepartmentReadDocument>(
+            MongoCollectionNames.Ban);
+        var departmentFilter = Builders<AdminAccountDepartmentReadDocument>.Filter.In(x => x.Id, departmentIds);
+        var departments = session is not null
+            ? await departmentsCollection.Find(session, departmentFilter).ToListAsync(cancellationToken)
+            : await departmentsCollection.Find(departmentFilter).ToListAsync(cancellationToken);
+        var departmentsById = departments.ToDictionary(x => x.Id);
+
+        return assignments
+            .GroupBy(x => x.NhanSuId)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyList<AdminAccountDepartmentAssignmentDto>)group
+                    .Select(assignment =>
+                    {
+                        departmentsById.TryGetValue(assignment.BanId, out var department);
+                        return new AdminAccountDepartmentAssignmentDto(
+                            DepartmentId: assignment.BanId.ToString(),
+                            DepartmentCode: department?.MaBan ?? string.Empty,
+                            DepartmentName: department?.TenBan ?? "Phòng ban không tồn tại",
+                            DepartmentStatus: department?.TrangThai ?? "UNKNOWN",
+                            Position: assignment.ViTriTrongBan,
+                            AssignedAtUtc: assignment.NgayBatDau);
+                    })
+                    .OrderBy(x => x.DepartmentName, StringComparer.Ordinal)
+                    .ToList());
+    }
+
     private static FilterDefinition<TaiKhoanVaiTroDocument> BuildActiveAssignmentsFilter(
         IReadOnlyList<ObjectId> accountIds,
         DateTime utcNow)
@@ -375,4 +477,8 @@ public sealed class AdminAccountRepository : IAdminAccountRepository
                 Builders<TaiKhoanVaiTroDocument>.Filter.Eq(x => x.NgayKetThuc, null),
                 Builders<TaiKhoanVaiTroDocument>.Filter.Gt(x => x.NgayKetThuc, utcNow)));
     }
+
+    private sealed record AdminStaffReadModel(
+        string FullName,
+        IReadOnlyList<AdminAccountDepartmentAssignmentDto> DepartmentAssignments);
 }

@@ -398,6 +398,26 @@ public sealed class TourReviewHandlersTests
                 Array.Empty<TourReviewHistoryItemDto>(), TourReviewRules.GetAllowedReviewActions(t.Status)));
         }
 
+        public Task<TourReviewDetailDto?> GetAdminTourDetailAsync(
+            string tourId, CancellationToken cancellationToken = default)
+        {
+            var tour = _tours.GetValueOrDefault(tourId);
+            return tour is null
+                ? Task.FromResult<TourReviewDetailDto?>(null)
+                : GetTourDetailInScopeAsync(tourId, [tour.DepartmentId], cancellationToken);
+        }
+
+        public Task<bool> TryUpdateAdminTourReviewStatusAsync(
+            string tourId, string expectedCurrentStatus, string targetStatus, string? reviewerStaffProfileId,
+            DateTime reviewedAtUtc, string? rejectionReason, CancellationToken cancellationToken = default)
+        {
+            var tour = _tours.GetValueOrDefault(tourId);
+            return tour is null
+                ? Task.FromResult(false)
+                : TryUpdateTourReviewStatusAsync(tourId, [tour.DepartmentId], expectedCurrentStatus,
+                    targetStatus, reviewerStaffProfileId ?? "", reviewedAtUtc, rejectionReason, cancellationToken);
+        }
+
         public Task<TourReviewActionTargetDto?> GetTourForReviewActionAsync(
             string tourId, IReadOnlyList<string> departmentIds, CancellationToken cancellationToken = default)
         {

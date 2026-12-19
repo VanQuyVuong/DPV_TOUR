@@ -223,6 +223,74 @@ public sealed class TourReviewRepository : ITourReviewRepository
             .SortBy(x => x.NgayKhoiHanh)
             .ToListAsync(cancellationToken);
 
+        IReadOnlyList<GuidePhanCongHdvDocument> guideAssignments = departureDocs.Count == 0
+            ? Array.Empty<GuidePhanCongHdvDocument>()
+            : await _context.Database.GetCollection<GuidePhanCongHdvDocument>(MongoCollectionNames.PhanCongHdv)
+                .Find(Builders<GuidePhanCongHdvDocument>.Filter.And(
+                    Builders<GuidePhanCongHdvDocument>.Filter.In(x => x.DotKhoiHanhId, departureDocs.Select(d => d.Id)),
+                    Builders<GuidePhanCongHdvDocument>.Filter.In(x => x.TrangThai, ["DA_PHAN_CONG", "DA_XAC_NHAN", "DANG_THAM_GIA"])))
+                .ToListAsync(cancellationToken);
+        var guideIds = guideAssignments.Select(x => x.NhanSuId).Distinct().ToArray();
+        var guideNames = guideIds.Length == 0
+            ? new Dictionary<ObjectId, string>()
+            : (await _context.HoSoNhanSu
+                .Find(Builders<HoSoNhanSuDocument>.Filter.In(x => x.Id, guideIds))
+                .ToListAsync(cancellationToken))
+                .ToDictionary(x => x.Id, x => x.HoTen);
+        var guidesByDeparture = guideAssignments
+            .GroupBy(x => x.DotKhoiHanhId)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyList<string>)group
+                    .Select(x => guideNames.GetValueOrDefault(x.NhanSuId, ""))
+                    .Where(name => !string.IsNullOrWhiteSpace(name))
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray());
+
+        var itineraryCollection = _context.Database.GetCollection<CustomerLichTrinhV2Document>(MongoCollectionNames.LichTrinh);
+        var itineraryDocs = departureDocs.Count == 0
+            ? new List<CustomerLichTrinhV2Document>()
+            : await itineraryCollection.Find(Builders<CustomerLichTrinhV2Document>.Filter.In(x => x.DotKhoiHanhId, departureDocs.Select(x => x.Id)))
+                .SortBy(x => x.DotKhoiHanhId).ThenBy(x => x.ThuTu).ThenBy(x => x.NgayThu)
+                .ToListAsync(cancellationToken);
+        var itineraryPlaceIds = itineraryDocs.Where(x => x.DiaDiemId.HasValue).Select(x => x.DiaDiemId!.Value).Distinct().ToArray();
+        var itineraryPlaceNames = itineraryPlaceIds.Length == 0
+            ? new Dictionary<ObjectId, string>()
+            : (await _context.Database.GetCollection<DepartmentHeadDiaDiemDocument>(MongoCollectionNames.DiaDiem)
+                .Find(Builders<DepartmentHeadDiaDiemDocument>.Filter.In(x => x.Id, itineraryPlaceIds))
+                .ToListAsync(cancellationToken))
+                .ToDictionary(x => x.Id, x => x.TenDiaDiem);
+        var itineraryByDeparture = itineraryDocs.GroupBy(x => x.DotKhoiHanhId).ToDictionary(
+            group => group.Key,
+            group => (IReadOnlyList<TourItineraryItemDto>)group.Select(item => new TourItineraryItemDto(
+                item.NgayThu,
+                item.TieuDe,
+                item.NoiDung,
+                item.DiaDiemId.HasValue ? itineraryPlaceNames.GetValueOrDefault(item.DiaDiemId.Value) : null,
+                item.GioBatDau,
+                item.GioKetThuc)).ToArray());
+
+        var now = DateTime.UtcNow;
+        var departmentHeadAssignment = await _context.Database
+            .GetCollection<DepartmentHeadPhanCongBanDocument>(MongoCollectionNames.PhanCongBan)
+            .Find(Builders<DepartmentHeadPhanCongBanDocument>.Filter.And(
+                Builders<DepartmentHeadPhanCongBanDocument>.Filter.Eq(x => x.BanId, tour.BanId),
+                Builders<DepartmentHeadPhanCongBanDocument>.Filter.Eq(x => x.ViTriTrongBan, "TRUONG_BAN"),
+                Builders<DepartmentHeadPhanCongBanDocument>.Filter.Eq(x => x.TrangThai, "DANG_THAM_GIA"),
+                Builders<DepartmentHeadPhanCongBanDocument>.Filter.Lte(x => x.NgayBatDau, now),
+                Builders<DepartmentHeadPhanCongBanDocument>.Filter.Or(
+                    Builders<DepartmentHeadPhanCongBanDocument>.Filter.Eq(x => x.NgayKetThuc, null),
+                    Builders<DepartmentHeadPhanCongBanDocument>.Filter.Gte(x => x.NgayKetThuc, now))))
+            .FirstOrDefaultAsync(cancellationToken);
+        string? departmentHeadName = null;
+        if (departmentHeadAssignment is not null)
+        {
+            var departmentHead = await _context.HoSoNhanSu
+                .Find(x => x.Id == departmentHeadAssignment.NhanSuId)
+                .FirstOrDefaultAsync(cancellationToken);
+            departmentHeadName = departmentHead?.HoTen;
+        }
+
         var departuresSummary = departureDocs.Select(d => new TourDepartureBriefDto(
             DepartureId: d.Id.ToString(),
             Code: d.MaDot,
@@ -231,9 +299,14 @@ public sealed class TourReviewRepository : ITourReviewRepository
             MaxCapacity: d.SoChoToiDa,
             BookedSeats: d.SoChoDaDat,
             AdultPrice: d.GiaNguoiLon,
-            Status: d.TrangThai)).ToList();
+            Status: d.TrangThai,
+            GuideNames: guidesByDeparture.GetValueOrDefault(d.Id, Array.Empty<string>()),
+            Itinerary: itineraryByDeparture.GetValueOrDefault(d.Id, Array.Empty<TourItineraryItemDto>()))).ToList();
 
         var reviewHistory = await LoadReviewHistoryAsync(tour.Id, cancellationToken);
+        var latestReviewActorName = reviewHistory
+            .FirstOrDefault(x => x.Action is TourReviewRules.ActionApproveTour or TourReviewRules.ActionRequestTourChanges)
+            ?.ActorName;
 
         return new TourReviewDetailDto(
             TourId: tour.Id.ToString(),
@@ -257,7 +330,9 @@ public sealed class TourReviewRepository : ITourReviewRepository
             CreatedByName: staffById.GetValueOrDefault(tour.NguoiTaoId) ?? string.Empty,
             CreatedAtUtc: tour.NgayTao,
             LastReview: new TourLastReviewDto(
-                ReviewerName: tour.NguoiDuyetId.HasValue ? staffById.GetValueOrDefault(tour.NguoiDuyetId.Value) : null,
+                ReviewerName: tour.NguoiDuyetId.HasValue
+                    ? staffById.GetValueOrDefault(tour.NguoiDuyetId.Value) ?? latestReviewActorName
+                    : latestReviewActorName,
                 ReviewedAtUtc: tour.NgayDuyet,
                 RejectionReason: tour.LyDoTuChoi),
             Places: places,
@@ -273,7 +348,61 @@ public sealed class TourReviewRepository : ITourReviewRepository
                     i.MoTa,
                     string.IsNullOrWhiteSpace(i.ViTri) ? "GALLERY" : i.ViTri,
                     i.ThuTu))
-                .ToArray());
+                .ToArray(),
+            DepartmentHeadName: departmentHeadName);
+    }
+
+    public async Task<TourReviewDetailDto?> GetAdminTourDetailAsync(
+        string tourId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ObjectId.TryParse(tourId, out var tourObjectId))
+        {
+            return null;
+        }
+
+        var tour = await Tours.Find(x => x.Id == tourObjectId).FirstOrDefaultAsync(cancellationToken);
+        return tour is null
+            ? null
+            : await GetTourDetailInScopeAsync(tourId, [tour.BanId.ToString()], cancellationToken);
+    }
+
+    public async Task<bool> TryUpdateAdminTourReviewStatusAsync(
+        string tourId,
+        string expectedCurrentStatus,
+        string targetStatus,
+        string? reviewerStaffProfileId,
+        DateTime reviewedAtUtc,
+        string? rejectionReason,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ObjectId.TryParse(tourId, out var tourObjectId))
+        {
+            return false;
+        }
+
+        var filter = Builders<DepartmentHeadTourDocument>.Filter.And(
+            Builders<DepartmentHeadTourDocument>.Filter.Eq(x => x.Id, tourObjectId),
+            Builders<DepartmentHeadTourDocument>.Filter.Eq(x => x.TrangThai, expectedCurrentStatus));
+        var update = Builders<DepartmentHeadTourDocument>.Update
+            .Set(x => x.TrangThai, targetStatus)
+            .Set(x => x.NgayDuyet, reviewedAtUtc)
+            .Set(x => x.LyDoTuChoi, rejectionReason);
+
+        if (!string.IsNullOrWhiteSpace(reviewerStaffProfileId) && ObjectId.TryParse(reviewerStaffProfileId, out var reviewerId))
+        {
+            update = update.Set(x => x.NguoiDuyetId, reviewerId);
+        }
+        else
+        {
+            update = update.Unset(x => x.NguoiDuyetId);
+        }
+
+        var session = MongoTransactionContext.CurrentSession;
+        var result = session is not null
+            ? await Tours.UpdateOneAsync(session, filter, update, cancellationToken: cancellationToken)
+            : await Tours.UpdateOneAsync(filter, update, cancellationToken: cancellationToken);
+        return result.ModifiedCount == 1;
     }
 
     public async Task<TourReviewActionTargetDto?> GetTourForReviewActionAsync(
@@ -480,6 +609,17 @@ public sealed class TourReviewRepository : ITourReviewRepository
                 .ToListAsync(cancellationToken)
             : [];
         var actorNameByAccountId = staffDocs.ToDictionary(s => s.TaiKhoanId, s => s.HoTen);
+        var unresolvedAccountIds = actorAccountIds.Where(id => !actorNameByAccountId.ContainsKey(id)).ToArray();
+        if (unresolvedAccountIds.Length > 0)
+        {
+            var accounts = await _context.TaiKhoan
+                .Find(Builders<TaiKhoanDocument>.Filter.In(x => x.Id, unresolvedAccountIds))
+                .ToListAsync(cancellationToken);
+            foreach (var account in accounts)
+            {
+                actorNameByAccountId[account.Id] = account.TenDangNhap;
+            }
+        }
 
         return logs.Select(log =>
         {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useToast } from "@/components/ui/DpvToast";
 import {
   OFFICIAL_ROLE_CODES,
@@ -16,6 +16,7 @@ import {
   type AdminAccountSummary,
 } from "../types/admin-accounts.types";
 import { AccountDetailModal } from "./AccountDetailModal";
+import { AdminRolesView } from "./AdminRolesView";
 import { AccountStatusDialog } from "./AccountStatusDialog";
 import { useAdminAuth } from "./AdminAuthContext";
 
@@ -43,10 +44,13 @@ function detailToSummary(detail: AdminAccountDetail): AdminAccountSummary {
     lastLoginAtUtc: detail.lastLoginAtUtc,
     createdAtUtc: detail.createdAtUtc,
     updatedAtUtc: detail.updatedAtUtc,
+    staffName: detail.staffProfile?.fullName ?? null,
+    departmentAssignments: detail.staffProfile?.departmentAssignments ?? [],
   };
 }
 
 export function AdminAccountsView() {
+  const [activeManagementTab, setActiveManagementTab] = useState<"accounts" | "roles">("accounts");
   const { showToast } = useToast();
   const { accessToken, workspace, reportForbidden } = useAdminAuth();
   const vm = useAdminAccounts(accessToken, reportForbidden);
@@ -76,6 +80,50 @@ export function AdminAccountsView() {
 
   return (
     <div className="dpv-fade-up space-y-6">
+      <div
+        role="tablist"
+        aria-label="Quản lý tài khoản và vai trò"
+        className="inline-flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-1.5"
+      >
+        <button
+          type="button"
+          role="tab"
+          id="adm-account-tab"
+          aria-controls="adm-account-panel"
+          aria-selected={activeManagementTab === "accounts"}
+          onClick={() => setActiveManagementTab("accounts")}
+          className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
+            activeManagementTab === "accounts"
+              ? "bg-blue-600 text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          Tài khoản & nhân sự
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="adm-role-tab"
+          aria-controls="adm-account-panel"
+          aria-selected={activeManagementTab === "roles"}
+          onClick={() => setActiveManagementTab("roles")}
+          className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
+            activeManagementTab === "roles"
+              ? "bg-blue-600 text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          Vai trò & phân quyền
+        </button>
+      </div>
+
+      <div
+        id="adm-account-panel"
+        role="tabpanel"
+        aria-labelledby={activeManagementTab === "roles" ? "adm-role-tab" : "adm-account-tab"}
+      >
+      {activeManagementTab === "roles" ? <AdminRolesView /> : (
+      <>
       {/* Header Banner */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
@@ -243,10 +291,20 @@ export function AdminAccountsView() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[1360px] table-fixed text-left border-collapse">
+                <colgroup>
+                  <col className="w-[250px]" />
+                  <col className="w-[240px]" />
+                  <col className="w-[180px]" />
+                  <col className="w-[140px]" />
+                  <col className="w-[180px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[220px]" />
+                </colgroup>
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="px-5 py-3.5">Tài khoản</th>
+                    <th className="px-4 py-3.5">Nhân sự / Phòng ban</th>
                     <th className="px-4 py-3.5">Vai trò hiệu lực</th>
                     <th className="px-4 py-3.5">Trạng thái</th>
                     <th className="px-4 py-3.5">Đăng nhập gần nhất</th>
@@ -264,9 +322,9 @@ export function AdminAccountsView() {
                         key={account.accountId}
                         className="dpv-row-hover"
                       >
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-slate-900">
+                        <td className="px-5 py-3.5 align-top">
+                          <div className="flex min-h-6 items-center gap-2">
+                            <span className="max-w-full truncate font-semibold text-slate-900" title={account.username}>
                               {account.username}
                             </span>
                             {isSelf ? (
@@ -275,7 +333,7 @@ export function AdminAccountsView() {
                               </span>
                             ) : null}
                           </div>
-                          <p className="text-xs text-slate-500 mt-0.5">
+                          <p className="mt-0.5 truncate text-xs text-slate-500" title={account.email}>
                             {account.email}
                             {account.emailVerified ? (
                               <span className="ml-1.5 text-emerald-600 font-medium">
@@ -283,9 +341,43 @@ export function AdminAccountsView() {
                               </span>
                             ) : null}
                           </p>
+                          {account.staffName ? (
+                            <p className="mt-1 truncate text-xs font-medium text-indigo-700" title={account.staffName}>
+                              Nhân sự: {account.staffName}
+                            </p>
+                          ) : null}
                         </td>
 
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 align-top">
+                          {account.departmentAssignments?.length ? (
+                            <div className="space-y-1.5">
+                              {account.departmentAssignments.map((assignment) => (
+                                <div
+                                  key={`${assignment.departmentId}-${assignment.position}`}
+                                  className="flex flex-col items-start"
+                                >
+                                  <span className="text-xs font-semibold text-slate-800">
+                                    {assignment.departmentName}
+                                  </span>
+                                  <span className="text-[11px] text-slate-500">
+                                    {assignment.departmentCode ? `${assignment.departmentCode} · ` : ""}
+                                    {assignment.position === "TRUONG_BAN"
+                                      ? "Trưởng ban"
+                                      : assignment.position === "HDV"
+                                        ? "Hướng dẫn viên"
+                                        : assignment.position}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : account.staffName ? (
+                            <span className="text-xs text-amber-700">Chưa được phân ban</span>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3.5 align-top">
                           <div className="flex flex-wrap gap-1.5">
                             {account.roles.length === 0 ? (
                               <span className="text-xs text-slate-400">Chưa gán</span>
@@ -295,19 +387,21 @@ export function AdminAccountsView() {
                                   key={code}
                                   title={
                                     isOfficialRoleCode(code)
-                                      ? OFFICIAL_ROLE_LABELS[code]
+                                      ? `${OFFICIAL_ROLE_LABELS[code]} (${code})`
                                       : code
                                   }
                                   className="inline-flex items-center rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700"
                                 >
-                                  {code}
+                                  {isOfficialRoleCode(code)
+                                    ? OFFICIAL_ROLE_LABELS[code]
+                                    : code}
                                 </span>
                               ))
                             )}
                           </div>
                         </td>
 
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 align-top">
                           <div className="flex flex-col items-start gap-1">
                             <span
                               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -329,15 +423,15 @@ export function AdminAccountsView() {
                           </div>
                         </td>
 
-                        <td className="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-slate-600">
                           {formatShortDate(account.lastLoginAtUtc)}
                         </td>
 
-                        <td className="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-slate-600">
                           {formatShortDate(account.createdAtUtc)}
                         </td>
 
-                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <td className="whitespace-nowrap px-5 py-3.5 text-right align-top">
                           <div className="inline-flex items-center gap-2">
                             <button
                               type="button"
@@ -425,6 +519,9 @@ export function AdminAccountsView() {
         onCancel={vm.closeStatusDialog}
         onConfirm={handleConfirmStatusChange}
       />
+      </>
+      )}
+      </div>
     </div>
   );
 }
