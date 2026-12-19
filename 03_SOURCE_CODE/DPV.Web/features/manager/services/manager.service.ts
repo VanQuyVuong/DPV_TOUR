@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api/auth-client";
+import { apiRequest, AuthApiError, getApiBaseUrl } from "@/lib/api/auth-client";
 import { getCachedManagerData, invalidateManagerCache } from "./manager-cache";
 import type {
   ManagerDashboardResponse,
@@ -341,4 +341,33 @@ export function cancelDepartureGuide(
     `/api/v1/manager/departures/${encodeURIComponent(departureId)}/guides/${encodeURIComponent(assignmentId)}/cancel`,
     { method: "POST", accessToken }
   );
+}
+
+export async function uploadManagerTourImage(
+  accessToken: string,
+  file: File
+): Promise<string> {
+  const body = new FormData();
+  body.append("file", file);
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/media/tours`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json",
+    },
+    body,
+  });
+  const value = (await response.json().catch(() => null)) as {
+    url?: string;
+    title?: string;
+    code?: string;
+  } | null;
+  if (!response.ok || !value?.url) {
+    throw new AuthApiError(
+      response.status,
+      value?.code || `HTTP_${response.status}`,
+      value?.title || "Không thể tải ảnh tour lên Backend."
+    );
+  }
+  return value.url;
 }

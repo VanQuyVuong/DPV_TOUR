@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { TourMediaGallery } from "@/components/ui/TourMediaGallery";
+import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import { useToast } from "@/components/ui/DpvToast";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { useManagerQuery } from "../hooks/useManagerQuery";
@@ -12,6 +13,7 @@ import {
   fetchManagerTourDetail,
   triggerManagerTourAction,
   updateManagerTour,
+  uploadManagerTourImage,
 } from "../services/manager.service";
 import {
   ManagerStatusBadge,
@@ -41,6 +43,10 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
   const [departmentId, setDepartmentId] = useState("");
   const [tourTypeId, setTourTypeId] = useState("");
   const [coverImageUrl, setCoverImageUrl] = useState("");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [imageDrafts, setImageDrafts] = useState<
+    Array<{ url: string; title: string; caption: string; placement: string; file: File | null }>
+  >([]);
   const [selectedPlaceIds, setSelectedPlaceIds] = useState<string[]>([]);
 
   const fetcher = useCallback(
@@ -70,6 +76,16 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
       setDepartmentId(tour.departmentId);
       setTourTypeId(tour.tourTypeId);
       setCoverImageUrl(tour.coverImageUrl ?? "");
+      setCoverFile(null);
+      setImageDrafts(
+        (tour.images ?? []).map((img) => ({
+          url: img.url,
+          title: img.title ?? "",
+          caption: img.caption ?? "",
+          placement: img.placement || "GALLERY",
+          file: null,
+        }))
+      );
       setSelectedPlaceIds(tour.places.map((p) => p.placeId));
     }
     setEditMode((v) => !v);
@@ -102,6 +118,23 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
     if (!tour) return;
     setBusyAction("save");
     try {
+      const resolvedCoverUrl = coverFile
+        ? await uploadManagerTourImage(accessToken, coverFile)
+        : coverImageUrl.trim() || null;
+      const uploadedImages = (
+        await Promise.all(
+          imageDrafts.map(async (item, idx) => ({
+            url: item.file
+              ? await uploadManagerTourImage(accessToken, item.file)
+              : item.url.trim(),
+            title: item.title.trim() || null,
+            caption: item.caption.trim() || null,
+            placement: item.placement,
+            order: idx + 1,
+          }))
+        )
+      ).filter((item) => item.url);
+
       await updateManagerTour(accessToken, tour.tourId, {
         name,
         shortDescription: shortDescription || null,
@@ -115,8 +148,8 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
         maxGuests: maxGuests ? Number(maxGuests) : null,
         departmentId,
         tourTypeId,
-        coverImageUrl: coverImageUrl || null,
-        images: tour.images,
+        coverImageUrl: resolvedCoverUrl,
+        images: uploadedImages,
         places: selectedPlaceIds.map((pid, idx) => ({
           placeId: pid,
           order: idx + 1,
@@ -125,6 +158,7 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
       });
       showToast({ variant: "success", title: "Đã cập nhật sản phẩm tour." });
       setEditMode(false);
+      setCoverFile(null);
       reload();
     } catch (err) {
       if (err instanceof AuthApiError && err.status === 403) {
@@ -373,9 +407,114 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
               <input
                 value={coverImageUrl}
                 onChange={(e) => setCoverImageUrl(e.target.value)}
+                placeholder="https://... hoặc /uploads/tours/..."
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Hoặc tải ảnh bìa mới (≤ 5MB)</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
+              />
+              {coverFile ? (
+                <p className="mt-1 text-xs text-emerald-700">Sẽ tải lên: {coverFile.name}</p>
+              ) : null}
+            </div>
+          </div>
+
+          {coverImageUrl && !coverFile ? (
+            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+              <div className="h-14 w-22 shrink-0 overflow-hidden rounded-lg">
+                <TourMediaImage src={coverImageUrl} alt={name || "Ảnh bìa"} fallbackTitle={name || "Ảnh bìa"} />
+              </div>
+              <p className="text-xs text-slate-600 break-all">
+                Ảnh bìa hiện tại: <strong className="text-slate-800">{coverImageUrl}</strong>
+              </p>
+            </div>
+          ) : null}
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold text-slate-800">Bộ ảnh minh họa ({imageDrafts.length})</p>
+                <p className="text-[11px] text-slate-500">Chọn file tải lên Backend hoặc nhập URL và chọn vị trí hiển thị.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setImageDrafts((prev) => [
+                    ...prev,
+                    { url: "", title: "", caption: "", placement: "GALLERY", file: null },
+                  ])
+                }
+                className="dpv-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                + Thêm ảnh
+              </button>
+            </div>
+            {imageDrafts.map((img, idx) => (
+              <div key={`mgr-edit-img-${idx}`} className="grid gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-[1fr_1fr_150px_auto]">
+                <input
+                  placeholder="URL ảnh"
+                  value={img.url}
+                  onChange={(e) =>
+                    setImageDrafts((prev) =>
+                      prev.map((item, i) => (i === idx ? { ...item, url: e.target.value } : item))
+                    )
+                  }
+                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  placeholder="Tiêu đề"
+                  value={img.title}
+                  onChange={(e) =>
+                    setImageDrafts((prev) =>
+                      prev.map((item, i) => (i === idx ? { ...item, title: e.target.value } : item))
+                    )
+                  }
+                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                />
+                <select
+                  value={img.placement}
+                  onChange={(e) =>
+                    setImageDrafts((prev) =>
+                      prev.map((item, i) => (i === idx ? { ...item, placement: e.target.value } : item))
+                    )
+                  }
+                  className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                >
+                  <option value="GALLERY">Thư viện</option>
+                  <option value="GIOI_THIEU">Giới thiệu</option>
+                  <option value="DIEM_DEN">Điểm đến</option>
+                  <option value="LICH_TRINH">Lịch trình</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setImageDrafts((prev) => prev.filter((_, i) => i !== idx))}
+                  className="dpv-btn text-xs font-semibold text-rose-700 cursor-pointer"
+                >
+                  Gỡ
+                </button>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) =>
+                    setImageDrafts((prev) =>
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, file: e.target.files?.[0] ?? null } : item
+                      )
+                    )
+                  }
+                  className="text-xs sm:col-span-4"
+                />
+                {img.file ? (
+                  <p className="text-[11px] text-emerald-700 sm:col-span-4">Sẽ tải lên: {img.file.name}</p>
+                ) : null}
+              </div>
+            ))}
           </div>
 
           <div>
