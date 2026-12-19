@@ -44,6 +44,7 @@ public static class AdminUsersServiceCollectionExtensions
         services.AddScoped<GetAdminToursQueryHandler>();
         services.AddScoped<GetAdminTourDetailQueryHandler>();
         services.AddScoped<AdminTourDecisionCommandHandler>();
+        services.AddScoped<AdminTourManagementCommandHandler>();
 
         return services;
     }

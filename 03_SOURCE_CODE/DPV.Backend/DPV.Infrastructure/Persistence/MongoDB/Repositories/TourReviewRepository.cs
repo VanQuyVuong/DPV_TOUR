@@ -247,6 +247,29 @@ public sealed class TourReviewRepository : ITourReviewRepository
                     .Distinct(StringComparer.Ordinal)
                     .ToArray());
 
+        var itineraryCollection = _context.Database.GetCollection<CustomerLichTrinhV2Document>(MongoCollectionNames.LichTrinh);
+        var itineraryDocs = departureDocs.Count == 0
+            ? new List<CustomerLichTrinhV2Document>()
+            : await itineraryCollection.Find(Builders<CustomerLichTrinhV2Document>.Filter.In(x => x.DotKhoiHanhId, departureDocs.Select(x => x.Id)))
+                .SortBy(x => x.DotKhoiHanhId).ThenBy(x => x.ThuTu).ThenBy(x => x.NgayThu)
+                .ToListAsync(cancellationToken);
+        var itineraryPlaceIds = itineraryDocs.Where(x => x.DiaDiemId.HasValue).Select(x => x.DiaDiemId!.Value).Distinct().ToArray();
+        var itineraryPlaceNames = itineraryPlaceIds.Length == 0
+            ? new Dictionary<ObjectId, string>()
+            : (await _context.Database.GetCollection<DepartmentHeadDiaDiemDocument>(MongoCollectionNames.DiaDiem)
+                .Find(Builders<DepartmentHeadDiaDiemDocument>.Filter.In(x => x.Id, itineraryPlaceIds))
+                .ToListAsync(cancellationToken))
+                .ToDictionary(x => x.Id, x => x.TenDiaDiem);
+        var itineraryByDeparture = itineraryDocs.GroupBy(x => x.DotKhoiHanhId).ToDictionary(
+            group => group.Key,
+            group => (IReadOnlyList<TourItineraryItemDto>)group.Select(item => new TourItineraryItemDto(
+                item.NgayThu,
+                item.TieuDe,
+                item.NoiDung,
+                item.DiaDiemId.HasValue ? itineraryPlaceNames.GetValueOrDefault(item.DiaDiemId.Value) : null,
+                item.GioBatDau,
+                item.GioKetThuc)).ToArray());
+
         var now = DateTime.UtcNow;
         var departmentHeadAssignment = await _context.Database
             .GetCollection<DepartmentHeadPhanCongBanDocument>(MongoCollectionNames.PhanCongBan)
@@ -277,7 +300,8 @@ public sealed class TourReviewRepository : ITourReviewRepository
             BookedSeats: d.SoChoDaDat,
             AdultPrice: d.GiaNguoiLon,
             Status: d.TrangThai,
-            GuideNames: guidesByDeparture.GetValueOrDefault(d.Id, Array.Empty<string>()))).ToList();
+            GuideNames: guidesByDeparture.GetValueOrDefault(d.Id, Array.Empty<string>()),
+            Itinerary: itineraryByDeparture.GetValueOrDefault(d.Id, Array.Empty<TourItineraryItemDto>()))).ToList();
 
         var reviewHistory = await LoadReviewHistoryAsync(tour.Id, cancellationToken);
         var latestReviewActorName = reviewHistory

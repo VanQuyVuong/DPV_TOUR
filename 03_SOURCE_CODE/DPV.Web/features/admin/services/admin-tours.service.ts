@@ -1,5 +1,6 @@
 import { apiRequest } from "@/lib/api/auth-client";
-import type { AdminTourDetail, AdminToursPage } from "../types/admin-tours.types";
+import { AuthApiError, getApiBaseUrl } from "@/lib/api/auth-client";
+import type { AdminTourDeleteResult, AdminTourDetail, AdminToursPage, AdminTourWritePayload, AdminTourWriteResult } from "../types/admin-tours.types";
 
 export function fetchAdminTours(
   accessToken: string,
@@ -36,4 +37,31 @@ export function rejectAdminTour(accessToken: string, tourId: string, reason: str
     accessToken,
     body: { reason },
   });
+}
+
+export function createAdminTour(accessToken: string, payload: AdminTourWritePayload): Promise<AdminTourWriteResult> {
+  return apiRequest<AdminTourWriteResult>("/api/v1/admin/tours", { method: "POST", accessToken, body: payload });
+}
+
+export function updateAdminTour(accessToken: string, tourId: string, payload: AdminTourWritePayload): Promise<AdminTourWriteResult> {
+  return apiRequest<AdminTourWriteResult>(`/api/v1/admin/tours/${encodeURIComponent(tourId)}`, { method: "PUT", accessToken, body: payload });
+}
+
+export function deleteAdminTour(accessToken: string, tourId: string): Promise<AdminTourDeleteResult> {
+  return apiRequest<AdminTourDeleteResult>(`/api/v1/admin/tours/${encodeURIComponent(tourId)}`, { method: "DELETE", accessToken });
+}
+
+export async function uploadAdminTourImage(accessToken: string, file: File): Promise<string> {
+  const body = new FormData();
+  body.append("file", file);
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/media/tours`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
+    body,
+  });
+  const value = await response.json().catch(() => null) as { url?: string; title?: string; code?: string } | null;
+  if (!response.ok || !value?.url) {
+    throw new AuthApiError(response.status, value?.code || `HTTP_${response.status}`, value?.title || "Không thể tải ảnh tour lên Backend.");
+  }
+  return value.url;
 }

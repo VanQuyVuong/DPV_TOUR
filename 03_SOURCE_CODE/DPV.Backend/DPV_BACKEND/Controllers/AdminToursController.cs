@@ -17,7 +17,8 @@ namespace DPV_BACKEND.Controllers;
 public sealed class AdminToursController(
     GetAdminToursQueryHandler handler,
     GetAdminTourDetailQueryHandler detailHandler,
-    AdminTourDecisionCommandHandler decisionHandler) : ControllerBase
+    AdminTourDecisionCommandHandler decisionHandler,
+    AdminTourManagementCommandHandler managementHandler) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<PublicTourDto>), StatusCodes.Status200OK)]
@@ -78,7 +79,9 @@ public sealed class AdminToursController(
                 departure.BookedSeats,
                 departure.AdultPrice,
                 departure.Status,
-                departure.GuideNames)).ToArray(),
+                departure.GuideNames,
+                departure.Itinerary?.Select(item => new TourItineraryItemResponse(
+                    item.Day, item.Title, item.Content, item.PlaceName, item.StartTime, item.EndTime)).ToArray())).ToArray(),
             ReviewHistory: detail.ReviewHistory.Select(history => new TourReviewHistoryItemResponse(
                 history.AuditLogId,
                 history.Action,
@@ -128,6 +131,57 @@ public sealed class AdminToursController(
             cancellationToken);
         return Ok(MapDecision(result));
     }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(AdminTourWriteResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AdminTourWriteResponse>> CreateTour(
+        [FromBody] AdminTourWriteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await managementHandler.CreateAsync(MapWriteRequest(request), HttpContext.Connection.RemoteIpAddress?.ToString(), HttpContext.TraceIdentifier, cancellationToken);
+        var response = new AdminTourWriteResponse(result.TourId, result.Code, result.Name, result.Status, result.Message);
+        return CreatedAtAction(nameof(GetTourDetail), new { tourId = result.TourId }, response);
+    }
+
+    [HttpPut("{tourId}")]
+    [ProducesResponseType(typeof(AdminTourWriteResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AdminTourWriteResponse>> UpdateTour(
+        [FromRoute] string tourId,
+        [FromBody] AdminTourWriteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await managementHandler.UpdateAsync(tourId, MapWriteRequest(request), HttpContext.Connection.RemoteIpAddress?.ToString(), HttpContext.TraceIdentifier, cancellationToken);
+        return Ok(new AdminTourWriteResponse(result.TourId, result.Code, result.Name, result.Status, result.Message));
+    }
+
+    [HttpDelete("{tourId}")]
+    [ProducesResponseType(typeof(AdminTourDeleteResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiError), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AdminTourDeleteResponse>> DeleteTour(
+        [FromRoute] string tourId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await managementHandler.DeleteAsync(tourId, HttpContext.Connection.RemoteIpAddress?.ToString(), HttpContext.TraceIdentifier, cancellationToken);
+        return Ok(new AdminTourDeleteResponse(result.TourId, result.Retired, result.Status, result.Message));
+    }
+
+    private static DPV.Application.Features.Tours.DTOs.AdminTourWriteDto MapWriteRequest(AdminTourWriteRequest request) => new(
+        request.Code, request.Name, request.ShortDescription, request.Description, request.Days, request.Nights,
+        request.AdultPrice, request.ChildPrice, request.InfantPrice, request.MinGuests, request.MaxGuests,
+        request.TourTypeId, request.DepartmentId, request.CoverImageUrl, request.PlaceIds,
+        request.Images.Select(image => new DPV.Application.Features.Tours.DTOs.AdminTourImageWriteDto(
+            image.Url, image.Title, image.Caption, image.Placement, image.Order)).ToArray());
 
     private static TourReviewActionResponse MapDecision(DPV.Application.Features.Tours.DTOs.TourReviewActionResultDto result) =>
         new(result.TourId, result.Code, result.PreviousStatus, result.Status, result.ReviewerName,

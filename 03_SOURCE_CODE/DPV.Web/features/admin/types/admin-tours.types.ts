@@ -55,6 +55,7 @@ export interface AdminTourDetail {
     adultPrice: number;
     status: string;
     guideNames: string[] | null;
+    itinerary: { day: number; title: string; content: string | null; placeName: string | null; startTime: string | null; endTime: string | null }[] | null;
   }[];
   reviewHistory: {
     auditLogId: string;
@@ -68,4 +69,38 @@ export interface AdminTourDetail {
   allowedActions: string[];
   coverImageUrl: string | null;
   images: { url: string; title: string | null; caption: string | null; placement: string; order: number }[] | null;
+}
+
+export interface AdminTourWritePayload {
+  code: string;
+  name: string;
+  shortDescription: string;
+  description: string;
+  days: number;
+  nights: number;
+  adultPrice: number;
+  childPrice: number | null;
+  infantPrice: number | null;
+  minGuests: number;
+  maxGuests: number | null;
+  tourTypeId: string;
+  departmentId: string;
+  coverImageUrl: string | null;
+  placeIds: string[];
+  images: { url: string; title: string | null; caption: string | null; placement: string; order: number }[];
+}
+
+export interface AdminTourWriteResult {
+  tourId: string;
+  code: string;
+  name: string;
+  status: string;
+  message: string;
+}
+
+export interface AdminTourDeleteResult {
+  tourId: string;
+  retired: boolean;
+  status: string;
+  message: string;
 }

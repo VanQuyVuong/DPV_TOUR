@@ -36,6 +36,9 @@ public sealed class AdminDashboardEndpointsTests : IClassFixture<AdminDashboardE
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/catalogs/tour-types")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/tours")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/tours/507f1f77bcf86cd799439011")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/v1/admin/tours", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync("/api/v1/admin/tours/507f1f77bcf86cd799439011", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.DeleteAsync("/api/v1/admin/tours/507f1f77bcf86cd799439011")).StatusCode);
     }
 
     [Theory]
@@ -52,6 +55,12 @@ public sealed class AdminDashboardEndpointsTests : IClassFixture<AdminDashboardE
             (await SendAsync(client, HttpMethod.Get, "/api/v1/admin/tours", token)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden,
             (await SendAsync(client, HttpMethod.Get, "/api/v1/admin/tours/507f1f77bcf86cd799439011", token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await SendAsync(client, HttpMethod.Post, "/api/v1/admin/tours", token, new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await SendAsync(client, HttpMethod.Put, "/api/v1/admin/tours/507f1f77bcf86cd799439011", token, new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await SendAsync(client, HttpMethod.Delete, "/api/v1/admin/tours/507f1f77bcf86cd799439011", token)).StatusCode);
     }
 
     [Fact]
