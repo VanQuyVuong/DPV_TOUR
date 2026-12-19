@@ -219,6 +219,9 @@ public sealed class LiveDepartmentHeadWorkspaceViewModel : ViewModelBase
                 OnPropertyChanged(nameof(HasSelectedTourDetail));
                 OnPropertyChanged(nameof(CanApproveSelectedTour));
                 OnPropertyChanged(nameof(CanRequestChangesSelectedTour));
+                OnPropertyChanged(nameof(SelectedTourCoverImageUri));
+                OnPropertyChanged(nameof(HasSelectedTourCoverImage));
+                OnPropertyChanged(nameof(SelectedTourMediaSummary));
             }
         }
     }
@@ -226,6 +229,61 @@ public sealed class LiveDepartmentHeadWorkspaceViewModel : ViewModelBase
     public bool HasSelectedTourDetail => SelectedTourDetail is not null;
     public bool CanApproveSelectedTour => SelectedTourDetail?.CanApprove == true;
     public bool CanRequestChangesSelectedTour => SelectedTourDetail?.CanRequestChanges == true;
+
+    public string? SelectedTourCoverImageUri
+    {
+        get
+        {
+            var raw = SelectedTourDetail?.CoverImageUrl?.Trim();
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return null;
+            }
+
+            var resolved = raw.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                           raw.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                ? raw
+                : $"{_session.ApiBaseUrl.TrimEnd('/')}/{(raw.StartsWith('/') ? raw[1..] : raw)}";
+
+            if (!Uri.TryCreate(resolved, UriKind.Absolute, out var uri))
+            {
+                return null;
+            }
+
+            var path = uri.AbsolutePath.ToLowerInvariant();
+            if (path.EndsWith(".jpg") || path.EndsWith(".jpeg") || path.EndsWith(".png") ||
+                path.EndsWith(".webp") || path.EndsWith(".bmp") || path.EndsWith(".gif"))
+            {
+                return uri.ToString();
+            }
+
+            return null;
+        }
+    }
+
+    public bool HasSelectedTourCoverImage => !string.IsNullOrWhiteSpace(SelectedTourCoverImageUri);
+
+    public string SelectedTourMediaSummary
+    {
+        get
+        {
+            if (SelectedTourDetail is null)
+            {
+                return string.Empty;
+            }
+
+            var hasCover = !string.IsNullOrWhiteSpace(SelectedTourDetail.CoverImageUrl);
+            var extraCount = SelectedTourDetail.Images?.Count ?? 0;
+            if (!hasCover && extraCount == 0)
+            {
+                return "Tour chưa có ảnh bìa hoặc bộ ảnh đính kèm.";
+            }
+
+            return hasCover
+                ? $"Ảnh bìa: {SelectedTourDetail.CoverImageUrl} • Bộ ảnh đính kèm: {extraCount} ảnh"
+                : $"Bộ ảnh đính kèm: {extraCount} ảnh";
+        }
+    }
 
     public string RequestChangesReason { get => _requestChangesReason; set => SetProperty(ref _requestChangesReason, value); }
 
