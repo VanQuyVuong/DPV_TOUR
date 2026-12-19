@@ -15,10 +15,9 @@ interface NavItem {
 }
 
 const TRUONG_BAN_NAV_ITEMS: NavItem[] = [
-  { href: "/role/truong-ban", label: "Tổng quan ban", code: "TB-01", exact: true },
-  { href: "/role/truong-ban/review-queue", label: "Hàng chờ duyệt", code: "TB-02" },
-  { href: "/role/truong-ban/tours", label: "Tour của ban", code: "TB-05" },
-  { href: "/role/truong-ban/departures", label: "Đợt khởi hành", code: "TB-06" },
+  { href: "/role/truong-ban", label: "Tổng quan & Biểu đồ", code: "TB-01", exact: true },
+  { href: "/role/truong-ban/tours", label: "Tour & Đợt khởi hành", code: "TB-02" },
+  { href: "/role/truong-ban/team", label: "Thành viên & Lịch ban", code: "TB-03" },
 ];
 
 export function TruongBanShell({ children }: { children: ReactNode }) {
