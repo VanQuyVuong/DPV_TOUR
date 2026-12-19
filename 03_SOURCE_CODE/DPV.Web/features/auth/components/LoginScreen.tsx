@@ -20,6 +20,7 @@ import {
   type UsernameLoginFieldErrors,
 } from "../services/auth.validation";
 import { AuthAlertBanner, AuthSplitCard } from "./AuthCard";
+import { AuthTravelShowcase } from "./AuthTravelShowcase";
 import { FormField } from "./FormField";
 import { PasswordInput } from "./PasswordInput";
 
@@ -106,42 +107,7 @@ export function LoginScreen() {
   return (
     <AuthSplitCard
       sidePosition="left"
-      sidePanel={
-        <>
-          <div className="space-y-4">
-            <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              DPV TOUR DU LỊCH
-            </span>
-            <h1 className="text-3xl font-bold leading-tight">
-              Chào mừng bạn quay lại DPV TOUR
-            </h1>
-            <p className="text-sm text-blue-100 leading-relaxed">
-              Đăng nhập bằng tên đăng nhập và mật khẩu của bạn. Hệ thống sẽ tự động đưa bạn đến
-              đúng trang làm việc hoặc trang đặt tour phù hợp.
-            </p>
-          </div>
-
-          <div className="space-y-2.5 pt-8">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-100">
-              Tiện ích khi đăng nhập
-            </p>
-            <div className="space-y-2.5">
-              <div className="rounded-2xl bg-white/12 px-4 py-3 text-xs leading-relaxed">
-                <p className="font-bold text-white">Khách hàng</p>
-                <p className="mt-0.5 text-blue-100">
-                  Lưu tour yêu thích, đặt chỗ trực tuyến và theo dõi lịch trình chuyến đi của bạn.
-                </p>
-              </div>
-              <div className="rounded-2xl bg-white/12 px-4 py-3 text-xs leading-relaxed">
-                <p className="font-bold text-white">Đội ngũ điều hành &amp; Hướng dẫn viên</p>
-                <p className="mt-0.5 text-blue-100">
-                  Truy cập nhanh công việc quản trị, phê duyệt tour và lịch dẫn đoàn được phân công.
-                </p>
-              </div>
-            </div>
-          </div>
-        </>
-      }
+      sidePanel={<AuthTravelShowcase variant="login" />}
     >
       <div className="max-w-md mx-auto space-y-5">
         <div>

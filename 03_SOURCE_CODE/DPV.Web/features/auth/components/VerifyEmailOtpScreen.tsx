@@ -12,7 +12,8 @@ import {
   type VerifyRegisterOtpResponse,
 } from "@/lib/api/auth-client";
 import { isValidEmail } from "../services/auth.validation";
-import { AuthAlertBanner, AuthCenteredCard, AuthStepProgress } from "./AuthCard";
+import { AuthAlertBanner, AuthSplitCard, AuthStepProgress } from "./AuthCard";
+import { AuthTravelShowcase } from "./AuthTravelShowcase";
 import { FormField } from "./FormField";
 import { OtpInput } from "./OtpInput";
 
@@ -138,22 +139,20 @@ export function VerifyEmailOtpScreen() {
   };
 
   return (
-    <AuthCenteredCard
-      screenCode="XÁC THỰC EMAIL"
-      badgeIcon="OTP"
-      title="Xác thực Email đăng ký"
-      subtitle="Nhập mã xác thực 6 chữ số đã gửi về hộp thư của bạn để kích hoạt tài khoản."
-      footer={
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <Link href="/auth/register" className="font-semibold text-slate-600 hover:text-slate-900">
-            ← Quay lại Đăng ký
-          </Link>
-          <Link href="/auth/login" className="font-bold text-blue-700 hover:underline">
-            Về trang Đăng nhập
-          </Link>
-        </div>
-      }
+    <AuthSplitCard
+      sidePosition="left"
+      sidePanel={<AuthTravelShowcase variant="otp" />}
     >
+      <div className="max-w-md mx-auto space-y-5">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
+            XÁC THỰC EMAIL
+          </p>
+          <h1 className="mt-1 text-2xl font-bold text-slate-900">Xác thực Email đăng ký</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Nhập mã xác thực 6 chữ số đã gửi về hộp thư của bạn để kích hoạt tài khoản.
+          </p>
+        </div>
       <AuthStepProgress
         steps={["1. Thông tin", "2. Xác thực Email OTP", "3. Hoàn tất"]}
         currentIndex={step === "COMPLETED" ? 2 : 1}
@@ -287,6 +286,16 @@ export function VerifyEmailOtpScreen() {
       <p className="text-[11px] text-slate-400 text-center leading-relaxed">
         Mã OTP chỉ có hiệu lực trong 5 phút kể từ khi gửi. Kiểm tra cả thư mục Spam nếu chưa thấy email.
       </p>
-    </AuthCenteredCard>
+
+      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+        <Link href="/auth/register" className="font-semibold text-slate-600 hover:text-slate-900">
+          ← Quay lại Đăng ký
+        </Link>
+        <Link href="/auth/login" className="font-bold text-blue-700 hover:underline">
+          Về trang Đăng nhập
+        </Link>
+      </div>
+      </div>
+    </AuthSplitCard>
   );
 }

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 via-blue-50/35 to-slate-50 text-slate-900">
+    <div className="dpv-sky-animated min-h-screen flex flex-col bg-gradient-to-br from-sky-100 via-indigo-50 to-amber-50 text-slate-900">
       {/* Shared Web Auth Header */}
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">

@@ -14,6 +14,7 @@ import {
   type OtpRegisterFieldErrors,
 } from "../services/auth.validation";
 import { AuthAlertBanner, AuthSplitCard, AuthStepProgress } from "./AuthCard";
+import { AuthTravelShowcase } from "./AuthTravelShowcase";
 import { FormField } from "./FormField";
 import { PasswordInput } from "./PasswordInput";
 import { PasswordStrength } from "./PasswordStrength";
@@ -96,44 +97,7 @@ export function RegisterScreen() {
   return (
     <AuthSplitCard
       sidePosition="right"
-      sidePanel={
-        <>
-          <div className="space-y-4">
-            <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
-              Đăng ký Khách hàng
-            </span>
-            <h2 className="text-2xl font-bold text-slate-900 leading-snug">
-              Khởi tạo tài khoản &amp; xác minh Email
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Đăng ký tài khoản miễn phí để khám phá tour, lưu danh sách yêu thích và đặt hành trình
-              trực tuyến cùng DPV TourDuLich.
-            </p>
-          </div>
-
-          <ul className="space-y-3 pt-6">
-            {[
-              {
-                title: "Bước 1 — Nhập thông tin tài khoản",
-                desc: "Điền tên đăng nhập, địa chỉ Email và mật khẩu an toàn của bạn.",
-              },
-              {
-                title: "Bước 2 — Xác thực mã OTP (hiệu lực 5 phút)",
-                desc: "Nhập mã xác thực 6 chữ số được gửi về hộp thư Email để kích hoạt tài khoản.",
-              },
-              {
-                title: "Bước 3 — Đăng nhập & trải nghiệm",
-                desc: "Hoàn tất kích hoạt và đăng nhập ngay bằng tên đăng nhập và mật khẩu vừa tạo.",
-              },
-            ].map((item) => (
-              <li key={item.title} className="rounded-2xl border border-slate-200 bg-white p-4">
-                <p className="text-sm font-bold text-slate-900">{item.title}</p>
-                <p className="mt-1 text-xs text-slate-500 leading-relaxed">{item.desc}</p>
-              </li>
-            ))}
-          </ul>
-        </>
-      }
+      sidePanel={<AuthTravelShowcase variant="register" />}
     >
       <div className="max-w-lg mx-auto space-y-5">
         <div>

@@ -124,7 +124,7 @@ export function AuthSplitCard({
     <div className="dpv-fade-up rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
       {sidePosition === "left" ? (
         <>
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-600 p-8 text-white">
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between dpv-sky-animated bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 p-8 text-white">
             {sidePanel}
           </div>
           <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10">{children}</div>
@@ -132,7 +132,7 @@ export function AuthSplitCard({
       ) : (
         <>
           <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10">{children}</div>
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-slate-50 border-l border-slate-200 p-8">
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between dpv-sky-animated bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 p-8 text-white">
             {sidePanel}
           </div>
         </>
