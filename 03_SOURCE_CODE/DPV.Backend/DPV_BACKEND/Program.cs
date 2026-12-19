@@ -48,6 +48,7 @@ namespace DPV_BACKEND
             builder.Services.AddAdminUserServices();
             builder.Services.AddDepartmentHeadServices();
             builder.Services.AddGuideServices();
+            builder.Services.AddManagerServices();
             builder.Services.AddCustomerInfrastructureServices();
             builder.Services.AddCustomerServices();
 
