@@ -153,10 +153,10 @@ export function AdminDashboardView() {
                   Phân bố tài khoản theo 5 vai trò chính thức (VAI_TRO)
                 </h3>
                 <Link
-                  href="/role/admin/roles"
+                  href="/role/admin/accounts"
                   className="text-xs font-semibold text-blue-600 hover:underline"
                 >
-                  Quản lý vai trò →
+                  Tài khoản & phân quyền →
                 </Link>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -314,8 +314,7 @@ export function AdminDashboardView() {
           {/* Quick Module Links */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {[
-              { href: "/role/admin/accounts", code: "ADM-01", title: "Quản lý tài khoản" },
-              { href: "/role/admin/roles", code: "ADM-02", title: "Quản lý vai trò" },
+              { href: "/role/admin/accounts", code: "ADM-01/02", title: "Tài khoản, nhân sự & vai trò" },
               { href: "/role/admin/audit-logs", code: "ADM-03", title: "Nhật ký hệ thống" },
               { href: "/role/admin/profile", code: "ADM-04", title: "Hồ sơ quản trị" },
               { href: "/role/admin/catalogs", code: "ADM-05", title: "Danh mục quản trị" },

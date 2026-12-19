@@ -17,8 +17,7 @@ interface AdminNavItem {
 const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { href: "/role/admin", label: "Khu vực quản trị", code: "HOME", exact: true },
   { href: "/role/admin/tours", label: "Quản lý tour", code: "ADM-06" },
-  { href: "/role/admin/accounts", label: "Quản lý tài khoản", code: "ADM-01" },
-  { href: "/role/admin/roles", label: "Quản lý vai trò", code: "ADM-02" },
+  { href: "/role/admin/accounts", label: "Tài khoản & nhân sự", code: "ADM-01/02" },
   { href: "/role/admin/audit-logs", label: "Nhật ký hệ thống", code: "ADM-03" },
   { href: "/role/admin/profile", label: "Hồ sơ quản trị", code: "ADM-04" },
   { href: "/role/admin/catalogs", label: "Danh mục quản trị", code: "ADM-05" },
