@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { TourMediaGallery } from "@/components/ui/TourMediaGallery";
+import { TourStructuredContentView } from "@/components/ui/TourStructuredContentView";
 import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import { useToast } from "@/components/ui/DpvToast";
 import { AuthApiError } from "@/lib/api/auth-client";
@@ -656,7 +657,7 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
               <p className="text-sm text-slate-700">{tour.shortDescription}</p>
             ) : null}
             {tour.description ? (
-              <p className="text-sm text-slate-600 whitespace-pre-line">{tour.description}</p>
+              <TourStructuredContentView description={tour.description} />
             ) : null}
           </section>
 

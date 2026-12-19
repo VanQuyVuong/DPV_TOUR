@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { TourMediaGallery } from "@/components/ui/TourMediaGallery";
+import { TourStructuredContentView } from "@/components/ui/TourStructuredContentView";
 import { useTruongBanQuery } from "../hooks/useTruongBanQuery";
 import { fetchTourReviewDetail } from "../services/truong-ban.service";
 import { useTruongBanAuth } from "./TruongBanAuthContext";
@@ -77,11 +78,9 @@ export function TruongBanTourDetailView({ tourId }: { tourId: string }) {
         ) : null}
 
         {detail.description ? (
-          <div className="border-t border-slate-100 pt-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Mô tả chi tiết</p>
-            <p className="mt-1 whitespace-pre-line text-sm text-slate-700 leading-relaxed">
-              {detail.description}
-            </p>
+          <div className="border-t border-slate-100 pt-4 space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Mô tả chi tiết &amp; Lịch trình</p>
+            <TourStructuredContentView description={detail.description} />
           </div>
         ) : null}
 

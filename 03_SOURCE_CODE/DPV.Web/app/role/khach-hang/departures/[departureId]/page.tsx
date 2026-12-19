@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/DpvToast";
 import { TourMediaGallery, TourPlacementGallery } from "@/components/ui/TourMediaGallery";
+import { TourStructuredContentView } from "@/components/ui/TourStructuredContentView";
 import { WishlistButton } from "@/components/ui/WishlistButton";
 import {
   addWishlistApi,
@@ -248,7 +249,7 @@ export default function KhachHangDepartureDetailPage() {
               <p className="text-sm font-medium text-slate-700 leading-relaxed">{detail.shortDescription}</p>
             ) : null}
             {detail.description ? (
-              <p className="text-sm text-slate-600 whitespace-pre-line leading-relaxed">{detail.description}</p>
+              <TourStructuredContentView description={detail.description} />
             ) : null}
             <TourPlacementGallery
               title="Hình ảnh giới thiệu nổi bật"

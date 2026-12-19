@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { TourMediaImage } from "@/components/ui/TourMediaImage";
+import { TourStructuredContentView } from "@/components/ui/TourStructuredContentView";
 import { useToast } from "@/components/ui/DpvToast";
 import { formatVnd, TourStatusBadge } from "@/features/department-head/components/TourStatusBadge";
 import { approveAdminTour, discontinueAdminTour, fetchAdminTourDetail, publishAdminTour, rejectAdminTour } from "../services/admin-tours.service";
@@ -87,7 +88,7 @@ export function AdminTourDetailModal({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-3"><TourStatusBadge status={detail.status}/><span className="text-sm text-slate-600">{detail.tourTypeName} · {detail.days} ngày {detail.nights} đêm</span></div>
                 <p className="text-base font-semibold text-slate-800">{detail.shortDescription || "Chưa có mô tả ngắn."}</p>
-                <div><h3 className="mb-1 text-sm font-bold text-slate-900">Mô tả chi tiết</h3><p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{detail.description || "Chưa có mô tả chi tiết."}</p></div>
+                <div><h3 className="mb-2 text-sm font-bold text-slate-900">Mô tả chi tiết &amp; Lịch trình</h3><TourStructuredContentView description={detail.description} /></div>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <Info label="Giá người lớn" value={formatVnd(detail.adultPrice)}/><Info label="Giá trẻ em" value={detail.childPrice == null ? "—" : formatVnd(detail.childPrice)}/><Info label="Giá em bé" value={detail.infantPrice == null ? "—" : formatVnd(detail.infantPrice)}/><Info label="Số khách" value={`${detail.minGuests}–${detail.maxGuests ?? "không giới hạn"}`}/><Info label="Phòng ban phụ trách" value={detail.departmentName}/><Info label="Trưởng ban hiện tại" value={detail.departmentHeadName || "Chưa có phân công trưởng ban"}/>
                   <Info label="Người đề xuất / tạo tour" value={detail.createdByName || "Chưa có tên nhân sự"}/><Info label="Ngày tạo" value={formatDate(detail.createdAtUtc)}/><Info label="Người duyệt gần nhất" value={detail.lastReview.reviewerName || "Chưa duyệt"}/>
