@@ -14,21 +14,23 @@ import {
 import {
   addWishlistApi,
   fetchPublicDeparturesApi,
+  fetchPublicToursApi,
   fetchWishlistApi,
   formatVnd,
   removeWishlistApi,
 } from "@/features/customer/services/customer-api.service";
-import { addOrUpdateCartItem } from "@/features/customer/services/customer-cart.storage";
-import type { PublicDepartureCardDto } from "@/features/customer/types/customer-api.types";
+import type {
+  PublicDepartureCardDto,
+  PublicTourDto,
+} from "@/features/customer/types/customer-api.types";
+import { parseTourStructuredContent } from "@/lib/tour/tour-structured-content";
 
-function formatDateVi(iso: string): string {
+function formatShortDayMonth(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}`;
 }
 
 const BUDGET_PRESETS = [
@@ -47,6 +49,18 @@ const DEPARTURE_CITIES = [
   "Cần Thơ",
 ] as const;
 
+interface GroupedTourCard {
+  tour: PublicTourDto;
+  departureFrom: string;
+  destinationCountry: string;
+  destinationProvince: string;
+  transport: string;
+  tourLine: string;
+  upcomingDepartures: PublicDepartureCardDto[];
+  minPrice: number;
+  soonestStartMs: number;
+}
+
 export default function KhachHangExploreToursPage() {
   const router = useRouter();
   const { showToast } = useToast();
@@ -59,69 +73,153 @@ export default function KhachHangExploreToursPage() {
   const [selectedCountry, setSelectedCountry] = useState<string>("");
   const [departureCity, setDepartureCity] = useState<string>("Tất cả điểm khởi hành");
   const [searchInput, setSearchInput] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [fromDateInput, setFromDateInput] = useState("");
   const [budgetPreset, setBudgetPreset] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"soonest" | "price_asc" | "price_desc">("soonest");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const [filters, setFilters] = useState<{
-    search: string;
-    minPrice?: number;
-    maxPrice?: number;
-    fromDate?: string;
-    page: number;
-  }>({ search: "", page: 1 });
-
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+  const [tours, setTours] = useState<PublicTourDto[]>([]);
   const [departures, setDepartures] = useState<PublicDepartureCardDto[]>([]);
   const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
   const [busyWishlistTourId, setBusyWishlistTourId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    void fetchPublicDestinations()
-      .then((catalog) => setDestinations(catalog))
-      .catch(() => {});
-  }, []);
+  const [nowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
     let active = true;
-
-    async function run() {
-      try {
-        const [paged, wishlist] = await Promise.all([
-          fetchPublicDeparturesApi({
-            search: filters.search || undefined,
-            minPrice: filters.minPrice,
-            maxPrice: filters.maxPrice,
-            fromDate: filters.fromDate,
-            page: filters.page,
-            pageSize: 12,
-          }),
-          fetchWishlistApi().catch(() => []),
-        ]);
+    Promise.all([
+      fetchPublicToursApi({ page: 1, pageSize: 100 }),
+      fetchPublicDeparturesApi({ page: 1, pageSize: 200 }),
+      fetchPublicDestinations().catch(() => ({ countries: [], provinces: [], places: [] })),
+      fetchWishlistApi().catch(() => []),
+    ])
+      .then(([tourPage, depPage, destCatalog, wishlist]) => {
         if (!active) return;
-        setDepartures(paged.items);
-        setTotalCount(paged.totalCount);
-        setTotalPages(Math.max(1, paged.totalPages));
+        setTours(tourPage.items);
+        setDepartures(depPage.items);
+        setDestinations(destCatalog);
         setWishlistIds(new Set(wishlist.map((w) => w.tourId)));
         setError(null);
-      } catch (err: unknown) {
+      })
+      .catch((err: unknown) => {
         if (active) {
-          setError(err instanceof Error ? err.message : "Không thể tải danh sách chuyến khởi hành.");
+          setError(err instanceof Error ? err.message : "Không thể tải danh sách chương trình tour.");
         }
-      } finally {
+      })
+      .finally(() => {
         if (active) setLoading(false);
-      }
-    }
-
-    void run();
+      });
     return () => {
       active = false;
     };
-  }, [filters]);
+  }, []);
+
+  // Group all upcoming departures by tourId (auto-hides past dates!)
+  const groupedTours = useMemo<GroupedTourCard[]>(() => {
+    const depsByTour = new Map<string, PublicDepartureCardDto[]>();
+
+    for (const dep of departures) {
+      const startMs = new Date(dep.startDateUtc).getTime();
+      // Auto-hide departures whose date has already passed
+      if (Number.isNaN(startMs) || startMs < nowMs) continue;
+      const arr = depsByTour.get(dep.tourId);
+      if (arr) arr.push(dep);
+      else depsByTour.set(dep.tourId, [dep]);
+    }
+
+    const cards: GroupedTourCard[] = [];
+    for (const tour of tours) {
+      const upcoming = (depsByTour.get(tour.id) ?? []).sort(
+        (a, b) => new Date(a.startDateUtc).getTime() - new Date(b.startDateUtc).getTime()
+      );
+      if (upcoming.length === 0) continue;
+
+      const meta = parseTourStructuredContent(tour.description);
+      const prices = upcoming.map((d) => d.adultPrice).filter((p) => p > 0);
+      const minPrice = prices.length > 0 ? Math.min(...prices) : tour.adultPrice;
+      const soonestStartMs = new Date(upcoming[0].startDateUtc).getTime();
+
+      cards.push({
+        tour,
+        departureFrom: meta.departureFrom || "TP. Hồ Chí Minh",
+        destinationCountry: meta.destinationCountry || "Việt Nam",
+        destinationProvince: meta.destinationProvince || "",
+        transport: meta.transport || "Máy bay, Xe du lịch",
+        tourLine: meta.tourLine || tour.tourTypeName || "Tiêu chuẩn",
+        upcomingDepartures: upcoming,
+        minPrice,
+        soonestStartMs,
+      });
+    }
+
+    return cards;
+  }, [tours, departures, nowMs]);
+
+  // Accurate client-side filtering across Departure City, Country, Keyword, Date, and Budget
+  const filteredTours = useMemo(() => {
+    const preset = BUDGET_PRESETS.find((b) => b.id === budgetPreset) ?? BUDGET_PRESETS[0];
+    const keyword = appliedSearch.trim().toLowerCase();
+    const countryLower = selectedCountry.trim().toLowerCase();
+    const cityLower =
+      departureCity !== "Tất cả điểm khởi hành" ? departureCity.trim().toLowerCase() : "";
+    const fromDateMs = fromDateInput ? new Date(`${fromDateInput}T00:00:00`).getTime() : null;
+
+    const list = groupedTours.filter((card) => {
+      if (cityLower) {
+        const cardCity = card.departureFrom.toLowerCase();
+        if (!cardCity.includes(cityLower)) return false;
+      }
+
+      if (countryLower) {
+        const haystack = [
+          card.destinationCountry,
+          card.destinationProvince,
+          card.tour.name,
+          card.tour.shortDescription ?? "",
+          ...card.tour.destinations.map((d) => `${d.placeName} ${d.provinceName ?? ""}`),
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(countryLower)) return false;
+      }
+
+      if (keyword) {
+        const haystack = [
+          card.tour.code,
+          card.tour.name,
+          card.tour.shortDescription ?? "",
+          card.destinationCountry,
+          card.destinationProvince,
+          card.departureFrom,
+          ...card.tour.destinations.map((d) => `${d.placeName} ${d.provinceName ?? ""}`),
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(keyword)) return false;
+      }
+
+      if (preset.min !== undefined && card.minPrice < preset.min) return false;
+      if (preset.max !== undefined && card.minPrice > preset.max) return false;
+
+      if (fromDateMs !== null && !Number.isNaN(fromDateMs)) {
+        const hasMatchingDate = card.upcomingDepartures.some(
+          (d) => new Date(d.startDateUtc).getTime() >= fromDateMs
+        );
+        if (!hasMatchingDate) return false;
+      }
+
+      return true;
+    });
+
+    const sorted = [...list];
+    if (sortBy === "price_asc") sorted.sort((a, b) => a.minPrice - b.minPrice);
+    else if (sortBy === "price_desc") sorted.sort((a, b) => b.minPrice - a.minPrice);
+    else sorted.sort((a, b) => a.soonestStartMs - b.soonestStartMs);
+
+    return sorted;
+  }, [groupedTours, departureCity, selectedCountry, appliedSearch, budgetPreset, fromDateInput, sortBy]);
 
   const activeCountryObj = useMemo(() => {
     if (!selectedCountry) return null;
@@ -132,92 +230,45 @@ export default function KhachHangExploreToursPage() {
     );
   }, [destinations.countries, selectedCountry]);
 
-  // Dynamic Hero Banner: Country banner -> matching tour cover -> first tour cover -> gradient
   const heroBannerImage = useMemo(() => {
     if (activeCountryObj?.bannerImageUrl) return activeCountryObj.bannerImageUrl;
     if (selectedCountry) {
-      const lower = selectedCountry.toLowerCase();
-      const matchingTour = departures.find(
-        (d) =>
-          d.coverImageUrl &&
-          (d.tourName.toLowerCase().includes(lower) ||
-            (d.shortDescription ?? "").toLowerCase().includes(lower))
-      );
-      if (matchingTour?.coverImageUrl) return matchingTour.coverImageUrl;
+      const match = filteredTours.find((c) => c.tour.coverImageUrl);
+      if (match?.tour.coverImageUrl) return match.tour.coverImageUrl;
     }
-    return departures.find((d) => d.coverImageUrl)?.coverImageUrl ?? null;
-  }, [activeCountryObj, selectedCountry, departures]);
-
-  const sortedDepartures = useMemo(() => {
-    const list = [...departures];
-    if (sortBy === "price_asc") {
-      list.sort((a, b) => a.adultPrice - b.adultPrice);
-    } else if (sortBy === "price_desc") {
-      list.sort((a, b) => b.adultPrice - a.adultPrice);
-    } else {
-      list.sort(
-        (a, b) =>
-          new Date(a.startDateUtc).getTime() - new Date(b.startDateUtc).getTime()
-      );
-    }
-    return list;
-  }, [departures, sortBy]);
-
-  function applyCombinedSearch(nextCountry: string, nextKeyword: string, nextBudget: string, nextFromDate: string) {
-    const preset = BUDGET_PRESETS.find((b) => b.id === nextBudget) ?? BUDGET_PRESETS[0];
-    const combinedQuery = [nextCountry.trim(), nextKeyword.trim()].filter(Boolean).join(" ");
-    setLoading(true);
-    setFilters({
-      search: combinedQuery,
-      minPrice: preset.min,
-      maxPrice: preset.max,
-      fromDate: nextFromDate || undefined,
-      page: 1,
-    });
-  }
+    return groupedTours.find((c) => c.tour.coverImageUrl)?.tour.coverImageUrl ?? null;
+  }, [activeCountryObj, selectedCountry, filteredTours, groupedTours]);
 
   function handleSearchSubmit(e: FormEvent) {
     e.preventDefault();
-    applyCombinedSearch(selectedCountry, searchInput, budgetPreset, fromDateInput);
-  }
-
-  function handleSelectCountry(countryName: string) {
-    const next = selectedCountry === countryName ? "" : countryName;
-    setSelectedCountry(next);
-    applyCombinedSearch(next, searchInput, budgetPreset, fromDateInput);
-  }
-
-  function handleSelectBudget(presetId: string) {
-    setBudgetPreset(presetId);
-    applyCombinedSearch(selectedCountry, searchInput, presetId, fromDateInput);
+    setAppliedSearch(searchInput.trim());
   }
 
   function handleResetFilters() {
     setSelectedCountry("");
     setDepartureCity("Tất cả điểm khởi hành");
     setSearchInput("");
+    setAppliedSearch("");
     setFromDateInput("");
     setBudgetPreset("all");
-    setLoading(true);
-    setFilters({ search: "", page: 1 });
   }
 
-  async function handleToggleWishlist(dep: PublicDepartureCardDto) {
-    const liked = wishlistIds.has(dep.tourId);
-    setBusyWishlistTourId(dep.tourId);
+  async function handleToggleWishlist(tour: PublicTourDto) {
+    const liked = wishlistIds.has(tour.id);
+    setBusyWishlistTourId(tour.id);
     try {
       if (liked) {
-        await removeWishlistApi(dep.tourId);
+        await removeWishlistApi(tour.id);
         setWishlistIds((prev) => {
           const next = new Set(prev);
-          next.delete(dep.tourId);
+          next.delete(tour.id);
           return next;
         });
-        showToast({ variant: "info", title: "Đã bỏ khỏi Yêu thích", description: dep.tourName });
+        showToast({ variant: "info", title: "Đã bỏ khỏi Yêu thích", description: tour.name });
       } else {
-        await addWishlistApi(dep.tourId);
-        setWishlistIds((prev) => new Set(prev).add(dep.tourId));
-        showToast({ variant: "wishlist", title: "Đã thêm vào Yêu thích ♥", description: dep.tourName });
+        await addWishlistApi(tour.id);
+        setWishlistIds((prev) => new Set(prev).add(tour.id));
+        showToast({ variant: "wishlist", title: "Đã thêm vào Yêu thích ♥", description: tour.name });
       }
     } catch (err: unknown) {
       showToast({
@@ -230,34 +281,10 @@ export default function KhachHangExploreToursPage() {
     }
   }
 
-  function handleAddToCart(dep: PublicDepartureCardDto) {
-    addOrUpdateCartItem({
-      tourId: dep.tourId,
-      tourCode: dep.tourCode,
-      tourName: dep.tourName,
-      departureId: dep.departureId,
-      departureCode: dep.departureCode,
-      startDateUtc: dep.startDateUtc,
-      endDateUtc: dep.endDateUtc,
-      coverImageUrl: dep.coverImageUrl,
-      adultPrice: dep.adultPrice,
-      childPrice: dep.childPrice ?? dep.adultPrice,
-      infantPrice: dep.infantPrice ?? 0,
-      adultCount: 1,
-      childCount: 0,
-      infantCount: 0,
-    });
-    showToast({
-      variant: "success",
-      title: "Đã thêm vào Giỏ hàng",
-      description: `Đợt ${dep.departureCode} • ${dep.tourName}`,
-    });
-  }
-
   return (
     <div className="space-y-6 dpv-fade-up">
       {/* Dynamic Destination Hero Banner with Cultural Travel Animations */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-600 via-indigo-600 via-55% to-amber-500 text-white shadow-xl shadow-sky-600/20 min-h-[250px] flex flex-col justify-end">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-600 via-indigo-600 via-55% to-amber-500 text-white shadow-xl shadow-sky-600/20 min-h-[240px] flex flex-col justify-end">
         {heroBannerImage ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -272,13 +299,13 @@ export default function KhachHangExploreToursPage() {
         <div className="relative p-6 sm:p-8 space-y-3 max-w-3xl">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-white/20 backdrop-blur-xs border border-white/30 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-100">
-              ✈️ DPV TOUR • Khám phá thế giới
+              ✈️ DPV TOUR • Khám phá &amp; Nghỉ dưỡng
             </span>
             {selectedCountry ? (
               <button
                 type="button"
-                onClick={() => handleSelectCountry(selectedCountry)}
-                className="rounded-full bg-rose-500/85 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-600 cursor-pointer"
+                onClick={() => setSelectedCountry("")}
+                className="rounded-full bg-rose-500/90 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-600 cursor-pointer"
               >
                 ✕ {selectedCountry}
               </button>
@@ -286,14 +313,14 @@ export default function KhachHangExploreToursPage() {
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white drop-shadow-xs">
-            {selectedCountry ? `Du lịch ${selectedCountry}` : "Hành trình du lịch mở bán"}
+            {selectedCountry ? `Du lịch ${selectedCountry}` : "Chương trình Tour đang mở bán"}
           </h1>
           <p className="text-sm sm:text-base text-slate-100/95 leading-relaxed">
             {activeCountryObj?.description
               ? activeCountryObj.description
               : selectedCountry
-                ? `Khám phá các chương trình tour khởi hành mới nhất đến ${selectedCountry} với lịch trình chọn lọc và giá ưu đãi.`
-                : "Chọn điểm đến yêu thích bên dưới để xem giới thiệu vùng đất và các đợt khởi hành thực tế đang mở bán."}
+                ? `Khám phá các chương trình tour đến ${selectedCountry} với nhiều ngày khởi hành linh hoạt.`
+                : "Mỗi thẻ chương trình hiển thị đầy đủ các ngày khởi hành sắp tới — chọn ngày phù hợp để đặt chỗ ngay."}
           </p>
         </div>
       </section>
@@ -324,11 +351,7 @@ export default function KhachHangExploreToursPage() {
             </label>
             <select
               value={selectedCountry}
-              onChange={(e) => {
-                const next = e.target.value;
-                setSelectedCountry(next);
-                applyCombinedSearch(next, searchInput, budgetPreset, fromDateInput);
-              }}
+              onChange={(e) => setSelectedCountry(e.target.value)}
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
             >
               <option value="">Tất cả điểm đến</option>
@@ -347,15 +370,18 @@ export default function KhachHangExploreToursPage() {
             <input
               type="text"
               value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Tên tour, mã tour, điểm tham quan..."
+              onChange={(e) => {
+                setSearchInput(e.target.value);
+                setAppliedSearch(e.target.value.trim());
+              }}
+              placeholder="Tên tour, mã tour, địa danh..."
               className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
           <div className="md:col-span-2">
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Ngày khởi hành từ
+              Khởi hành từ ngày
             </label>
             <input
               type="date"
@@ -365,7 +391,7 @@ export default function KhachHangExploreToursPage() {
             />
           </div>
 
-          <div className="md:col-span-1 flex gap-2">
+          <div className="md:col-span-1">
             <button
               type="submit"
               className="dpv-btn w-full rounded-xl bg-blue-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-blue-700 cursor-pointer"
@@ -376,7 +402,7 @@ export default function KhachHangExploreToursPage() {
         </form>
       </section>
 
-      {/* Main 2-Column Vietravel-Style Layout */}
+      {/* Main 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Filter Sidebar */}
         <aside className="lg:col-span-3 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:sticky lg:top-20">
@@ -405,7 +431,7 @@ export default function KhachHangExploreToursPage() {
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() => handleSelectBudget(preset.id)}
+                    onClick={() => setBudgetPreset(preset.id)}
                     className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                       active
                         ? "bg-blue-600 text-white shadow-xs"
@@ -419,11 +445,11 @@ export default function KhachHangExploreToursPage() {
             </div>
           </div>
 
-          {/* Destination Chips */}
+          {/* Country Chips */}
           {destinations.countries.length > 0 ? (
             <div className="space-y-2.5 border-t border-slate-100 pt-4">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Quốc gia / Điểm đến
+                Quốc gia ({destinations.countries.length})
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {destinations.countries.map((country) => {
@@ -432,7 +458,7 @@ export default function KhachHangExploreToursPage() {
                     <button
                       key={country.id}
                       type="button"
-                      onClick={() => handleSelectCountry(country.name)}
+                      onClick={() => setSelectedCountry(active ? "" : country.name)}
                       className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                         active
                           ? "bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-xs"
@@ -447,20 +473,20 @@ export default function KhachHangExploreToursPage() {
             </div>
           ) : null}
 
-          {/* Quick Places Chips */}
+          {/* Popular Attractions */}
           {destinations.places.length > 0 ? (
             <div className="space-y-2.5 border-t border-slate-100 pt-4">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Điểm tham quan nổi bật
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {destinations.places.slice(0, 10).map((place) => (
+                {destinations.places.slice(0, 12).map((place) => (
                   <button
                     key={place.id}
                     type="button"
                     onClick={() => {
                       setSearchInput(place.name);
-                      applyCombinedSearch(selectedCountry, place.name, budgetPreset, fromDateInput);
+                      setAppliedSearch(place.name);
                     }}
                     className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-700 cursor-pointer"
                   >
@@ -472,14 +498,13 @@ export default function KhachHangExploreToursPage() {
           ) : null}
         </aside>
 
-        {/* Right Results Column */}
+        {/* Right Results Column (1 Card = 1 Tour with all upcoming departure date chips!) */}
         <div className="lg:col-span-9 space-y-4">
-          {/* Result Header & Sort */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
             <p className="text-sm text-slate-700">
               Tìm thấy{" "}
-              <strong className="text-blue-700 text-base">{totalCount}</strong>{" "}
-              chương trình khởi hành
+              <strong className="text-blue-700 text-base">{filteredTours.length}</strong>{" "}
+              chương trình tour đang có lịch khởi hành
             </p>
             <div className="flex items-center gap-2.5">
               <select
@@ -515,7 +540,6 @@ export default function KhachHangExploreToursPage() {
             </div>
           </div>
 
-          {/* Results Grid / List */}
           {error ? (
             <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm font-medium text-rose-700">
               {error}
@@ -526,35 +550,36 @@ export default function KhachHangExploreToursPage() {
                 <div key={i} className="dpv-skeleton h-80 rounded-2xl border border-slate-200" />
               ))}
             </div>
-          ) : sortedDepartures.length === 0 ? (
+          ) : filteredTours.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-3">
               <p className="text-base font-bold text-slate-800">
-                Chưa tìm thấy chuyến khởi hành phù hợp
+                Không có chương trình tour phù hợp bộ lọc hiện tại
               </p>
               <p className="text-sm text-slate-500">
-                Thử đổi điểm đến, nới rộng mức ngân sách hoặc xóa bộ lọc để xem toàn bộ tour đang mở bán.
+                Thử đổi điểm khởi hành, quốc gia hoặc bấm Đặt lại để xem toàn bộ tour đang mở bán.
               </p>
               <button
                 type="button"
                 onClick={handleResetFilters}
                 className="dpv-btn rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
               >
-                Xem tất cả chuyến đi
+                Xem tất cả chương trình
               </button>
             </div>
           ) : (
             <div
               className={
                 viewMode === "grid"
-                  ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"
+                  ? "grid grid-cols-1 md:grid-cols-2 gap-5"
                   : "space-y-4"
               }
             >
-              {sortedDepartures.map((dep) => {
-                const liked = wishlistIds.has(dep.tourId);
+              {filteredTours.map((card) => {
+                const { tour, upcomingDepartures } = card;
+                const liked = wishlistIds.has(tour.id);
                 return (
                   <article
-                    key={dep.departureId}
+                    key={tour.id}
                     className={`dpv-card group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs hover:shadow-lg transition-all duration-300 ${
                       viewMode === "list" ? "flex flex-col sm:flex-row" : "flex flex-col"
                     }`}
@@ -562,63 +587,87 @@ export default function KhachHangExploreToursPage() {
                     {/* Cover Image */}
                     <div
                       className={`relative overflow-hidden bg-slate-100 shrink-0 ${
-                        viewMode === "list" ? "sm:w-72 h-52 sm:h-auto" : "h-48 w-full"
+                        viewMode === "list" ? "sm:w-72 h-52 sm:h-auto" : "h-52 w-full"
                       }`}
                     >
-                      <Link href={`/role/khach-hang/tours/${encodeURIComponent(dep.tourId)}`}>
+                      <Link href={`/role/khach-hang/tours/${encodeURIComponent(tour.id)}`}>
                         <TourMediaImage
-                          src={dep.coverImageUrl}
-                          alt={dep.tourName}
+                          src={tour.coverImageUrl}
+                          alt={tour.name}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                       </Link>
 
                       <span className="absolute left-3 top-3 rounded-lg bg-blue-600/90 backdrop-blur-xs px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
-                        {dep.tourTypeName || "Tiêu chuẩn"}
-                      </span>
-
-                      <span className="absolute left-3 bottom-3 rounded-lg bg-slate-900/75 backdrop-blur-xs px-2.5 py-1 text-[11px] font-semibold text-white">
-                        Còn {dep.remainingSeats} chỗ
+                        {card.tourLine}
                       </span>
 
                       <div className="absolute right-2.5 top-2.5">
                         <WishlistButton
                           liked={liked}
-                          busy={busyWishlistTourId === dep.tourId}
-                          onToggle={() => void handleToggleWishlist(dep)}
+                          busy={busyWishlistTourId === tour.id}
+                          onToggle={() => void handleToggleWishlist(tour)}
                         />
                       </div>
                     </div>
 
                     {/* Card Content */}
                     <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
-                      <div className="space-y-2">
+                      <div className="space-y-2.5">
                         <Link
-                          href={`/role/khach-hang/tours/${encodeURIComponent(dep.tourId)}`}
-                          className="block text-sm font-extrabold text-slate-900 line-clamp-2 group-hover:text-blue-700 transition-colors"
+                          href={`/role/khach-hang/tours/${encodeURIComponent(tour.id)}`}
+                          className="block text-base font-extrabold text-slate-900 line-clamp-2 group-hover:text-blue-700 transition-colors"
                         >
-                          {dep.tourName}
+                          {tour.name}
                         </Link>
 
                         <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-slate-600">
                           <div className="flex items-center gap-1.5 truncate">
                             <span>🏷️</span>
                             <span className="font-mono font-bold text-blue-700 truncate">
-                              {dep.tourCode}
+                              {tour.code}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5">
                             <span>⏱️</span>
-                            <span>
-                              {dep.days}N{dep.nights}Đ
+                            <span className="font-semibold text-slate-800">
+                              {tour.days}N{tour.nights}Đ
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 col-span-2">
-                            <span>📅</span>
-                            <span>Khởi hành:</span>
-                            <span className="rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 font-bold text-sky-800">
-                              {formatDateVi(dep.startDateUtc)}
-                            </span>
+                          <div className="flex items-center gap-1.5 truncate">
+                            <span>📍</span>
+                            <span className="truncate">{card.departureFrom}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 truncate">
+                            <span>✈️</span>
+                            <span className="truncate">{card.transport}</span>
+                          </div>
+                        </div>
+
+                        {/* All Upcoming Departure Date Chips (Auto-hides past dates) */}
+                        <div className="space-y-1.5 pt-1">
+                          <p className="text-[11px] font-bold text-slate-500">
+                            📅 Ngày khởi hành ({upcomingDepartures.length} đợt sắp tới):
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {upcomingDepartures.slice(0, 6).map((dep) => (
+                              <Link
+                                key={dep.departureId}
+                                href={`/role/khach-hang/departures/${encodeURIComponent(dep.departureId)}`}
+                                title={`Đợt ${dep.departureCode} • Còn ${dep.remainingSeats} chỗ • ${formatVnd(dep.adultPrice)}`}
+                                className="rounded-lg border border-rose-300 bg-rose-50/70 px-2.5 py-1 text-xs font-extrabold text-rose-600 hover:bg-rose-600 hover:text-white transition-colors"
+                              >
+                                {formatShortDayMonth(dep.startDateUtc)}
+                              </Link>
+                            ))}
+                            {upcomingDepartures.length > 6 ? (
+                              <Link
+                                href={`/role/khach-hang/tours/${encodeURIComponent(tour.id)}#lich-khoi-hanh`}
+                                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                              >
+                                +{upcomingDepartures.length - 6} ngày
+                              </Link>
+                            ) : null}
                           </div>
                         </div>
                       </div>
@@ -626,32 +675,22 @@ export default function KhachHangExploreToursPage() {
                       <div className="border-t border-slate-100 pt-3 flex items-end justify-between gap-2">
                         <div>
                           <p className="text-[11px] text-slate-500">Giá từ:</p>
-                          <p className="text-lg font-extrabold text-rose-600 leading-tight">
-                            {formatVnd(dep.adultPrice)}
+                          <p className="text-xl font-extrabold text-rose-600 leading-tight">
+                            {formatVnd(card.minPrice)}
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleAddToCart(dep)}
-                            title="Thêm vào giỏ hàng"
-                            className="dpv-btn rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-sky-50 hover:text-sky-700 cursor-pointer"
-                          >
-                            🛒
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              router.push(
-                                `/role/khach-hang/tours/${encodeURIComponent(dep.tourId)}`
-                              )
-                            }
-                            className="dpv-btn rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
-                          >
-                            Xem chi tiết
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            router.push(
+                              `/role/khach-hang/tours/${encodeURIComponent(tour.id)}`
+                            )
+                          }
+                          className="dpv-btn rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
+                        >
+                          Xem chi tiết
+                        </button>
                       </div>
                     </div>
                   </article>
@@ -659,37 +698,6 @@ export default function KhachHangExploreToursPage() {
               })}
             </div>
           )}
-
-          {/* Pagination */}
-          {totalPages > 1 ? (
-            <div className="flex items-center justify-center gap-2 pt-3">
-              <button
-                type="button"
-                disabled={filters.page <= 1}
-                onClick={() => {
-                  setLoading(true);
-                  setFilters((f) => ({ ...f, page: Math.max(1, f.page - 1) }));
-                }}
-                className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
-              >
-                ← Trang trước
-              </button>
-              <span className="text-xs font-semibold text-slate-600">
-                Trang {filters.page} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={filters.page >= totalPages}
-                onClick={() => {
-                  setLoading(true);
-                  setFilters((f) => ({ ...f, page: f.page + 1 }));
-                }}
-                className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
-              >
-                Trang sau →
-              </button>
-            </div>
-          ) : null}
         </div>
       </div>
     </div>
