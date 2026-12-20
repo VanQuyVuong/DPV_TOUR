@@ -493,7 +493,7 @@ public sealed class AdminCatalogCrudRepository(MongoDbContext context) : IAdminC
             Builders<BsonDocument>.Filter.Eq("nhan_su_id", staffOid),
             Builders<BsonDocument>.Filter.Eq("ban_id", banOid),
             Builders<BsonDocument>.Filter.Eq("vi_tri_trong_ban", normalizedPos),
-            Builders<BsonDocument>.Filter.Eq("trang_thai", "HOAT_DONG"));
+            Builders<BsonDocument>.Filter.Eq("trang_thai", "DANG_THAM_GIA"));
 
         var alreadyAssigned = await assignCol.Find(existingFilter).AnyAsync(cancellationToken);
         if (!alreadyAssigned)
@@ -507,7 +507,7 @@ public sealed class AdminCatalogCrudRepository(MongoDbContext context) : IAdminC
                 ["vi_tri_trong_ban"] = normalizedPos,
                 ["ngay_bat_dau"] = utcNow,
                 ["ngay_ket_thuc"] = BsonNull.Value,
-                ["trang_thai"] = "HOAT_DONG",
+                ["trang_thai"] = "DANG_THAM_GIA",
                 ["nguoi_phan_cong_id"] = actorOid,
                 ["ghi_chu"] = "Phân công phòng ban khi tạo/tăng quyền tài khoản"
             }, cancellationToken: cancellationToken);
