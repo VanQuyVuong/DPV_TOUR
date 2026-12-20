@@ -13,19 +13,22 @@ class ProfileRepository {
 
   Future<CustomerProfile> updateMyProfile({
     required String fullName,
+    DateTime? dateOfBirthUtc,
     String? phone,
     String? address,
     String? nationality,
     String? gender,
   }) async {
+    String? clean(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
     final json = await _api.put(
       '/api/v1/customer/profile',
       body: {
         'fullName': fullName.trim(),
-        'phone': phone?.trim(),
-        'address': address?.trim(),
-        'nationality': nationality?.trim(),
-        'gender': gender?.trim(),
+        'dateOfBirthUtc': dateOfBirthUtc?.toUtc().toIso8601String(),
+        'phone': clean(phone),
+        'address': clean(address),
+        'nationality': clean(nationality),
+        'gender': clean(gender),
       },
     );
     return CustomerProfile.fromJson(json as Map<String, dynamic>);

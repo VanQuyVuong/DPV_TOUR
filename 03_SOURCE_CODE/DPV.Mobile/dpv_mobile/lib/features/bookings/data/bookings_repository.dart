@@ -39,7 +39,7 @@ class BookingsRepository {
   Future<PaymentTransaction> simulatePayment({
     required String bookingId,
     required String paymentMethod,
-    String outcome = 'SUCCESS',
+    String outcome = 'THANH_CONG',
   }) async {
     final key = 'mobile-$bookingId-${DateTime.now().millisecondsSinceEpoch}';
     final json = await _api.post(
