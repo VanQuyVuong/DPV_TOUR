@@ -69,7 +69,15 @@ Tạo danh mục mẫu tùy chọn (`BAN`, `QUOC_GIA`, `TINH_THANH`, `DIA_DIEM`,
 mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\03_seed_demo_catalog.js"
 ```
 
-### 3. Backend CLI `--seed-admin` (Tùy chọn cho Staging/Production hoặc tạo ADMIN riêng)
+### 3. Optional Demo Operational Seed (`04_seed_demo_operations.js` — Chỉ dùng Dev/Testing)
+
+Tạo dữ liệu vận hành mẫu tùy chọn chuẩn Schema V2 (`HO_SO_NHAN_SU`, `PHAN_CONG_BAN`, `TOUR` gồm 2 tour `CHO_DUYET` + 1 tour `CONG_KHAI`, `TOUR_DIA_DIEM`, `DOT_KHOI_HANH`, `PHAN_CONG_HDV`, `LICH_TRINH`, `TIEN_TRINH_TOUR`, `KHACH_HANG`, `BOOKING`, `HANH_KHACH`) gắn với `demo_quanly`, `demo_truongban`, `demo_hdv` để kiểm thử đầy đủ Web & WPF Desktop cho `ADMIN`, `TRUONG_BAN` và `HDV` (tự từ chối chạy trên môi trường Production, idempotent):
+
+```powershell
+mongosh "mongodb://127.0.0.1:27017/?replicaSet=rs0" --file ".\04_DATABASE\seed\04_seed_demo_operations.js"
+```
+
+### 4. Backend CLI `--seed-admin` (Tùy chọn cho Staging/Production hoặc tạo ADMIN riêng)
 
 ```powershell
 cd 03_SOURCE_CODE/DPV.Backend/DPV_BACKEND

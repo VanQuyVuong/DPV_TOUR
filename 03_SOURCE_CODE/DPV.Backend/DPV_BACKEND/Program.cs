@@ -1,3 +1,9 @@
+using DPV.Application.Features.Bookings.Commands;
+using DPV.Application.Features.Bookings.Queries;
+using DPV.Application.Features.Departures.Queries;
+using DPV.Application.Features.Tours.Queries;
+using DPV.Application.Features.Users.Commands;
+using DPV.Application.Features.Users.Queries;
 using DPV.Infrastructure.DependencyInjection;
 using DPV_BACKEND.Extensions;
 using DPV_BACKEND.Middleware;
@@ -39,6 +45,12 @@ namespace DPV_BACKEND
 
             builder.Services.AddInfrastructureServices(builder.Configuration);
             builder.Services.AddAuthServices(builder.Configuration);
+            builder.Services.AddAdminUserServices();
+            builder.Services.AddDepartmentHeadServices();
+            builder.Services.AddGuideServices();
+            builder.Services.AddManagerServices();
+            builder.Services.AddCustomerInfrastructureServices();
+            builder.Services.AddCustomerServices();
 
             var app = builder.Build();
 
@@ -65,6 +77,7 @@ namespace DPV_BACKEND
             }
 
             app.UseCors(AuthServiceCollectionExtensions.FrontendCorsPolicy);
+            app.UseStaticFiles();
             app.UseMiddleware<OtpEmailPartitionMiddleware>();
             app.UseRateLimiter();
 

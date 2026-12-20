@@ -1,0 +1,218 @@
+<Window x:Class="DPV_DESKTOP.Views.Auth.LiveAuthWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:DPV_DESKTOP.Controls"
+        Title="DPV TOUR — Đăng nhập hệ thống"
+        Width="940"
+        Height="600"
+        MinWidth="840"
+        MinHeight="540"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource AppBackgroundBrush}"
+        FontFamily="{StaticResource DpvFontFamily}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="370" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Animated Travel Showcase Panel -->
+        <Border Grid.Column="0" Padding="32" ClipToBounds="True">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#0EA5E9" Offset="0.0" />
+                    <GradientStop Color="#2563EB" Offset="0.52" />
+                    <GradientStop Color="#4F46E5" Offset="1.0" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.Triggers>
+                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                    <BeginStoryboard>
+                        <Storyboard RepeatBehavior="Forever">
+                            <DoubleAnimation Storyboard.TargetName="GlobeRotate"
+                                             Storyboard.TargetProperty="Angle"
+                                             From="0" To="360" Duration="0:0:22" />
+                            <DoubleAnimation Storyboard.TargetName="PlaneOrbitRotate"
+                                             Storyboard.TargetProperty="Angle"
+                                             From="0" To="360" Duration="0:0:10" />
+                            <DoubleAnimation Storyboard.TargetName="CloudFloat"
+                                             Storyboard.TargetProperty="X"
+                                             From="-8" To="14" Duration="0:0:4"
+                                             AutoReverse="True" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Border.Triggers>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Floating decorative sun & cloud -->
+                <Ellipse Width="120" Height="120" Fill="#28FDE047" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-36,-36,0" />
+                <Border Width="64" Height="22" CornerRadius="11" Background="#35FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,34,12,0">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="CloudFloat" X="0" />
+                    </Border.RenderTransform>
+                </Border>
+
+                <!-- Top Welcome Greeting -->
+                <StackPanel Grid.Row="0">
+                    <Border CornerRadius="14" Background="#28FFFFFF" Padding="12,5" HorizontalAlignment="Left">
+                        <TextBlock Text="✈  DPV TOUR DU LỊCH" FontSize="11.5" FontWeight="Bold" Foreground="White" />
+                    </Border>
+                    <TextBlock Text="Xin chào! Chào mừng trở lại" FontSize="22" FontWeight="Bold" Foreground="White" Margin="0,16,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="Khám phá di sản khắp năm châu — đồng hành cùng đội ngũ DPV TOUR mang đến những hành trình trọn vẹn."
+                               FontSize="12.5" Foreground="#E0F2FE" TextWrapping="Wrap" LineHeight="19" />
+                </StackPanel>
+
+                <!-- Center Animated Globe + Orbiting Plane + Chibi Accent -->
+                <Grid Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Width="210" Height="210">
+                    <!-- Dashed Orbit Ring -->
+                    <Ellipse Width="196" Height="196" Stroke="#66FFFFFF" StrokeThickness="2" StrokeDashArray="4 4" />
+
+                    <!-- Orbiting Plane -->
+                    <Grid Width="196" Height="196" RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
+                            <RotateTransform x:Name="PlaneOrbitRotate" Angle="0" />
+                        </Grid.RenderTransform>
+                        <Border Width="32" Height="32" CornerRadius="16" Background="White"
+                                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-16,0,0">
+                            <TextBlock Text="✈" FontSize="15" Foreground="#2563EB"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+
+                    <!-- Spinning Earth Globe -->
+                    <Border Width="134" Height="134" CornerRadius="67" BorderBrush="#CCFFFFFF" BorderThickness="3.5" ClipToBounds="True">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#38BDF8" Offset="0.0" />
+                                <GradientStop Color="#06B6D4" Offset="0.5" />
+                                <GradientStop Color="#1D4ED8" Offset="1.0" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Canvas Width="134" Height="134" RenderTransformOrigin="0.5,0.5">
+                            <Canvas.RenderTransform>
+                                <RotateTransform x:Name="GlobeRotate" Angle="0" />
+                            </Canvas.RenderTransform>
+                            <Ellipse Width="64" Height="42" Fill="#34D399" Canvas.Left="12" Canvas.Top="24" />
+                            <Ellipse Width="52" Height="38" Fill="#10B981" Canvas.Left="68" Canvas.Top="68" />
+                            <Ellipse Width="42" Height="24" Fill="#6EE7B7" Canvas.Left="18" Canvas.Top="86" />
+                            <Ellipse Width="44" Height="16" Fill="#44FFFFFF" Canvas.Left="34" Canvas.Top="18" />
+                        </Canvas>
+                    </Border>
+                </Grid>
+
+                <!-- Bottom Destination Highlight Cards -->
+                <StackPanel Grid.Row="2">
+                    <Border Background="#24FFFFFF" BorderBrush="#40FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14,10">
+                        <StackPanel>
+                            <TextBlock Text="HÀNH TRÌNH NỔI BẬT" FontSize="10.5" FontWeight="Bold" Foreground="#FDE047" />
+                            <TextBlock Text="Vịnh Hạ Long • Phố cổ Hội An • Vạn Lý Trường Thành" FontSize="12.5" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock Text="Đăng nhập bằng tài khoản được cấp để bắt đầu ngày làm việc." FontSize="11.5" Foreground="#DBEAFE" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Right Form / Role Selector Panel -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="42,36">
+            <StackPanel MaxWidth="440" VerticalAlignment="Center">
+                <TextBlock Text="{Binding PageTitle}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding PageSubtitle}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,22" />
+
+                <!-- Status Banner -->
+                <Border Margin="0,0,0,16"
+                        Padding="12,10"
+                        CornerRadius="8"
+                        Background="{Binding StatusTone, Converter={StaticResource ToneToBgBrush}}"
+                        Visibility="{Binding HasStatusMessage, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding StatusMessage}"
+                               FontSize="12.5"
+                               FontWeight="Medium"
+                               Foreground="{Binding StatusTone, Converter={StaticResource ToneToFgBrush}}"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <!-- CLEAN LOGIN FORM (Username + Password with Show/Hide toggle) -->
+                <Border Style="{StaticResource DpvCardStyle}"
+                        Padding="24"
+                        Visibility="{Binding IsLoginFormVisible, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Tên đăng nhập" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                        <TextBox x:Name="UsernameTextBox"
+                                 Style="{StaticResource DpvTextBoxStyle}"
+                                 Height="40"
+                                 Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
+                                 KeyDown="Input_OnKeyDown"
+                                 Margin="0,0,0,16" />
+
+                        <TextBlock Text="Mật khẩu" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                        <controls:AuthPasswordBox x:Name="PasswordInputBox"
+                                                  Password="{Binding Password, Mode=TwoWay}"
+                                                  Placeholder="Nhập mật khẩu"
+                                                  KeyDown="Input_OnKeyDown"
+                                                  Margin="0,0,0,22" />
+
+                        <Button Content="{Binding LoginButtonText}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Height="42"
+                                FontSize="14"
+                                Command="{Binding LoginCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- MULTI-ROLE SELECTOR -->
+                <Border Style="{StaticResource DpvCardStyle}"
+                        Padding="22"
+                        Visibility="{Binding IsRoleSelectionMode, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Chọn không gian làm việc" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding SignedInBanner}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,14" />
+
+                        <ItemsControl ItemsSource="{Binding RoleOptions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource SurfaceSubtleBrush}"
+                                            BorderBrush="{StaticResource BorderDefaultBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="14"
+                                            Margin="0,0,0,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Content="Truy cập"
+                                                    Style="{StaticResource PrimaryButtonStyle}"
+                                                    VerticalAlignment="Center"
+                                                    IsEnabled="{Binding IsDesktopWorkspaceReady}"
+                                                    Command="{Binding DataContext.EnterRoleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding RoleCode}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Button Content="Đăng xuất / Dùng tài khoản khác"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Margin="0,8,0,0"
+                                Command="{Binding CancelRoleSelectionCommand}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

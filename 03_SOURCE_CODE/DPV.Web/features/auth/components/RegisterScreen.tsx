@@ -14,6 +14,7 @@ import {
   type OtpRegisterFieldErrors,
 } from "../services/auth.validation";
 import { AuthAlertBanner, AuthSplitCard, AuthStepProgress } from "./AuthCard";
+import { AuthTravelShowcase } from "./AuthTravelShowcase";
 import { FormField } from "./FormField";
 import { PasswordInput } from "./PasswordInput";
 import { PasswordStrength } from "./PasswordStrength";
@@ -96,57 +97,13 @@ export function RegisterScreen() {
   return (
     <AuthSplitCard
       sidePosition="right"
-      sidePanel={
-        <>
-          <div className="space-y-4">
-            <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
-              Đăng ký Khách hàng • Email OTP
-            </span>
-            <h2 className="text-2xl font-bold text-slate-900 leading-snug">
-              Khởi tạo tài khoản &amp; xác minh Email OTP
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Đăng ký công khai áp dụng cho vai trò Khách hàng (KHACH_HANG). Tài khoản chính thức trong
-              MongoDB chỉ được khởi tạo sau khi bạn xác minh Email OTP thành công.
-            </p>
-          </div>
-
-          <ul className="space-y-3 pt-6">
-            {[
-              {
-                title: "Bước 1 — Nhập tên đăng nhập, Email và mật khẩu",
-                desc: "Backend kiểm tra hợp lệ và gửi mã OTP 6 chữ số đến hộp thư Email của bạn.",
-              },
-              {
-                title: "Bước 2 — Xác thực mã OTP (hiệu lực 5 phút)",
-                desc: "Nhập đúng mã OTP để Backend tạo đồng thời TAI_KHOAN và TAI_KHOAN_VAI_TRO (KHACH_HANG) trong MongoDB Transaction.",
-              },
-              {
-                title: "Bước 3 — Đăng nhập thủ công",
-                desc: "Sau khi đăng ký thành công, chuyển sang trang Đăng nhập bằng tên đăng nhập và mật khẩu vừa tạo.",
-              },
-            ].map((item) => (
-              <li key={item.title} className="rounded-2xl border border-slate-200 bg-white p-4">
-                <p className="text-sm font-bold text-slate-900">{item.title}</p>
-                <p className="mt-1 text-xs text-slate-500 leading-relaxed">{item.desc}</p>
-              </li>
-            ))}
-          </ul>
-
-          <p className="text-[11px] text-slate-400 pt-4">
-            API thực tế: <code className="font-mono">POST /api/v1/auth/register/request-otp</code>
-          </p>
-        </>
-      }
+      sidePanel={<AuthTravelShowcase variant="register" />}
     >
       <div className="max-w-lg mx-auto space-y-5">
         <div>
-          <span className="inline-flex rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-[11px] font-bold text-blue-700 font-mono">
-            DPVWEBAuthDangKy • ĐĂNG KÝ KHÁCH HÀNG
-          </span>
-          <h1 className="mt-2.5 text-2xl font-bold text-slate-900">Tạo tài khoản DPV</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Tạo tài khoản DPV</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Nhập tên đăng nhập, địa chỉ Email và mật khẩu để nhận mã xác thực OTP qua Email.
+            Nhập tên đăng nhập, địa chỉ Email và mật khẩu để nhận mã xác thực qua Email.
           </p>
         </div>
 
@@ -290,7 +247,7 @@ export function RegisterScreen() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer"
+            className="dpv-btn w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60"
           >
             {isSubmitting ? "Đang gửi mã OTP qua Email..." : "Gửi mã xác thực Email OTP →"}
           </button>

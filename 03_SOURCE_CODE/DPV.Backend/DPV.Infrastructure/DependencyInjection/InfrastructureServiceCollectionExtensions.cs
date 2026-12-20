@@ -79,6 +79,12 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<IPendingRegistrationRepository, PendingRegistrationRepository>();
+        services.AddScoped<IAdminAccountRepository, AdminAccountRepository>();
+        services.AddScoped<ISystemAuditLogRepository, SystemAuditLogRepository>();
+        services.AddScoped<ITourRepository, TourRepository>();
+        services.AddScoped<IDepartureRepository, DepartureRepository>();
+        services.AddScoped<ICustomerProfileRepository, CustomerProfileRepository>();
+        services.AddScoped<IBookingRepository, BookingRepository>();
 
         return services;
     }

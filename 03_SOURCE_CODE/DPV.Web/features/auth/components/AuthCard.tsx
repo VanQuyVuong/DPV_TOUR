@@ -32,7 +32,7 @@ export function AuthAlertBanner({
   return (
     <div
       role={tone === "ERROR" ? "alert" : "status"}
-      className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${ALERT_STYLES[tone]}`}
+      className={`dpv-fade-up rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${ALERT_STYLES[tone]}`}
     >
       <p className="font-bold">{title ?? ALERT_LABELS[tone]}</p>
       {message ? <p className="mt-0.5">{message}</p> : null}
@@ -92,7 +92,7 @@ export function AuthCenteredCard({
   footer?: ReactNode;
 }) {
   return (
-    <div className="max-w-md mx-auto rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-5">
+    <div className="dpv-fade-up max-w-md mx-auto rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-5">
       <div className="text-center space-y-2">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 border border-blue-100 font-bold text-sm tracking-tight">
           {badgeIcon}
@@ -121,18 +121,18 @@ export function AuthSplitCard({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <div className="dpv-fade-up rounded-3xl border border-slate-200 bg-white shadow-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12">
       {sidePosition === "left" ? (
         <>
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-600 p-8 text-white">
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between dpv-sky-animated bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 p-6 text-white">
             {sidePanel}
           </div>
-          <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10">{children}</div>
+          <div className="lg:col-span-7 p-5 sm:p-6 lg:p-7 flex flex-col justify-center">{children}</div>
         </>
       ) : (
         <>
-          <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10">{children}</div>
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-slate-50 border-l border-slate-200 p-8">
+          <div className="lg:col-span-7 p-5 sm:p-6 lg:p-7 flex flex-col justify-center">{children}</div>
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between dpv-sky-animated bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 p-6 text-white">
             {sidePanel}
           </div>
         </>
