@@ -1,6 +1,4 @@
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 class AppConfig {
   static const String _definedBaseUrl = String.fromEnvironment('API_BASE_URL');
@@ -11,10 +9,10 @@ class AppConfig {
           ? _definedBaseUrl.substring(0, _definedBaseUrl.length - 1)
           : _definedBaseUrl;
     }
-    if (!kIsWeb && Platform.isAndroid) {
-      return 'http://10.0.2.2:5066';
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:5078';
     }
-    return 'http://localhost:5066';
+    return 'http://localhost:5078';
   }
 
   static String? resolveMediaUrl(String? rawUrl) {

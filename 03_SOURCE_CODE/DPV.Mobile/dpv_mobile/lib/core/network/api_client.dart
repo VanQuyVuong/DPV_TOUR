@@ -1,5 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
 import '../errors/api_exception.dart';
@@ -50,29 +51,29 @@ class ApiClient {
       queryParameters: cleanQuery.isEmpty ? null : cleanQuery,
     );
 
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      if (_accessToken != null && _accessToken!.isNotEmpty)
+        'Authorization': 'Bearer $_accessToken',
+      if (body != null) 'Content-Type': 'application/json; charset=utf-8',
+    };
+
+    final client = http.Client();
     try {
-      final request = await client.openUrl(method, uri);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      if (_accessToken != null && _accessToken!.isNotEmpty) {
-        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_accessToken');
-      }
+      final request = http.Request(method, uri)..headers.addAll(headers);
       if (body != null) {
-        final encoded = utf8.encode(jsonEncode(body));
-        request.headers.set(HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8');
-        request.contentLength = encoded.length;
-        request.add(encoded);
+        request.body = jsonEncode(body);
       }
 
-      final response = await request.close();
-      final responseText = await response.transform(utf8.decoder).join();
+      final streamed = await client.send(request).timeout(const Duration(seconds: 15));
+      final response = await http.Response.fromStream(streamed);
 
       dynamic decoded;
-      if (responseText.trim().isNotEmpty) {
+      if (response.body.trim().isNotEmpty) {
         try {
-          decoded = jsonDecode(responseText);
+          decoded = jsonDecode(response.body);
         } catch (_) {
-          decoded = responseText;
+          decoded = response.body;
         }
       }
 
@@ -86,14 +87,12 @@ class ApiClient {
       );
     } on ApiException {
       rethrow;
-    } on SocketException {
-      throw const ApiException(
-        message: 'Không thể kết nối tới DPV Backend API. Hãy kiểm tra server đang chạy.',
-      );
     } catch (e) {
-      throw ApiException(message: 'Lỗi kết nối: $e');
+      throw ApiException(
+        message: 'Không thể kết nối tới DPV Backend API ($_baseUrl). Chi tiết: $e',
+      );
     } finally {
-      client.close(force: true);
+      client.close();
     }
   }
 
