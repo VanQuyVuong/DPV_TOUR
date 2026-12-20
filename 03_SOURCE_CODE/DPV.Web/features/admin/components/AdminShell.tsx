@@ -91,6 +91,9 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 ];
 
 const ADMIN_SIDEBAR_CSS = `
+.dpv-fade-up {
+  animation-fill-mode: backwards !important;
+}
 .dpv-u417-sb {
   width: 248px;
 }
