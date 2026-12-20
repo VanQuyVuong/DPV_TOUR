@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DpvConfirmDialog } from "@/components/ui/DpvConfirmDialog";
+import { RowActionMenu } from "@/components/ui/RowActionMenu";
 import { useToast } from "@/components/ui/DpvToast";
 import {
   OFFICIAL_ROLE_CODES,
@@ -55,18 +57,19 @@ export function AdminAccountsView() {
   const [activeManagementTab, setActiveManagementTab] = useState<"accounts" | "roles">("accounts");
   const [crudModalOpen, setCrudModalOpen] = useState(false);
   const [editAccountTarget, setEditAccountTarget] = useState<AdminAccountSummary | null>(null);
+  const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<AdminAccountSummary | null>(null);
   const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null);
   const { showToast } = useToast();
   const { accessToken, workspace, reportForbidden } = useAdminAuth();
   const vm = useAdminAccounts(accessToken, reportForbidden);
 
-  const handleDeleteAccount = async (account: AdminAccountSummary) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa tài khoản "${account.username}" (${account.email}) không?`)) {
-      return;
-    }
+  const handleConfirmDeleteAccount = async () => {
+    const account = deleteConfirmTarget;
+    if (!account) return;
     setDeletingAccountId(account.accountId);
     try {
       await deleteAdminAccount(accessToken, account.accountId);
+      setDeleteConfirmTarget(null);
       showToast({ variant: "success", title: `Đã xóa tài khoản ${account.username}` });
       void vm.reload();
     } catch (err) {
@@ -327,25 +330,16 @@ export function AdminAccountsView() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1360px] table-fixed text-left border-collapse">
-                <colgroup>
-                  <col className="w-[250px]" />
-                  <col className="w-[240px]" />
-                  <col className="w-[180px]" />
-                  <col className="w-[140px]" />
-                  <col className="w-[180px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[220px]" />
-                </colgroup>
+              <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="px-5 py-3.5">Tài khoản</th>
-                    <th className="px-4 py-3.5">Nhân sự / Phòng ban</th>
-                    <th className="px-4 py-3.5">Vai trò hiệu lực</th>
-                    <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-4 py-3.5">Đăng nhập gần nhất</th>
-                    <th className="px-4 py-3.5">Ngày tạo</th>
-                    <th className="px-5 py-3.5 text-right">Thao tác</th>
+                    <th className="px-4 py-3.5">Tài khoản</th>
+                    <th className="px-3 py-3.5">Nhân sự / Phòng ban</th>
+                    <th className="px-3 py-3.5">Vai trò</th>
+                    <th className="px-3 py-3.5">Trạng thái</th>
+                    <th className="px-3 py-3.5 hidden xl:table-cell">Đăng nhập gần nhất</th>
+                    <th className="px-3 py-3.5 hidden lg:table-cell">Ngày tạo</th>
+                    <th className="px-4 py-3.5 text-right w-14">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
@@ -356,7 +350,8 @@ export function AdminAccountsView() {
                     return (
                       <tr
                         key={account.accountId}
-                        className="dpv-row-hover"
+                        onClick={() => void vm.openDetail(account.accountId)}
+                        className="dpv-row-hover cursor-pointer hover:bg-sky-50/60 transition-colors"
                       >
                         <td className="px-5 py-3.5 align-top">
                           <div className="flex min-h-6 items-center gap-2">
@@ -459,66 +454,50 @@ export function AdminAccountsView() {
                           </div>
                         </td>
 
-                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-slate-600">
+                        <td className="hidden xl:table-cell whitespace-nowrap px-3 py-3.5 align-top text-xs text-slate-600">
                           {formatShortDate(account.lastLoginAtUtc)}
                         </td>
 
-                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-slate-600">
+                        <td className="hidden lg:table-cell whitespace-nowrap px-3 py-3.5 align-top text-xs text-slate-600">
                           {formatShortDate(account.createdAtUtc)}
                         </td>
 
-                        <td className="whitespace-nowrap px-5 py-3.5 text-right align-top">
-                          <div className="inline-flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => void vm.openDetail(account.accountId)}
-                              className="dpv-btn rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                            >
-                              Chi tiết
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditAccountTarget(account);
-                                setCrudModalOpen(true);
-                              }}
-                              className="dpv-btn rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
-                            >
-                              Sửa
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isSelf && !isLocked}
-                              title={
-                                isSelf && !isLocked
-                                  ? "Không thể tự khóa tài khoản đang đăng nhập"
-                                  : undefined
-                              }
-                              onClick={() => vm.openStatusDialog(account)}
-                              className={`dpv-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                                isSelf && !isLocked
-                                  ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                                  : isLocked
-                                    ? "bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
-                                    : "bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer"
-                              }`}
-                            >
-                              {isLocked ? "Mở khóa" : "Khóa"}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isSelf || deletingAccountId === account.accountId}
-                              title={isSelf ? "Không thể tự xóa tài khoản đang đăng nhập" : "Xóa tài khoản"}
-                              onClick={() => void handleDeleteAccount(account)}
-                              className={`dpv-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                                isSelf
-                                  ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                                  : "bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 cursor-pointer"
-                              }`}
-                            >
-                              {deletingAccountId === account.accountId ? "..." : "Xóa"}
-                            </button>
-                          </div>
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
+                          <RowActionMenu
+                            ariaLabel={`Thao tác tài khoản ${account.username}`}
+                            items={[
+                              {
+                                label: "Xem chi tiết",
+                                icon: "👁️",
+                                onClick: () => void vm.openDetail(account.accountId),
+                              },
+                              {
+                                label: "Sửa thông tin",
+                                icon: "✏️",
+                                tone: "primary",
+                                onClick: () => {
+                                  setEditAccountTarget(account);
+                                  setCrudModalOpen(true);
+                                },
+                              },
+                              {
+                                label: isLocked ? "Mở khóa tài khoản" : "Khóa tài khoản",
+                                icon: isLocked ? "🔓" : "🔒",
+                                tone: isLocked ? "success" : "warning",
+                                disabled: isSelf && !isLocked,
+                                title: isSelf && !isLocked ? "Không thể tự khóa tài khoản đang đăng nhập" : undefined,
+                                onClick: () => vm.openStatusDialog(account),
+                              },
+                              {
+                                label: "Xóa tài khoản",
+                                icon: "🗑️",
+                                tone: "danger",
+                                disabled: isSelf || deletingAccountId === account.accountId,
+                                title: isSelf ? "Không thể tự xóa tài khoản đang đăng nhập" : undefined,
+                                onClick: () => setDeleteConfirmTarget(account),
+                              },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
@@ -589,6 +568,17 @@ export function AdminAccountsView() {
           onSaved={() => void vm.reload()}
         />
       ) : null}
+
+      <DpvConfirmDialog
+        open={Boolean(deleteConfirmTarget)}
+        title={`Xóa tài khoản "${deleteConfirmTarget?.username ?? ""}"?`}
+        description={`Email: ${deleteConfirmTarget?.email ?? "—"}\nThao tác này sẽ xóa tài khoản khỏi hệ thống và được ghi vào nhật ký kiểm toán.`}
+        confirmLabel="Xác nhận xóa"
+        variant="danger"
+        busy={Boolean(deletingAccountId)}
+        onCancel={() => setDeleteConfirmTarget(null)}
+        onConfirm={handleConfirmDeleteAccount}
+      />
       </>
       )}
       </div>

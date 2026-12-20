@@ -9,6 +9,8 @@ import { approveAdminTour, deleteAdminTour, fetchAdminTourDetail, fetchAdminTour
 import type { AdminTourDetail, AdminToursPage } from "../types/admin-tours.types";
 import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import { TourStatusBadge, formatVnd } from "@/features/department-head/components/TourStatusBadge";
+import { DpvConfirmDialog } from "@/components/ui/DpvConfirmDialog";
+import { RowActionMenu } from "@/components/ui/RowActionMenu";
 import { useToast } from "@/components/ui/DpvToast";
 import { AdminTourDetailModal } from "./AdminTourDetailModal";
 import { AdminTourEditorModal } from "./AdminTourEditorModal";
@@ -61,6 +63,14 @@ export function AdminToursView() {
   const [depChildPrice, setDepChildPrice] = useState<string>("");
   const [depInfantPrice, setDepInfantPrice] = useState<string>("");
   const [depSaving, setDepSaving] = useState(false);
+
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -177,33 +187,46 @@ export function AdminToursView() {
     }
   }
 
-  async function handleDeleteDeparture(tourId: string, depId: string, depCode: string) {
+  function handleDeleteDeparture(tourId: string, depId: string, depCode: string) {
     if (!accessToken) return;
-    if (!window.confirm(`Xác nhận xóa đợt khởi hành "${depCode}"? (Chỉ xóa được khi chưa có khách đặt)`)) return;
-    try {
-      await deleteAdminDeparture(accessToken, depId);
-      showToast({ variant: "success", title: "Đã xóa đợt khởi hành", description: depCode });
-      reload();
-      void refreshSingleTourDetail(tourId);
-    } catch (reason) {
-      showToast({
-        variant: "error",
-        title: "Không thể xóa đợt khởi hành",
-        description: reason instanceof Error ? reason.message : "Vui lòng thử lại.",
-      });
-    }
+    setConfirmState({
+      title: `Xóa đợt khởi hành ${depCode}?`,
+      description: "Đợt khởi hành sẽ bị xóa vĩnh viễn khỏi MongoDB (chỉ xóa được khi chưa có khách đặt tour).",
+      confirmLabel: "Xóa đợt khởi hành",
+      onConfirm: async () => {
+        try {
+          await deleteAdminDeparture(accessToken, depId);
+          showToast({ variant: "success", title: "Đã xóa đợt khởi hành", description: depCode });
+          reload();
+          void refreshSingleTourDetail(tourId);
+        } catch (reason) {
+          showToast({
+            variant: "error",
+            title: "Không thể xóa đợt khởi hành",
+            description: reason instanceof Error ? reason.message : "Vui lòng thử lại.",
+          });
+        }
+      },
+    });
   }
 
-  async function handleDelete(tourId: string, tourName: string) {
-    if (!window.confirm(`Xóa tour “${tourName}”? Nếu tour đã có đợt khởi hành hoặc lượt yêu thích, hệ thống sẽ chuyển tour sang Ngừng bán để giữ lịch sử.`)) return;
-    try {
-      const result = await deleteAdminTour(accessToken!, tourId);
-      showToast({ variant: "success", title: result.retired ? "Đã ngừng bán tour" : "Đã xóa tour", description: result.message });
-      reload();
-    } catch (reason) {
-      if (reason instanceof AuthApiError && reason.status === 403) reportForbidden(reason.message);
-      else showToast({ variant: "error", title: "Không thể xóa tour", description: reason instanceof Error ? reason.message : "Vui lòng thử lại." });
-    }
+  function handleDelete(tourId: string, tourName: string) {
+    setConfirmState({
+      title: `Xóa tour "${tourName}"?`,
+      description:
+        "Nếu tour đã có đợt khởi hành hoặc lượt yêu thích, hệ thống sẽ tự chuyển sang trạng thái Ngừng bán để bảo toàn lịch sử.",
+      confirmLabel: "Xác nhận xóa",
+      onConfirm: async () => {
+        try {
+          const result = await deleteAdminTour(accessToken!, tourId);
+          showToast({ variant: "success", title: result.retired ? "Đã ngừng bán tour" : "Đã xóa tour", description: result.message });
+          reload();
+        } catch (reason) {
+          if (reason instanceof AuthApiError && reason.status === 403) reportForbidden(reason.message);
+          else showToast({ variant: "error", title: "Không thể xóa tour", description: reason instanceof Error ? reason.message : "Vui lòng thử lại." });
+        }
+      },
+    });
   }
 
   return (
@@ -244,7 +267,10 @@ export function AdminToursView() {
                 const detailLoading = Boolean(loadingDetailIds[tour.id]);
                 return (
                   <Fragment key={tour.id}>
-                    <tr className="dpv-row-hover">
+                    <tr
+                      onClick={() => setSelectedTourId(tour.id)}
+                      className="dpv-row-hover cursor-pointer hover:bg-sky-50/60 transition-colors"
+                    >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg">
@@ -258,7 +284,7 @@ export function AdminToursView() {
                       </td>
                       <td className="px-4 py-3">{tour.days}N{tour.nights}Đ</td>
                       <td className="px-4 py-3 font-semibold text-slate-900">{formatVnd(tour.adultPrice)}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => toggleExpandTour(tour.id)}
@@ -273,8 +299,8 @@ export function AdminToursView() {
                         </button>
                       </td>
                       <td className="px-4 py-3"><TourStatusBadge status={tour.status} /></td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap justify-end gap-1.5">
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1.5">
                           {tour.status === "CHO_DUYET" ? (
                             <button
                               type="button"
@@ -305,9 +331,31 @@ export function AdminToursView() {
                               + Mở bán đợt
                             </button>
                           ) : null}
-                          <button type="button" onClick={() => setSelectedTourId(tour.id)} className="dpv-btn rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Chi tiết</button>
-                          <button type="button" onClick={() => { setEditorTourId(tour.id); setEditorOpen(true); }} className="dpv-btn rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer">Sửa</button>
-                          <button type="button" onClick={() => void handleDelete(tour.id, tour.name)} className="dpv-btn rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer">Xóa</button>
+                          <RowActionMenu
+                            ariaLabel={`Thao tác tour ${tour.code}`}
+                            items={[
+                              {
+                                label: "Xem chi tiết",
+                                icon: "👁️",
+                                onClick: () => setSelectedTourId(tour.id),
+                              },
+                              {
+                                label: "Sửa tour",
+                                icon: "✏️",
+                                tone: "primary",
+                                onClick: () => {
+                                  setEditorTourId(tour.id);
+                                  setEditorOpen(true);
+                                },
+                              },
+                              {
+                                label: "Xóa tour",
+                                icon: "🗑️",
+                                tone: "danger",
+                                onClick: () => handleDelete(tour.id, tour.name),
+                              },
+                            ]}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -462,6 +510,25 @@ export function AdminToursView() {
 
       {selectedTourId && accessToken ? <AdminTourDetailModal tourId={selectedTourId} accessToken={accessToken} onClose={() => setSelectedTourId(null)} onDecision={() => { setSelectedTourId(null); reload(); }} /> : null}
       {editorOpen && accessToken ? <AdminTourEditorModal accessToken={accessToken} tourId={editorTourId} onClose={() => setEditorOpen(false)} onSaved={(message) => { setEditorOpen(false); showToast({ variant: "success", title: editorTourId ? "Đã cập nhật tour" : "Đã tạo và duyệt tour", description: message }); reload(); }} /> : null}
+      <DpvConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ""}
+        description={confirmState?.description ?? ""}
+        confirmLabel={confirmState?.confirmLabel ?? "Xác nhận"}
+        variant="danger"
+        busy={confirmBusy}
+        onCancel={() => setConfirmState(null)}
+        onConfirm={async () => {
+          if (!confirmState) return;
+          setConfirmBusy(true);
+          try {
+            await confirmState.onConfirm();
+          } finally {
+            setConfirmBusy(false);
+            setConfirmState(null);
+          }
+        }}
+      />
     </section>
   );
 }

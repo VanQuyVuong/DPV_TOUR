@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DpvConfirmDialog } from "@/components/ui/DpvConfirmDialog";
 import { useToast } from "@/components/ui/DpvToast";
 import {
   OFFICIAL_ROLE_CODES,
@@ -34,15 +35,20 @@ export function AdminRolesView() {
   const [revokeReason, setRevokeReason] = useState("");
   const [roleModalOpen, setRoleModalOpen] = useState(false);
   const [editRoleTarget, setEditRoleTarget] = useState<AdminRoleCatalogItem | null>(null);
+  const [deleteRoleTarget, setDeleteRoleTarget] = useState<AdminRoleCatalogItem | null>(null);
   const [deletingRoleId, setDeletingRoleId] = useState<string | null>(null);
 
-  const handleDeleteRole = async (role: AdminRoleCatalogItem) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa vai trò "${role.roleCode}" (${role.roleName}) không?`)) {
-      return;
-    }
+  const handleDeleteRole = (role: AdminRoleCatalogItem) => {
+    setDeleteRoleTarget(role);
+  };
+
+  const handleConfirmDeleteRole = async () => {
+    const role = deleteRoleTarget;
+    if (!role) return;
     setDeletingRoleId(role.roleId);
     try {
       await deleteAdminRole(accessToken, role.roleId);
+      setDeleteRoleTarget(null);
       showToast({ variant: "success", title: `Đã xóa vai trò ${role.roleCode}` });
       vm.refreshAll();
     } catch (err) {
@@ -648,6 +654,17 @@ export function AdminRolesView() {
           onSaved={vm.refreshAll}
         />
       ) : null}
+
+      <DpvConfirmDialog
+        open={Boolean(deleteRoleTarget)}
+        title={`Xóa vai trò "${deleteRoleTarget?.roleCode ?? ""}"?`}
+        description={`Tên vai trò: ${deleteRoleTarget?.roleName ?? "—"}\nVai trò đang được gán cho tài khoản hoặc vai trò cốt lõi sẽ được bảo vệ không cho xóa.`}
+        confirmLabel="Xác nhận xóa"
+        variant="danger"
+        busy={Boolean(deletingRoleId)}
+        onCancel={() => setDeleteRoleTarget(null)}
+        onConfirm={handleConfirmDeleteRole}
+      />
     </div>
   );
 }

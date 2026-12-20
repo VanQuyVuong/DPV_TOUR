@@ -197,7 +197,11 @@ export function AdminAuditLogsView() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
                   {vm.data.items.map((log) => (
-                    <tr key={log.auditLogId} className="dpv-row-hover">
+                    <tr
+                      key={log.auditLogId}
+                      onClick={() => void vm.openDetail(log.auditLogId)}
+                      className="dpv-row-hover cursor-pointer hover:bg-sky-50/70 transition-colors"
+                    >
                       <td className="px-5 py-3 text-xs text-slate-600 whitespace-nowrap">
                         {formatShortDate(log.createdAtUtc)}
                       </td>

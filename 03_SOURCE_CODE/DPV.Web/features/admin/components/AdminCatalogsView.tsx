@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { DpvConfirmDialog } from "@/components/ui/DpvConfirmDialog";
+import { RowActionMenu } from "@/components/ui/RowActionMenu";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { useAdminCatalogs } from "../hooks/useAdminDashboard";
 import {
@@ -46,6 +48,8 @@ export function AdminCatalogsView() {
   const [uploading, setUploading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminCatalogItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const currentTab =
     ADMIN_CATALOG_TABS.find((t) => t.type === vm.catalogType) ??
@@ -218,21 +222,21 @@ export function AdminCatalogsView() {
     }
   };
 
-  const handleDelete = async (item: AdminCatalogItem) => {
-    if (!accessToken) return;
-    const confirmed = window.confirm(
-      `Xác nhận xóa "${item.name}" khỏi ${currentTab.collectionName}?`
-    );
-    if (!confirmed) return;
+  const handleConfirmDelete = async () => {
+    if (!accessToken || !deleteTarget) return;
+    setDeleting(true);
     setActionError(null);
     setActionNotice(null);
     try {
-      await deleteAdminCatalogRecord(accessToken, vm.catalogType, item.id);
-      setActionNotice(`Đã xóa "${item.name}" khỏi ${currentTab.collectionName}.`);
+      await deleteAdminCatalogRecord(accessToken, vm.catalogType, deleteTarget.id);
+      setActionNotice(`Đã xóa "${deleteTarget.name}" khỏi ${currentTab.collectionName}.`);
+      setDeleteTarget(null);
       vm.reload();
       refreshPublicDestinations();
     } catch (err) {
       setActionError(err instanceof AuthApiError ? err.message : "Không thể xóa mục này.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -427,7 +431,11 @@ export function AdminCatalogsView() {
                   {vm.data.items.map((item) => {
                     const bannerUrl = hasBannerColumn ? getBannerForItem(item) : null;
                     return (
-                      <tr key={item.id} className="dpv-row-hover">
+                      <tr
+                        key={item.id}
+                        onClick={() => openEditModal(item)}
+                        className="dpv-row-hover cursor-pointer hover:bg-sky-50/60 transition-colors"
+                      >
                         {hasBannerColumn ? (
                           <td className="px-4 py-3">
                             {bannerUrl ? (
@@ -470,22 +478,23 @@ export function AdminCatalogsView() {
                           </span>
                         </td>
                         <td className="px-5 py-3 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(item)}
-                              className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100 cursor-pointer"
-                            >
-                              Sửa
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleDelete(item)}
-                              className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
-                            >
-                              Xóa
-                            </button>
-                          </div>
+                          <RowActionMenu
+                            ariaLabel={`Thao tác ${item.name}`}
+                            items={[
+                              {
+                                label: "Xem / Chỉnh sửa",
+                                icon: "✏️",
+                                tone: "primary",
+                                onClick: () => openEditModal(item),
+                              },
+                              {
+                                label: "Xóa mục này",
+                                icon: "🗑️",
+                                tone: "danger",
+                                onClick: () => setDeleteTarget(item),
+                              },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
@@ -775,6 +784,17 @@ export function AdminCatalogsView() {
           </div>
         </div>
       ) : null}
+
+      <DpvConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`Xóa "${deleteTarget?.name ?? ""}"?`}
+        description={`Bản ghi sẽ bị xóa khỏi danh mục ${currentTab.collectionName}. Nếu đang có dữ liệu con liên kết, hệ thống sẽ tự chặn để bảo vệ toàn vẹn dữ liệu.`}
+        confirmLabel="Xác nhận xóa"
+        variant="danger"
+        busy={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
