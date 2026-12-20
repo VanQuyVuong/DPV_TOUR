@@ -429,6 +429,91 @@ public sealed class AdminCatalogCrudRepository(MongoDbContext context) : IAdminC
         return result.DeletedCount == 1;
     }
 
+    public async Task AssignStaffDepartmentAsync(
+        string accountId,
+        string departmentId,
+        string position,
+        string? fullName,
+        string? actorAccountId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ObjectId.TryParse(accountId, out var accOid))
+            throw new ValidationAppException(new Dictionary<string, string[]> { ["accountId"] = ["Mã tài khoản không hợp lệ."] });
+        if (!ObjectId.TryParse(departmentId, out var banOid))
+            throw new ValidationAppException(new Dictionary<string, string[]> { ["departmentId"] = ["Vui lòng chọn Phòng ban hợp lệ."] });
+
+        var normalizedPos = (position ?? string.Empty).Trim().ToUpperInvariant();
+        if (normalizedPos is not ("TRUONG_BAN" or "HDV"))
+            throw new ValidationAppException(new Dictionary<string, string[]> { ["position"] = ["Vị trí phân công phải là TRUONG_BAN hoặc HDV."] });
+
+        var banExists = await Departments.Find(Builders<BsonDocument>.Filter.Eq("_id", banOid)).AnyAsync(cancellationToken);
+        if (!banExists)
+            throw new NotFoundAppException("DEPARTMENT_NOT_FOUND", "Không tìm thấy phòng ban đã chọn.");
+
+        var accounts = context.Database.GetCollection<BsonDocument>(MongoCollectionNames.TaiKhoan);
+        var staffCol = context.Database.GetCollection<BsonDocument>(MongoCollectionNames.HoSoNhanSu);
+        var assignCol = context.Database.GetCollection<BsonDocument>(MongoCollectionNames.PhanCongBan);
+
+        var accDoc = await accounts.Find(Builders<BsonDocument>.Filter.Eq("_id", accOid)).FirstOrDefaultAsync(cancellationToken)
+            ?? throw new NotFoundAppException("ACCOUNT_NOT_FOUND", "Không tìm thấy tài khoản.");
+
+        var utcNow = DateTime.UtcNow;
+        var staffDoc = await staffCol.Find(Builders<BsonDocument>.Filter.Eq("tai_khoan_id", accOid)).FirstOrDefaultAsync(cancellationToken);
+        ObjectId staffOid;
+
+        if (staffDoc is null)
+        {
+            staffOid = ObjectId.GenerateNewId();
+            var username = GetStr(accDoc, "ten_dang_nhap") ?? "nhan_su";
+            var displayName = !string.IsNullOrWhiteSpace(fullName) ? fullName.Trim() : username;
+            var staffCode = $"NS-{utcNow:yyMMdd}-{Random.Shared.Next(1000, 9999)}";
+
+            await staffCol.InsertOneAsync(new BsonDocument
+            {
+                ["_id"] = staffOid,
+                ["tai_khoan_id"] = accOid,
+                ["ma_nhan_su"] = staffCode,
+                ["ho_ten"] = displayName,
+                ["ngay_sinh"] = BsonNull.Value,
+                ["gioi_tinh"] = BsonNull.Value,
+                ["so_dien_thoai"] = BsonNull.Value,
+                ["dia_chi"] = BsonNull.Value,
+                ["ngay_vao_lam"] = utcNow,
+                ["trang_thai"] = "HOAT_DONG",
+                ["ghi_chu"] = BsonNull.Value
+            }, cancellationToken: cancellationToken);
+        }
+        else
+        {
+            staffOid = staffDoc["_id"].AsObjectId;
+        }
+
+        // Check if active assignment already exists for this staff + ban + position
+        var existingFilter = Builders<BsonDocument>.Filter.And(
+            Builders<BsonDocument>.Filter.Eq("nhan_su_id", staffOid),
+            Builders<BsonDocument>.Filter.Eq("ban_id", banOid),
+            Builders<BsonDocument>.Filter.Eq("vi_tri_trong_ban", normalizedPos),
+            Builders<BsonDocument>.Filter.Eq("trang_thai", "HOAT_DONG"));
+
+        var alreadyAssigned = await assignCol.Find(existingFilter).AnyAsync(cancellationToken);
+        if (!alreadyAssigned)
+        {
+            var actorOid = ObjectId.TryParse(actorAccountId, out var parsedActor) ? (BsonValue)parsedActor : BsonNull.Value;
+            await assignCol.InsertOneAsync(new BsonDocument
+            {
+                ["_id"] = ObjectId.GenerateNewId(),
+                ["nhan_su_id"] = staffOid,
+                ["ban_id"] = banOid,
+                ["vi_tri_trong_ban"] = normalizedPos,
+                ["ngay_bat_dau"] = utcNow,
+                ["ngay_ket_thuc"] = BsonNull.Value,
+                ["trang_thai"] = "HOAT_DONG",
+                ["nguoi_phan_cong_id"] = actorOid,
+                ["ghi_chu"] = "Phân công phòng ban khi tạo/tăng quyền tài khoản"
+            }, cancellationToken: cancellationToken);
+        }
+    }
+
     // ===== Public 3-Level Hierarchy: Countries -> Provinces -> Places =====
     public async Task<PublicDestinationsCatalogDto> GetPublicDestinationsAsync(CancellationToken cancellationToken = default)
     {

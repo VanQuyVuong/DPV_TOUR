@@ -10,6 +10,7 @@ public sealed record AdminProvinceWriteRequest(string CountryId, string? Code, s
 public sealed record AdminPlaceWriteRequest(string Name, string? ProvinceId, string? Address, string? Description, string? BannerImageUrl);
 public sealed record AdminSimpleCatalogWriteRequest(string Code, string Name, string? Description);
 public sealed record AdminQuickDepartureWriteRequest(DateTime StartDateUtc, int MaxSeats, decimal? AdultPrice, decimal? ChildPrice, decimal? InfantPrice);
+public sealed record AdminAssignDepartmentRequest(string DepartmentId, string Position, string? FullName);
 
 [ApiController]
 [Route("api/v1/admin/catalogs")]
@@ -132,6 +133,18 @@ public sealed class AdminCatalogCrudController(IAdminCatalogCrudRepository repos
     [HttpDelete("/api/v1/admin/tours/departures/{departureId}")]
     public async Task<IActionResult> DeleteDeparture([FromRoute] string departureId, CancellationToken ct = default) =>
         await repository.DeleteDepartureAsync(departureId, ct) ? NoContent() : NotFound();
+
+    [HttpPost("/api/v1/admin/accounts/{accountId}/department-assignment")]
+    public async Task<IActionResult> AssignStaffDepartment(
+        [FromRoute] string accountId,
+        [FromBody] AdminAssignDepartmentRequest request,
+        CancellationToken ct = default)
+    {
+        var actorId = User.FindFirst("sub")?.Value
+            ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        await repository.AssignStaffDepartmentAsync(accountId, request.DepartmentId, request.Position, request.FullName, actorId, ct);
+        return Ok(new { message = "Đã phân công phòng ban cho nhân sự thành công." });
+    }
 }
 
 [ApiController]
