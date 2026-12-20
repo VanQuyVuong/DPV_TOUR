@@ -19,9 +19,9 @@ public sealed record ProposeDepartmentTourOrDepartureCommand(
     int Nights,
     string? TourTypeId,
     string? DepartureCode,
-    DateTime StartDateUtc,
-    DateTime EndDateUtc,
-    int MaxCapacity,
+    DateTime? StartDateUtc,
+    DateTime? EndDateUtc,
+    int? MaxCapacity,
     decimal AdultPrice,
     decimal? ChildPrice,
     decimal? InfantPrice,
@@ -78,6 +78,21 @@ public sealed class ProposeDepartmentTourOrDepartureCommandHandler
         if (isExistingTour)
         {
             normalizedTourId = TourReviewValidators.ValidateObjectId(command.ExistingTourId!, "existingTourId");
+
+            if (!command.StartDateUtc.HasValue || command.StartDateUtc.Value == default)
+            {
+                errors["startDateUtc"] = ["Vui lòng chọn ngày khởi hành."];
+            }
+            if (!command.EndDateUtc.HasValue || command.EndDateUtc.Value == default ||
+                (command.StartDateUtc.HasValue && command.EndDateUtc.Value < command.StartDateUtc.Value))
+            {
+                errors["endDateUtc"] = ["Ngày kết thúc phải lớn hơn hoặc bằng ngày khởi hành."];
+            }
+            var cap = command.MaxCapacity ?? 0;
+            if (cap < 1 || cap > 500)
+            {
+                errors["maxCapacity"] = ["Số chỗ tối đa phải từ 1 đến 500."];
+            }
         }
         else
         {
@@ -97,20 +112,12 @@ public sealed class ProposeDepartmentTourOrDepartureCommandHandler
             {
                 errors["nights"] = ["Số đêm không hợp lệ."];
             }
+            if (command.MaxCapacity.HasValue && (command.MaxCapacity.Value < 1 || command.MaxCapacity.Value > 500))
+            {
+                errors["maxCapacity"] = ["Số khách tối đa phải từ 1 đến 500."];
+            }
         }
 
-        if (command.StartDateUtc == default)
-        {
-            errors["startDateUtc"] = ["Vui lòng chọn ngày khởi hành dự kiến."];
-        }
-        if (command.EndDateUtc == default || command.EndDateUtc < command.StartDateUtc)
-        {
-            errors["endDateUtc"] = ["Ngày kết thúc phải lớn hơn hoặc bằng ngày khởi hành."];
-        }
-        if (command.MaxCapacity < 1 || command.MaxCapacity > 500)
-        {
-            errors["maxCapacity"] = ["Số chỗ tối đa phải từ 1 đến 500."];
-        }
         if (command.AdultPrice <= 0)
         {
             errors["adultPrice"] = ["Giá người lớn phải lớn hơn 0."];
@@ -130,6 +137,14 @@ public sealed class ProposeDepartmentTourOrDepartureCommandHandler
         }
 
         var now = _dateTimeProvider.UtcNow;
+        DateTime? startDateUtc = isExistingTour && command.StartDateUtc.HasValue
+            ? DateTime.SpecifyKind(command.StartDateUtc.Value, DateTimeKind.Utc)
+            : null;
+        DateTime? endDateUtc = isExistingTour && command.EndDateUtc.HasValue
+            ? DateTime.SpecifyKind(command.EndDateUtc.Value, DateTimeKind.Utc)
+            : null;
+        var resolvedMaxCapacity = command.MaxCapacity ?? 25;
+
         var record = new CreateDepartmentProposalRecord(
             ExistingTourId: normalizedTourId,
             DepartmentId: departmentId,
@@ -137,17 +152,29 @@ public sealed class ProposeDepartmentTourOrDepartureCommandHandler
             TourName: string.IsNullOrWhiteSpace(command.TourName) ? null : command.TourName.Trim(),
             ShortDescription: string.IsNullOrWhiteSpace(command.ShortDescription) ? null : command.ShortDescription.Trim(),
             Description: string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim(),
-            Days: command.Days > 0 ? command.Days : Math.Max(1, (int)(command.EndDateUtc.Date - command.StartDateUtc.Date).TotalDays + 1),
-            Nights: command.Nights >= 0 ? command.Nights : Math.Max(0, (int)(command.EndDateUtc.Date - command.StartDateUtc.Date).TotalDays),
+            Days: command.Days > 0
+                ? command.Days
+                : (startDateUtc.HasValue && endDateUtc.HasValue
+                    ? Math.Max(1, (int)(endDateUtc.Value.Date - startDateUtc.Value.Date).TotalDays + 1)
+                    : 1),
+            Nights: command.Nights >= 0
+                ? command.Nights
+                : (startDateUtc.HasValue && endDateUtc.HasValue
+                    ? Math.Max(0, (int)(endDateUtc.Value.Date - startDateUtc.Value.Date).TotalDays)
+                    : 0),
             TourTypeId: string.IsNullOrWhiteSpace(command.TourTypeId) ? null : command.TourTypeId.Trim(),
-            DepartureCode: string.IsNullOrWhiteSpace(command.DepartureCode) ? null : command.DepartureCode.Trim().ToUpperInvariant(),
-            StartDateUtc: DateTime.SpecifyKind(command.StartDateUtc, DateTimeKind.Utc),
-            EndDateUtc: DateTime.SpecifyKind(command.EndDateUtc, DateTimeKind.Utc),
-            MaxCapacity: command.MaxCapacity,
+            DepartureCode: isExistingTour && !string.IsNullOrWhiteSpace(command.DepartureCode)
+                ? command.DepartureCode.Trim().ToUpperInvariant()
+                : null,
+            StartDateUtc: startDateUtc,
+            EndDateUtc: endDateUtc,
+            MaxCapacity: resolvedMaxCapacity,
             AdultPrice: command.AdultPrice,
             ChildPrice: command.ChildPrice,
             InfantPrice: command.InfantPrice,
-            ProposedGuideStaffId: string.IsNullOrWhiteSpace(command.ProposedGuideStaffId) ? null : command.ProposedGuideStaffId.Trim(),
+            ProposedGuideStaffId: isExistingTour && !string.IsNullOrWhiteSpace(command.ProposedGuideStaffId)
+                ? command.ProposedGuideStaffId.Trim()
+                : null,
             Note: string.IsNullOrWhiteSpace(command.Note) ? null : command.Note.Trim(),
             CreatedByStaffProfileId: scope.StaffProfileId,
             CreatedAtUtc: now);
@@ -162,7 +189,7 @@ public sealed class ProposeDepartmentTourOrDepartureCommandHandler
                 new SystemAuditLog(
                     id: auditLogId,
                     actorAccountId: scope.AccountId,
-                    action: isExistingTour ? "PROPOSE_DEPARTURE" : "PROPOSE_TOUR",
+                    action: isExistingTour ? ManagerRules.ActionCreateDeparture : "PROPOSE_TOUR",
                     tableName: isExistingTour ? ManagerRules.DepartureResourceType : ManagerRules.TourResourceType,
                     recordId: isExistingTour ? (created.DepartureId ?? created.TourId) : created.TourId,
                     oldData: null,
@@ -174,7 +201,7 @@ public sealed class ProposeDepartmentTourOrDepartureCommandHandler
                         ["ma_dot"] = created.DepartureCode,
                         ["trang_thai_tour"] = created.TourStatus,
                         ["trang_thai_dot"] = created.DepartureStatus,
-                        ["hdv_de_xuat"] = created.ProposedGuideName
+                        ["hdv_phu_trach"] = created.ProposedGuideName
                     },
                     ipAddress: command.IpAddress,
                     createdAtUtc: now,
@@ -188,8 +215,8 @@ public sealed class ProposeDepartmentTourOrDepartureCommandHandler
         }, cancellationToken);
 
         var message = isExistingTour
-            ? $"Đã gửi đề xuất mở thêm đợt khởi hành {persisted.DepartureCode} cho tour {persisted.TourName}. Chờ Quản lý tổng / Admin duyệt mở bán."
-            : $"Đã gửi đề xuất mở tour mới {persisted.TourCode} ({persisted.TourName}) kèm đợt khởi hành {persisted.DepartureCode}. Chờ Quản lý tổng / Admin duyệt.";
+            ? $"Đã tạo và mở bán đợt khởi hành {persisted.DepartureCode} cho tour {persisted.TourName} (không cần duyệt lại)."
+            : $"Đã gửi đề xuất mở tour mới {persisted.TourCode} ({persisted.TourName}) chờ Quản lý tổng / Admin duyệt. Sau khi tour được duyệt, bạn có thể tự tạo đợt khởi hành ngay.";
 
         return new DepartmentProposalResultDto(
             ProposalType: persisted.ProposalType,

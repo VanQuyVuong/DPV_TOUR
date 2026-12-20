@@ -512,42 +512,16 @@ public sealed class DepartmentHeadOperationsRepository : IDepartmentHeadOperatio
         var banOid = ObjectId.Parse(record.DepartmentId);
         var creatorStaffOid = ObjectId.Parse(record.CreatedByStaffProfileId);
 
-        ObjectId tourOid;
-        string tourCode;
-        string tourName;
-        string tourStatus;
-        string proposalType;
-
-        if (!string.IsNullOrWhiteSpace(record.ExistingTourId))
-        {
-            tourOid = ObjectId.Parse(record.ExistingTourId);
-            var existingTour = await Tours
-                .Find(Builders<ManagerTourDocument>.Filter.And(
-                    Builders<ManagerTourDocument>.Filter.Eq(x => x.Id, tourOid),
-                    Builders<ManagerTourDocument>.Filter.Eq(x => x.BanId, banOid)))
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (existingTour is null)
-            {
-                throw new NotFoundAppException(
-                    "TOUR_NOT_FOUND",
-                    "Không tìm thấy tour trong phạm vi phòng ban được phân công.");
-            }
-
-            tourCode = existingTour.MaTour;
-            tourName = existingTour.TenTour;
-            tourStatus = existingTour.TrangThai;
-            proposalType = "PROPOSE_DEPARTURE";
-        }
-        else
+        // Mode 1: Propose a NEW TOUR only (CHO_DUYET). Do NOT create any departure before the tour is approved!
+        if (string.IsNullOrWhiteSpace(record.ExistingTourId))
         {
             if (string.IsNullOrWhiteSpace(record.TourTypeId) || !ObjectId.TryParse(record.TourTypeId, out var tourTypeOid))
             {
                 throw new BadRequestAppException("TOUR_TYPE_INVALID", "Loại tour không hợp lệ.");
             }
 
-            tourCode = string.IsNullOrWhiteSpace(record.TourCode)
-                ? $"TOUR-{record.CreatedAtUtc:yyMMdd}-{Guid.NewGuid().ToString("N")[..4].ToUpperInvariant()}"
+            var tourCode = string.IsNullOrWhiteSpace(record.TourCode)
+                ? await GenerateNextTourCodeAsync(session, cancellationToken)
                 : record.TourCode;
 
             var codeExists = await Tours.CountDocumentsAsync(
@@ -558,10 +532,9 @@ public sealed class DepartmentHeadOperationsRepository : IDepartmentHeadOperatio
                 throw new ConflictAppException("TOUR_CODE_EXISTS", $"Mã tour '{tourCode}' đã tồn tại.");
             }
 
-            tourOid = ObjectId.GenerateNewId();
-            tourName = record.TourName!;
-            tourStatus = ManagerRules.TourStatusPendingReview;
-            proposalType = "PROPOSE_TOUR";
+            var tourOid = ObjectId.GenerateNewId();
+            var tourName = record.TourName!;
+            var tourStatus = ManagerRules.TourStatusPendingReview;
 
             var newTour = new ManagerTourDocument
             {
@@ -592,12 +565,53 @@ public sealed class DepartmentHeadOperationsRepository : IDepartmentHeadOperatio
             {
                 await Tours.InsertOneAsync(newTour, cancellationToken: cancellationToken);
             }
+
+            return new DepartmentProposalPersistenceResult(
+                ProposalType: "PROPOSE_TOUR",
+                TourId: tourOid.ToString(),
+                TourCode: tourCode,
+                TourName: tourName,
+                TourStatus: tourStatus,
+                DepartureId: null,
+                DepartureCode: null,
+                DepartureStatus: null,
+                ProposedGuideName: null);
         }
 
-        // Create proposed departure (MOI_TAO = chờ Quản lý tổng / Admin mở bán)
+        // Mode 2: Create & open a departure directly for an ALREADY APPROVED tour (DA_DUYET or CONG_KHAI)
+        var existingTourOid = ObjectId.Parse(record.ExistingTourId);
+        var existingTour = await Tours
+            .Find(Builders<ManagerTourDocument>.Filter.And(
+                Builders<ManagerTourDocument>.Filter.Eq(x => x.Id, existingTourOid),
+                Builders<ManagerTourDocument>.Filter.Eq(x => x.BanId, banOid)))
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (existingTour is null)
+        {
+            throw new NotFoundAppException(
+                "TOUR_NOT_FOUND",
+                "Không tìm thấy tour trong phạm vi phòng ban được phân công.");
+        }
+
+        var isApprovedOrPublished =
+            string.Equals(existingTour.TrangThai, ManagerRules.TourStatusApproved, StringComparison.Ordinal) ||
+            string.Equals(existingTour.TrangThai, ManagerRules.TourStatusPublished, StringComparison.Ordinal);
+
+        if (!isApprovedOrPublished)
+        {
+            throw new ConflictAppException(
+                "TOUR_NOT_APPROVED",
+                "Tour chưa được duyệt hoặc đã ngừng bán, không thể tạo đợt khởi hành. Vui lòng chờ Quản lý tổng / Admin duyệt tour trước.");
+        }
+
+        var startDateUtc = record.StartDateUtc
+            ?? throw new BadRequestAppException("START_DATE_REQUIRED", "Vui lòng chọn ngày khởi hành.");
+        var endDateUtc = record.EndDateUtc
+            ?? throw new BadRequestAppException("END_DATE_REQUIRED", "Vui lòng chọn ngày kết thúc.");
+
         var depOid = ObjectId.GenerateNewId();
         var depCode = string.IsNullOrWhiteSpace(record.DepartureCode)
-            ? $"{tourCode}-{record.StartDateUtc:yyMMdd}-{Guid.NewGuid().ToString("N")[..3].ToUpperInvariant()}"
+            ? $"{existingTour.MaTour}-{startDateUtc:yyMMdd}-{Guid.NewGuid().ToString("N")[..3].ToUpperInvariant()}"
             : record.DepartureCode;
 
         var depExists = await Departures.CountDocumentsAsync(
@@ -611,16 +625,16 @@ public sealed class DepartmentHeadOperationsRepository : IDepartmentHeadOperatio
         var depDoc = new ManagerDotKhoiHanhDocument
         {
             Id = depOid,
-            TourId = tourOid,
+            TourId = existingTourOid,
             MaDot = depCode,
-            NgayKhoiHanh = record.StartDateUtc,
-            NgayKetThuc = record.EndDateUtc,
+            NgayKhoiHanh = startDateUtc,
+            NgayKetThuc = endDateUtc,
             SoChoToiDa = record.MaxCapacity,
             SoChoDaDat = 0,
             GiaNguoiLon = record.AdultPrice,
             GiaTreEm = record.ChildPrice,
             GiaEmBe = record.InfantPrice,
-            TrangThai = ManagerRules.DepartureStatusCreated,
+            TrangThai = ManagerRules.DepartureStatusOpen,
             NgayTao = record.CreatedAtUtc
         };
 
@@ -631,6 +645,25 @@ public sealed class DepartmentHeadOperationsRepository : IDepartmentHeadOperatio
         else
         {
             await Departures.InsertOneAsync(depDoc, cancellationToken: cancellationToken);
+        }
+
+        // Auto-publish DA_DUYET tour to CONG_KHAI so the opened departure is immediately bookable on Customer Web
+        var finalTourStatus = existingTour.TrangThai;
+        if (string.Equals(existingTour.TrangThai, ManagerRules.TourStatusApproved, StringComparison.Ordinal))
+        {
+            var tourUpdate = Builders<ManagerTourDocument>.Update
+                .Set(x => x.TrangThai, ManagerRules.TourStatusPublished);
+
+            if (session is not null)
+            {
+                await Tours.UpdateOneAsync(session, x => x.Id == existingTourOid, tourUpdate, cancellationToken: cancellationToken);
+            }
+            else
+            {
+                await Tours.UpdateOneAsync(x => x.Id == existingTourOid, tourUpdate, cancellationToken: cancellationToken);
+            }
+
+            finalTourStatus = ManagerRules.TourStatusPublished;
         }
 
         string? proposedGuideName = null;
@@ -653,8 +686,8 @@ public sealed class DepartmentHeadOperationsRepository : IDepartmentHeadOperatio
                     NgayPhanCong = record.CreatedAtUtc,
                     TrangThai = ManagerRules.GuideAssignmentAssigned,
                     GhiChu = string.IsNullOrWhiteSpace(record.Note)
-                        ? "Đề xuất bởi Trưởng ban"
-                        : $"Đề xuất bởi Trưởng ban: {record.Note}"
+                        ? "Phân công bởi Trưởng ban"
+                        : $"Phân công bởi Trưởng ban: {record.Note}"
                 };
 
                 if (session is not null)
@@ -669,15 +702,36 @@ public sealed class DepartmentHeadOperationsRepository : IDepartmentHeadOperatio
         }
 
         return new DepartmentProposalPersistenceResult(
-            ProposalType: proposalType,
-            TourId: tourOid.ToString(),
-            TourCode: tourCode,
-            TourName: tourName,
-            TourStatus: tourStatus,
+            ProposalType: "CREATE_DEPARTURE",
+            TourId: existingTourOid.ToString(),
+            TourCode: existingTour.MaTour,
+            TourName: existingTour.TenTour,
+            TourStatus: finalTourStatus,
             DepartureId: depOid.ToString(),
             DepartureCode: depCode,
-            DepartureStatus: ManagerRules.DepartureStatusCreated,
+            DepartureStatus: ManagerRules.DepartureStatusOpen,
             ProposedGuideName: proposedGuideName);
+    }
+
+    private async Task<string> GenerateNextTourCodeAsync(IClientSessionHandle? session, CancellationToken cancellationToken)
+    {
+        var counters = _context.Database.GetCollection<BsonDocument>("COUNTERS");
+        var filter = Builders<BsonDocument>.Filter.Eq("_id", "TOUR_CODE");
+        var update = Builders<BsonDocument>.Update.Inc("seq", 1L);
+        var options = new FindOneAndUpdateOptions<BsonDocument> { IsUpsert = true, ReturnDocument = ReturnDocument.After };
+
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var counter = session is null
+                ? await counters.FindOneAndUpdateAsync(filter, update, options, cancellationToken)
+                : await counters.FindOneAndUpdateAsync(session, filter, update, options, cancellationToken);
+            var seq = counter.GetValue("seq", 1L).ToInt64();
+            var candidate = $"DPV-TOUR-{seq:D5}";
+            var exists = await Tours.Find(x => x.MaTour == candidate).AnyAsync(cancellationToken);
+            if (!exists) return candidate;
+        }
+
+        return $"DPV-TOUR-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
     }
 
     private static DepartmentHeadAnalyticsDto EmptyAnalytics(DateTime utcNow)
