@@ -38,8 +38,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 min-h-0 flex items-center justify-center px-4 py-3 lg:py-4">
-        <div className="w-full max-w-5xl">{children}</div>
+      <main className="flex-1 min-h-0 flex items-center justify-center px-4 py-2 overflow-hidden">
+        <div className="w-full max-w-5xl lg:scale-[0.88] origin-center">{children}</div>
       </main>
 
       {/* Footer */}

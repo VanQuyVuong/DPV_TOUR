@@ -60,7 +60,7 @@ export function AuthStepProgress({
         return (
           <li
             key={label}
-            className={`rounded-xl border px-2 py-2 font-semibold truncate ${
+            className={`rounded-xl border px-2 py-1.5 font-semibold truncate ${
               active
                 ? "border-blue-600 bg-blue-50 text-blue-800"
                 : done
@@ -124,15 +124,15 @@ export function AuthSplitCard({
     <div className="dpv-fade-up rounded-3xl border border-slate-200 bg-white shadow-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12">
       {sidePosition === "left" ? (
         <>
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between dpv-sky-animated bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 p-6 text-white">
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between dpv-sky-animated bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 p-5 text-white">
             {sidePanel}
           </div>
-          <div className="lg:col-span-7 p-5 sm:p-6 lg:p-7 flex flex-col justify-center">{children}</div>
+          <div className="lg:col-span-7 p-4 sm:p-5 flex flex-col justify-center">{children}</div>
         </>
       ) : (
         <>
-          <div className="lg:col-span-7 p-5 sm:p-6 lg:p-7 flex flex-col justify-center">{children}</div>
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between dpv-sky-animated bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 p-6 text-white">
+          <div className="lg:col-span-7 p-4 sm:p-5 flex flex-col justify-center">{children}</div>
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between dpv-sky-animated bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 p-5 text-white">
             {sidePanel}
           </div>
         </>

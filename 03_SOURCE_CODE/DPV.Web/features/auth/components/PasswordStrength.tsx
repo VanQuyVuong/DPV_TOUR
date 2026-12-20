@@ -16,7 +16,7 @@ export function PasswordStrength({ rules }: { rules: PasswordRulesStatus }) {
   const meta = LEVEL_META[rules.level];
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2">
+    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-2 space-y-1.5">
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="font-semibold text-slate-600">Độ mạnh mật khẩu (mô phỏng UI):</span>
         <span className={`font-bold ${meta.textClass}`}>{meta.label}</span>

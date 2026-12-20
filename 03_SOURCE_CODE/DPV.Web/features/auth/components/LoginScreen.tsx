@@ -1,3 +1,7 @@
+/*
+ * From Uiverse.io by Yaya12085 - https://uiverse.io/Yaya12085/short-turtle-53
+ * MIT License, Copyright (c) Yaya12085 (Yaya Mohamed)
+ */
 "use client";
 
 import Link from "next/link";
@@ -21,14 +25,14 @@ import {
 } from "../services/auth.validation";
 import { AuthAlertBanner, AuthSplitCard } from "./AuthCard";
 import { AuthTravelShowcase } from "./AuthTravelShowcase";
-import { FormField } from "./FormField";
-import { PasswordInput } from "./PasswordInput";
+import { UiverseAuthStyles } from "./UiverseAuthStyles";
 
 export function LoginScreen() {
   const router = useRouter();
 
   const [username, setUsername] = useState(() => getRememberedUsername());
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberUsername, setRememberUsername] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<UsernameLoginFieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -109,13 +113,12 @@ export function LoginScreen() {
       sidePosition="left"
       sidePanel={<AuthTravelShowcase variant="login" />}
     >
-      <div className="max-w-md mx-auto space-y-5">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">Đăng nhập hệ thống DPV</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Nhập tên đăng nhập và mật khẩu để tiếp tục.
-          </p>
-        </div>
+      <UiverseAuthStyles />
+      <form onSubmit={handleSubmit} className="dpv-uiverse-form" noValidate>
+        <p className="dpv-uiverse-title">Đăng nhập</p>
+        <p className="dpv-uiverse-message">
+          Đăng nhập hệ thống DPV để tiếp tục trải nghiệm và quản lý hành trình.
+        </p>
 
         {errorMessage ? (
           <AuthAlertBanner tone="ERROR" title="Đăng nhập không thành công" message={errorMessage} />
@@ -125,16 +128,13 @@ export function LoginScreen() {
           <AuthAlertBanner tone="SUCCESS" title="Xác thực thành công" message={successMessage} />
         ) : null}
 
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <FormField
-            id="login-username"
-            label="Tên đăng nhập"
-            required
-            error={fieldErrors.username}
-          >
+        <div className="dpv-uiverse-field">
+          <label className="dpv-uiverse-label" htmlFor="login-username">
             <input
               id="login-username"
               type="text"
+              required
+              placeholder=" "
               autoComplete="username"
               value={username}
               disabled={isSubmitting}
@@ -146,67 +146,79 @@ export function LoginScreen() {
                 }
                 if (errorMessage) setErrorMessage("");
               }}
-              placeholder="Nhập tên đăng nhập (VD: khachhang01)"
-              className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none disabled:opacity-60 ${
-                fieldErrors.username
-                  ? "border-red-300 bg-red-50/40 focus:border-red-500"
-                  : "border-slate-200 bg-slate-50 focus:border-blue-500"
-              }`}
+              className={`dpv-uiverse-input ${fieldErrors.username ? "dpv-uiverse-input-error" : ""}`}
             />
-          </FormField>
+            <span className="dpv-uiverse-span">Tên đăng nhập</span>
+          </label>
+          {fieldErrors.username ? (
+            <p role="alert" className="text-xs font-medium text-red-600">
+              {fieldErrors.username}
+            </p>
+          ) : null}
+        </div>
 
-          <FormField
-            id="login-password"
-            label="Mật khẩu"
-            required
-            error={fieldErrors.password}
-          >
-            <PasswordInput
+        <div className="dpv-uiverse-field">
+          <label className="dpv-uiverse-label" htmlFor="login-password">
+            <input
               id="login-password"
+              type={showPassword ? "text" : "password"}
+              required
+              placeholder=" "
+              autoComplete="current-password"
               value={password}
-              onChange={(val) => {
-                setPassword(val);
+              disabled={isSubmitting}
+              aria-invalid={Boolean(fieldErrors.password)}
+              onChange={(e) => {
+                setPassword(e.target.value);
                 if (fieldErrors.password) {
                   setFieldErrors((prev) => ({ ...prev, password: undefined }));
                 }
                 if (errorMessage) setErrorMessage("");
               }}
-              placeholder="Nhập mật khẩu của bạn"
-              autoComplete="current-password"
-              disabled={isSubmitting}
-              hasError={Boolean(fieldErrors.password)}
+              className={`dpv-uiverse-input dpv-uiverse-input-toggle ${
+                fieldErrors.password ? "dpv-uiverse-input-error" : ""
+              }`}
             />
-          </FormField>
+            <span className="dpv-uiverse-span">Mật khẩu</span>
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              disabled={isSubmitting}
+              className="dpv-uiverse-pwd-btn"
+              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            >
+              {showPassword ? "Ẩn" : "Hiện"}
+            </button>
+          </label>
+          {fieldErrors.password ? (
+            <p role="alert" className="text-xs font-medium text-red-600">
+              {fieldErrors.password}
+            </p>
+          ) : null}
+        </div>
 
-          <div className="flex items-center justify-between gap-2">
-            <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={rememberUsername}
-                disabled={isSubmitting}
-                onChange={(e) => setRememberUsername(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600"
-              />
-              Ghi nhớ tên đăng nhập
-            </label>
-          </div>
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={rememberUsername}
+              disabled={isSubmitting}
+              onChange={(e) => setRememberUsername(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-blue-600"
+            />
+            Ghi nhớ tên đăng nhập
+          </label>
+        </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="dpv-btn w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
-          </button>
-        </form>
+        <button type="submit" disabled={isSubmitting} className="dpv-uiverse-submit">
+          {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
+        </button>
 
-        <p className="text-center text-sm text-slate-600">
+        <p className="dpv-uiverse-signin">
           Chưa có tài khoản Khách hàng?{" "}
-          <Link href="/auth/register" className="font-bold text-blue-700 hover:underline">
-            Đăng ký ngay →
-          </Link>
+          <Link href="/auth/register">Đăng ký ngay</Link>
         </p>
-      </div>
+      </form>
     </AuthSplitCard>
   );
 }
