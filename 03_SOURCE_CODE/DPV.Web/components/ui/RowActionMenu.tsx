@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export interface RowActionItem {
   label: string;
@@ -54,13 +55,13 @@ export function RowActionMenu({
     e.stopPropagation();
     if (!open && btnRef.current) {
       const rect = btnRef.current.getBoundingClientRect();
-      const menuWidth = 188;
-      const estimatedHeight = items.length * 38 + 16;
+      const menuWidth = 196;
+      const estimatedHeight = items.length * 40 + 16;
       const spaceBelow = window.innerHeight - rect.bottom;
       const top =
         spaceBelow < estimatedHeight && rect.top > estimatedHeight
-          ? rect.top - estimatedHeight - 4
-          : rect.bottom + 4;
+          ? Math.max(8, rect.top - estimatedHeight - 6)
+          : Math.min(window.innerHeight - estimatedHeight - 8, rect.bottom + 6);
       const left = Math.max(12, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12));
       setMenuPos({ top, left });
     }
@@ -82,6 +83,41 @@ export function RowActionMenu({
     }
   };
 
+  const menuPortal =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={menuRef}
+            style={{ top: menuPos.top, left: menuPos.left }}
+            onClick={(e) => e.stopPropagation()}
+            className="dpv-scale-in fixed z-[9999] w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl shadow-slate-900/20"
+          >
+            {items.map((item, idx) => (
+              <button
+                key={idx}
+                type="button"
+                disabled={item.disabled}
+                title={item.title}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                  item.onClick();
+                }}
+                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                  item.disabled
+                    ? "text-slate-300 cursor-not-allowed"
+                    : `${toneClass(item.tone)} cursor-pointer`
+                }`}
+              >
+                {item.icon ? <span className="text-sm">{item.icon}</span> : null}
+                <span className="truncate">{item.label}</span>
+              </button>
+            ))}
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
     <div className="inline-block" onClick={(e) => e.stopPropagation()}>
       <button
@@ -90,7 +126,11 @@ export function RowActionMenu({
         aria-label={ariaLabel}
         aria-expanded={open}
         onClick={toggle}
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-sky-50 hover:text-blue-700 transition-colors cursor-pointer"
+        className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+          open
+            ? "border-blue-400 bg-blue-50 text-blue-700"
+            : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-sky-50 hover:text-blue-700"
+        }`}
       >
         <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
           <circle cx="10" cy="4" r="1.7" />
@@ -98,36 +138,7 @@ export function RowActionMenu({
           <circle cx="10" cy="16" r="1.7" />
         </svg>
       </button>
-
-      {open ? (
-        <div
-          ref={menuRef}
-          style={{ top: menuPos.top, left: menuPos.left }}
-          className="dpv-scale-in fixed z-[90] w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10"
-        >
-          {items.map((item, idx) => (
-            <button
-              key={idx}
-              type="button"
-              disabled={item.disabled}
-              title={item.title}
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpen(false);
-                item.onClick();
-              }}
-              className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors ${
-                item.disabled
-                  ? "text-slate-300 cursor-not-allowed"
-                  : `${toneClass(item.tone)} cursor-pointer`
-              }`}
-            >
-              {item.icon ? <span className="text-sm">{item.icon}</span> : null}
-              <span className="truncate">{item.label}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {menuPortal}
     </div>
   );
 }

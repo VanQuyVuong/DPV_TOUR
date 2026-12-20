@@ -16,6 +16,7 @@ import { AdminTourDetailModal } from "./AdminTourDetailModal";
 import { AdminTourEditorModal } from "./AdminTourEditorModal";
 
 const STATUSES = ["", "NHAP", "CHO_DUYET", "DA_DUYET", "TU_CHOI", "CONG_KHAI", "NGUNG_BAN"];
+const DEP_PAGE_SIZE = 6;
 
 function formatDateVi(iso: string): string {
   const d = new Date(iso);
@@ -39,10 +40,11 @@ export function AdminToursView() {
   const [editorTourId, setEditorTourId] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
 
-  // Expandable departure dropdown per tour
+  // Expandable departure dropdown per tour (with pagination: 6 per page)
   const [expandedTourIds, setExpandedTourIds] = useState<Record<string, boolean>>({});
   const [tourDetailsCache, setTourDetailsCache] = useState<Record<string, AdminTourDetail>>({});
   const [loadingDetailIds, setLoadingDetailIds] = useState<Record<string, boolean>>({});
+  const [depPages, setDepPages] = useState<Record<string, number>>({});
 
   // Quick Open Departure Modal
   const [depTarget, setDepTarget] = useState<{
@@ -236,7 +238,7 @@ export function AdminToursView() {
           <p className="text-xs font-bold uppercase tracking-wider text-blue-600">ADM-06 · Vận hành nội bộ</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Quản lý tour &amp; Đợt khởi hành</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Bấm vào cột <strong>Đợt mở ▾</strong> của bất kỳ tour nào để thả xuống toàn bộ danh sách đợt khởi hành (đã tạo &amp; từng tạo) để xem chi tiết hoặc xóa.
+            Bấm vào <strong>bất kỳ vị trí nào trên dòng tour</strong> để thả xuống danh sách đợt khởi hành (6 đợt/trang). Bấm nút <strong>⋮</strong> để xem chi tiết, sửa hoặc xóa tour.
           </p>
         </div>
         <div className="flex gap-2">
@@ -259,47 +261,55 @@ export function AdminToursView() {
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
           <div className="border-b border-slate-100 px-4 py-3 text-sm text-slate-600">{data.totalCount} tour</div>
           <div className="overflow-x-auto"><table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Tour</th><th className="px-4 py-3">Thời lượng</th><th className="px-4 py-3">Giá từ</th><th className="px-4 py-3">Đợt mở (bấm xem)</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3 text-right">Thao tác</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Tour</th><th className="px-2.5 py-3 whitespace-nowrap">Thời lượng</th><th className="px-2.5 py-3 whitespace-nowrap">Giá từ</th><th className="px-2.5 py-3 whitespace-nowrap">Đợt mở</th><th className="px-2.5 py-3 whitespace-nowrap">Trạng thái</th><th className="px-3 py-3 text-right whitespace-nowrap">Thao tác</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {data.items.map((tour) => {
                 const isExpanded = Boolean(expandedTourIds[tour.id]);
                 const detail = tourDetailsCache[tour.id];
                 const detailLoading = Boolean(loadingDetailIds[tour.id]);
+                const allDeps = detail?.departuresSummary ?? [];
+                const depPage = depPages[tour.id] ?? 1;
+                const depTotalPages = Math.max(1, Math.ceil(allDeps.length / DEP_PAGE_SIZE));
+                const safeDepPage = Math.min(depPage, depTotalPages);
+                const visibleDeps = allDeps.slice(
+                  (safeDepPage - 1) * DEP_PAGE_SIZE,
+                  safeDepPage * DEP_PAGE_SIZE
+                );
                 return (
                   <Fragment key={tour.id}>
                     <tr
-                      onClick={() => setSelectedTourId(tour.id)}
-                      className="dpv-row-hover cursor-pointer hover:bg-sky-50/60 transition-colors"
+                      onClick={() => toggleExpandTour(tour.id)}
+                      className={`dpv-row-hover cursor-pointer transition-colors ${
+                        isExpanded ? "bg-sky-50/80" : "hover:bg-sky-50/60"
+                      }`}
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg">
+                          <div className="h-13 w-18 shrink-0 overflow-hidden rounded-lg">
                             <TourMediaImage src={tour.coverImageUrl} alt={tour.name} fallbackTitle={tour.name} />
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <strong className="text-slate-900">{tour.name}</strong>
                             <div className="text-xs font-mono text-blue-700">{tour.code}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">{tour.days}N{tour.nights}Đ</td>
-                      <td className="px-4 py-3 font-semibold text-slate-900">{formatVnd(tour.adultPrice)}</td>
-                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => toggleExpandTour(tour.id)}
-                          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                      <td className="px-2.5 py-3 whitespace-nowrap text-xs font-medium text-slate-700">{tour.days}N{tour.nights}Đ</td>
+                      <td className="px-2.5 py-3 whitespace-nowrap text-xs font-bold text-slate-900">{formatVnd(tour.adultPrice)}</td>
+                      <td className="px-2.5 py-3 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
                             tour.openDepartureCount > 0
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                              : "bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : "bg-amber-50 text-amber-700 border border-amber-200"
                           }`}
                         >
                           <span>{tour.openDepartureCount} đợt</span>
                           <span>{isExpanded ? "▲" : "▾"}</span>
-                        </button>
+                        </span>
                       </td>
-                      <td className="px-4 py-3"><TourStatusBadge status={tour.status} /></td>
-                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-2.5 py-3 whitespace-nowrap"><TourStatusBadge status={tour.status} /></td>
+                      <td className="px-3 py-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
                           {tour.status === "CHO_DUYET" ? (
                             <button
@@ -399,7 +409,7 @@ export function AdminToursView() {
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-slate-100">
-                                    {detail.departuresSummary.map((dep) => {
+                                    {visibleDeps.map((dep) => {
                                       const isPast = new Date(dep.startDateUtc).getTime() < Date.now();
                                       return (
                                         <tr key={dep.departureId} className={isPast ? "opacity-60" : ""}>
@@ -437,7 +447,7 @@ export function AdminToursView() {
                                               </button>
                                               <button
                                                 type="button"
-                                                onClick={() => void handleDeleteDeparture(tour.id, dep.departureId, dep.code)}
+                                                onClick={() => handleDeleteDeparture(tour.id, dep.departureId, dep.code)}
                                                 className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
                                               >
                                                 Xóa đợt
@@ -451,6 +461,31 @@ export function AdminToursView() {
                                 </table>
                               </div>
                             )}
+                            {depTotalPages > 1 ? (
+                              <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-600">
+                                <span>
+                                  Đợt trang <strong>{safeDepPage}</strong> / <strong>{depTotalPages}</strong> (tối đa {DEP_PAGE_SIZE} đợt/trang)
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={safeDepPage <= 1}
+                                    onClick={() => setDepPages((p) => ({ ...p, [tour.id]: Math.max(1, safeDepPage - 1) }))}
+                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                                  >
+                                    ← Trước
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={safeDepPage >= depTotalPages}
+                                    onClick={() => setDepPages((p) => ({ ...p, [tour.id]: Math.min(depTotalPages, safeDepPage + 1) }))}
+                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                                  >
+                                    Sau →
+                                  </button>
+                                </div>
+                              </div>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
