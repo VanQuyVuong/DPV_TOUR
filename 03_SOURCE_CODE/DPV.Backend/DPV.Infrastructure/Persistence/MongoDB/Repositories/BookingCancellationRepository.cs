@@ -40,7 +40,7 @@ public sealed class BookingCancellationRepository(MongoDbContext context) : IBoo
         var actorOid = ObjectId.Parse(input.ActorAccountId);
         var session = MongoTransactionContext.CurrentSession;
 
-        // 1. Update BOOKING status & cancellation fields
+        // 1. Update BOOKING status to DA_HUY (preserve Schema V2 payment_status enum!)
         var bookingUpdate = Builders<BsonDocument>.Update
             .Set("trang_thai", "DA_HUY")
             .Set("ly_do_huy", input.Reason)
@@ -49,11 +49,6 @@ public sealed class BookingCancellationRepository(MongoDbContext context) : IBoo
             .Set("so_tien_hoan", new BsonDecimal128(input.RefundAmount))
             .Set("phan_tram_phi_huy", input.FeePercent)
             .Set("phan_tram_hoan_tien", input.RefundPercent);
-
-        if (input.IsPaid)
-        {
-            bookingUpdate = bookingUpdate.Set("payment_status", "CHO_HOAN_TIEN");
-        }
 
         var bookingFilter = Builders<BsonDocument>.Filter.Eq("_id", bookingOid);
         if (session is not null)
@@ -87,19 +82,24 @@ public sealed class BookingCancellationRepository(MongoDbContext context) : IBoo
                 await Departures.UpdateOneAsync(depFilter, depUpdate, cancellationToken: cancellationToken);
         }
 
-        // 3. Insert refund record into HOAN_TIEN if paid & refund > 0
+        // 3. Insert refund record into HOAN_TIEN (exact Schema V2 required fields: booking_id, so_tien, trang_thai, thoi_gian_tao)
         if (input.IsPaid && input.RefundAmount > 0m)
         {
             var refundDoc = new BsonDocument
             {
                 ["_id"] = ObjectId.GenerateNewId(),
                 ["booking_id"] = bookingOid,
-                ["so_tien_hoan"] = new BsonDecimal128(input.RefundAmount),
-                ["phi_huy"] = new BsonDecimal128(input.FeeAmount),
-                ["phan_tram_hoan"] = input.RefundPercent,
+                ["huy_booking_id"] = BsonNull.Value,
+                ["so_tien"] = new BsonDecimal128(input.RefundAmount),
                 ["ly_do"] = input.Reason,
                 ["trang_thai"] = "CHO_XU_LY",
-                ["ngay_tao"] = input.CancelledAtUtc
+                ["nguoi_xu_ly_id"] = BsonNull.Value,
+                ["thoi_gian_tao"] = input.CancelledAtUtc,
+                ["thoi_gian_hoan"] = BsonNull.Value,
+                ["ma_giao_dich_hoan"] = BsonNull.Value,
+                ["ghi_chu"] = $"Phí hủy {input.FeePercent}% ({input.FeeAmount:N0} VND) — Hoàn {input.RefundPercent}%",
+                ["thanh_toan_id"] = BsonNull.Value,
+                ["idempotency_key"] = $"REFUND-{input.BookingCode}-{input.CancelledAtUtc:yyyyMMddHHmmss}"
             };
 
             if (session is not null)
@@ -108,23 +108,29 @@ public sealed class BookingCancellationRepository(MongoDbContext context) : IBoo
                 await Refunds.InsertOneAsync(refundDoc, cancellationToken: cancellationToken);
         }
 
-        // 4. Write audit log in NHAT_KY_HE_THONG
+        // 4. Write audit log in NHAT_KY_HE_THONG (exact Schema V2 field names)
         var auditDoc = new BsonDocument
         {
             ["_id"] = ObjectId.GenerateNewId(),
             ["tai_khoan_id"] = actorOid,
             ["hanh_dong"] = "CANCEL_BOOKING",
-            ["bang_tac_dong"] = MongoCollectionNames.Booking,
-            ["ban_ghi_id"] = bookingOid,
+            ["ten_bang"] = MongoCollectionNames.Booking,
+            ["id_ban_ghi"] = bookingOid,
+            ["du_lieu_cu"] = BsonNull.Value,
             ["du_lieu_moi"] = new BsonDocument
             {
                 ["ma_booking"] = input.BookingCode,
                 ["trang_thai"] = "DA_HUY",
-                ["phi_huy"] = input.FeeAmount,
-                ["so_tien_hoan"] = input.RefundAmount,
+                ["phi_huy"] = new BsonDecimal128(input.FeeAmount),
+                ["so_tien_hoan"] = new BsonDecimal128(input.RefundAmount),
                 ["ly_do_huy"] = input.Reason
             },
-            ["ngay_tao"] = input.CancelledAtUtc
+            ["dia_chi_ip"] = BsonNull.Value,
+            ["ngay_tao"] = input.CancelledAtUtc,
+            ["resource_type"] = "BOOKING",
+            ["resource_id"] = bookingOid,
+            ["ket_qua"] = "THANH_CONG",
+            ["correlation_id"] = BsonNull.Value
         };
 
         if (session is not null)

@@ -203,7 +203,7 @@ public sealed class CancelMyBookingCommandHandler(
             booking.Id,
             booking.Code,
             "DA_HUY",
-            isPaid ? "CHO_HOAN_TIEN" : booking.PaymentStatus,
+            booking.PaymentStatus,
             eval.FeePercent,
             eval.RefundPercent,
             eval.FeeAmount,
