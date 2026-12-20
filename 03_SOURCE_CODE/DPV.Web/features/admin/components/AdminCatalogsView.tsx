@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminHeroBanner } from "./AdminHeroBanner";
+
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { DpvConfirmDialog } from "@/components/ui/DpvConfirmDialog";
 import { RowActionMenu } from "@/components/ui/RowActionMenu";
@@ -244,40 +246,44 @@ export function AdminCatalogsView() {
 
   return (
     <div className="dpv-fade-up space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-            ADM-05 • Quản trị toàn bộ 6 danh mục liên kết (MongoDB Schema V2)
-          </p>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Quốc gia → Tỉnh/Thành → Địa điểm &amp; Danh mục hệ thống
-          </h2>
-          <p className="text-sm text-slate-600">
-            Thêm / sửa / xóa trực tiếp tất cả danh mục liên kết 3 cấp (<strong>QUOC_GIA → TINH_THANH → DIA_DIEM</strong>) cùng <strong>LOAI_TOUR</strong>, <strong>BAN</strong> và <strong>NGON_NGU</strong>.
-          </p>
-        </div>
+      <AdminHeroBanner>
+        <div className="relative overflow-hidden rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-5 sm:p-6 text-white shadow-md shadow-sky-600/20">
+          <div className="relative flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1 max-w-2xl">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                ADM-05 • Quản trị toàn bộ 6 danh mục liên kết (MongoDB Schema V2)
+              </p>
+              <h2 className="text-2xl font-extrabold tracking-tight text-white">
+                Quốc gia → Tỉnh/Thành → Địa điểm &amp; Danh mục hệ thống
+              </h2>
+              <p className="text-sm text-sky-100/95">
+                Thêm / sửa / xóa trực tiếp tất cả danh mục liên kết 3 cấp (<strong className="text-white">QUOC_GIA → TINH_THANH → DIA_DIEM</strong>) cùng <strong className="text-white">LOAI_TOUR</strong>, <strong className="text-white">BAN</strong> và <strong className="text-white">NGON_NGU</strong>.
+              </p>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="dpv-btn rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-sky-500 hover:to-blue-500 cursor-pointer"
-          >
-            + Thêm {currentTab.label.toLowerCase()}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              vm.reload();
-              refreshPublicDestinations();
-            }}
-            disabled={vm.loading}
-            className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-          >
-            {vm.loading ? "Đang tải..." : "Làm mới"}
-          </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="dpv-btn rounded-xl bg-white px-4 py-2 text-xs font-bold text-blue-700 shadow-sm hover:bg-sky-50 cursor-pointer"
+              >
+                + Thêm {currentTab.label.toLowerCase()}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  vm.reload();
+                  refreshPublicDestinations();
+                }}
+                disabled={vm.loading}
+                className="dpv-btn rounded-xl border border-white/30 bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/25 disabled:opacity-50 cursor-pointer"
+              >
+                {vm.loading ? "Đang tải..." : "↻ Làm mới"}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      </AdminHeroBanner>
 
       {actionNotice ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
@@ -323,7 +329,7 @@ export function AdminCatalogsView() {
       </div>
 
       {/* Filter Bar */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+      <section className="sticky top-[84px] z-10 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur p-4 shadow-sm space-y-3">
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-6">
             <input

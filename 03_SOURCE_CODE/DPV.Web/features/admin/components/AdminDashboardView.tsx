@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import { useAdminAuth } from "./AdminAuthContext";
+import { AdminHeroBanner } from "./AdminHeroBanner";
 
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -41,69 +42,75 @@ export function AdminDashboardView() {
 
   return (
     <div className="dpv-fade-up space-y-6">
-      {/* Travel Command Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-6 sm:p-7 text-white shadow-lg shadow-sky-600/20">
-        {/* Animated clouds & gliding plane */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="dpv-cloud-drift absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
-          <div className="dpv-cloud-drift absolute left-1/3 -bottom-12 h-36 w-36 rounded-full bg-cyan-300/15 blur-2xl" style={{ animationDelay: "1.8s" }} />
-          <div className="dpv-plane-glide absolute top-5 left-0 text-white/35 text-2xl select-none">
-            ✈️ ┈┈┈
-          </div>
-        </div>
-
-        <div className="relative flex flex-wrap items-start justify-between gap-5">
-          <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-100 backdrop-blur-xs border border-white/20">
-              🌏 DPV TOUR • Trung tâm điều hành Quản trị viên
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              Xin chào, {workspace.username}!
-            </h2>
-            <p className="text-sm text-sky-100/95 leading-relaxed">
-              Quản lý toàn bộ hành trình du lịch, quốc gia &amp; điểm đến, tài khoản nhân sự và nhật ký vận hành theo thời gian thực từ MongoDB.
-            </p>
-            {vm.data ? (
-              <p className="text-xs text-sky-100/80">
-                Cập nhật lúc:{" "}
-                <strong className="text-white">
-                  {formatDateTime(vm.data.generatedAtUtc)}
-                </strong>
-              </p>
-            ) : null}
-
-            <div className="flex flex-wrap gap-2 pt-2">
-              <Link
-                href="/role/admin/tours"
-                className="dpv-btn inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-blue-700 shadow-sm hover:bg-sky-50"
-              >
-                ✈️ Quản lý Tour
-              </Link>
-              <Link
-                href="/role/admin/catalogs"
-                className="dpv-btn inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white border border-white/25 hover:bg-white/25 backdrop-blur-xs"
-              >
-                🌏 Quốc gia &amp; Địa điểm
-              </Link>
-              <Link
-                href="/role/admin/accounts"
-                className="dpv-btn inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white border border-white/25 hover:bg-white/25 backdrop-blur-xs"
-              >
-                👥 Tài khoản &amp; Vai trò
-              </Link>
+      <AdminHeroBanner>
+        <section className="relative overflow-hidden rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-5 sm:p-6 text-white shadow-md shadow-sky-600/20">
+          {/* Animated clouds & gliding plane */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="dpv-cloud-drift absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
+            <div
+              className="dpv-cloud-drift absolute left-1/3 -bottom-12 h-36 w-36 rounded-full bg-cyan-300/15 blur-2xl"
+              style={{ animationDelay: "1.8s" }}
+            />
+            <div className="dpv-plane-glide absolute top-5 left-0 text-white/30 text-2xl select-none">
+              ✈️ ┈┈┈
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={vm.reload}
-            disabled={vm.loading}
-            className="dpv-btn rounded-xl border border-white/30 bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/25 disabled:opacity-50 cursor-pointer"
-          >
-            {vm.loading ? "Đang tải..." : "↻ Làm mới số liệu"}
-          </button>
-        </div>
-      </section>
+          <div className="relative flex flex-wrap items-start justify-between gap-5">
+            <div className="space-y-1.5 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-sky-100 backdrop-blur-xs border border-white/20">
+                🌏 DPV TOUR • Trung tâm điều hành Quản trị viên
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                Xin chào, {workspace.username}!
+              </h2>
+              <p className="text-sm text-sky-100/95 leading-relaxed">
+                Quản lý toàn bộ hành trình du lịch, quốc gia &amp; điểm đến, tài khoản nhân sự và nhật ký vận hành theo thời gian thực từ MongoDB.
+              </p>
+
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Link
+                  href="/role/admin/tours"
+                  className="dpv-btn inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-blue-700 shadow-sm hover:bg-sky-50"
+                >
+                  ✈️ Quản lý Tour
+                </Link>
+                <Link
+                  href="/role/admin/catalogs"
+                  className="dpv-btn inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white border border-white/25 hover:bg-white/25 backdrop-blur-xs"
+                >
+                  🌏 Quốc gia &amp; Địa điểm
+                </Link>
+                <Link
+                  href="/role/admin/accounts"
+                  className="dpv-btn inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white border border-white/25 hover:bg-white/25 backdrop-blur-xs"
+                >
+                  👥 Tài khoản &amp; Vai trò
+                </Link>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-end gap-2">
+              <button
+                type="button"
+                onClick={vm.reload}
+                disabled={vm.loading}
+                className="dpv-btn rounded-xl border border-white/30 bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/25 disabled:opacity-50 cursor-pointer"
+              >
+                {vm.loading ? "Đang tải..." : "↻ Làm mới số liệu"}
+              </button>
+              {vm.data ? (
+                <p className="text-xs text-sky-100/85 text-right">
+                  Cập nhật lúc:{" "}
+                  <strong className="text-white">
+                    {formatDateTime(vm.data.generatedAtUtc)}
+                  </strong>
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </section>
+      </AdminHeroBanner>
 
       {vm.error ? (
         <div className="dpv-fade-up rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-3">

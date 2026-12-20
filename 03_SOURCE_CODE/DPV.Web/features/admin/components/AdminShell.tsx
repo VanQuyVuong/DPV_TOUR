@@ -1,3 +1,7 @@
+/*
+ * Sidebar interaction & layout adapted from Lucian UX/UI Prompt #417
+ * MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417
+ */
 "use client";
 
 import Link from "next/link";
@@ -12,16 +16,145 @@ interface AdminNavItem {
   label: string;
   code: string;
   exact?: boolean;
+  icon: ReactNode;
 }
 
-const ADMIN_NAV_ITEMS: (AdminNavItem & { icon: string; accent: string })[] = [
-  { href: "/role/admin", label: "Khu vực quản trị", code: "HOME", icon: "🧭", accent: "from-sky-500 to-blue-600", exact: true },
-  { href: "/role/admin/tours", label: "Quản lý tour", code: "ADM-06", icon: "✈️", accent: "from-cyan-500 to-sky-600" },
-  { href: "/role/admin/accounts", label: "Tài khoản & nhân sự", code: "ADM-01/02", icon: "👥", accent: "from-indigo-500 to-violet-600" },
-  { href: "/role/admin/audit-logs", label: "Nhật ký hệ thống", code: "ADM-03", icon: "📜", accent: "from-amber-500 to-orange-500" },
-  { href: "/role/admin/profile", label: "Hồ sơ quản trị", code: "ADM-04", icon: "🪪", accent: "from-emerald-500 to-teal-600" },
-  { href: "/role/admin/catalogs", label: "Quốc gia & Danh mục", code: "ADM-05", icon: "🌏", accent: "from-fuchsia-500 to-pink-600" },
+const ADMIN_NAV_ITEMS: AdminNavItem[] = [
+  {
+    href: "/role/admin",
+    label: "Khu vực quản trị",
+    code: "HOME",
+    exact: true,
+    icon: (
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M3 8.2 9 3.2l6 5V15h-3.8v-3.8H6.8V15H3z" />
+      </svg>
+    ),
+  },
+  {
+    href: "/role/admin/tours",
+    label: "Quản lý tour",
+    code: "ADM-06",
+    icon: (
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M2.5 10.2 15.5 3.5l-3.2 11.2-3.4-3-2.6 2.3v-3.1z" />
+      </svg>
+    ),
+  },
+  {
+    href: "/role/admin/accounts",
+    label: "Tài khoản & nhân sự",
+    code: "ADM-01/02",
+    icon: (
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <circle cx="7" cy="6.2" r="2.4" />
+        <path d="M2.5 14.5c.5-2.4 2.2-3.7 4.5-3.7s4 1.3 4.5 3.7" />
+        <circle cx="12.6" cy="6.8" r="1.8" />
+        <path d="M12.6 10.8c1.5.2 2.6 1.2 3 3.2" />
+      </svg>
+    ),
+  },
+  {
+    href: "/role/admin/audit-logs",
+    label: "Nhật ký hệ thống",
+    code: "ADM-03",
+    icon: (
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <rect x="3.2" y="2.6" width="11.6" height="12.8" rx="2" />
+        <path d="M6 6.4h6M6 9.4h6M6 12.4h3.8" />
+      </svg>
+    ),
+  },
+  {
+    href: "/role/admin/profile",
+    label: "Hồ sơ quản trị",
+    code: "ADM-04",
+    icon: (
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <rect x="2.4" y="3.8" width="13.2" height="10.4" rx="2" />
+        <circle cx="6.5" cy="8.4" r="1.5" />
+        <path d="M4.5 12c.4-1.1 1.1-1.6 2-1.6s1.6.5 2 1.6M10.5 7.5h3.2M10.5 10.5h2.5" />
+      </svg>
+    ),
+  },
+  {
+    href: "/role/admin/catalogs",
+    label: "Quốc gia & Danh mục",
+    code: "ADM-05",
+    icon: (
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <circle cx="9" cy="9" r="6.2" />
+        <path d="M2.8 9h12.4M9 2.8c1.8 1.8 2.6 4 2.6 6.2S10.8 13.4 9 15.2C7.2 13.4 6.4 11.2 6.4 9S7.2 4.6 9 2.8z" />
+      </svg>
+    ),
+  },
 ];
+
+const ADMIN_SIDEBAR_CSS = `
+.dpv-u417-sb {
+  width: 248px;
+}
+.dpv-u417-nav {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dpv-u417-pl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #0ea5e9, #2563eb);
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55);
+  transform: translateY(var(--py, 0px));
+  transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+  pointer-events: none;
+}
+.dpv-u417-it {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 42px;
+  padding: 0 10px 0 14px;
+  border-radius: 12px;
+  color: #475569;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+.dpv-u417-it:hover:not([aria-current="page"]) {
+  color: #0369a1;
+  background-color: rgba(224, 242, 254, 0.65);
+}
+.dpv-u417-it[aria-current="page"] {
+  color: #ffffff;
+}
+.dpv-u417-it svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.4s cubic-bezier(0.34, 1.45, 0.64, 1), color 0.2s ease;
+}
+.dpv-u417-it:active svg {
+  transform: scale(0.85);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dpv-u417-pl {
+    transition: none !important;
+  }
+}
+`;
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -116,45 +249,41 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const isNavActive = (item: AdminNavItem) =>
     item.exact ? pathname === item.href : pathname?.startsWith(item.href);
 
-  const currentNav =
-    ADMIN_NAV_ITEMS.find((item) => isNavActive(item)) ?? ADMIN_NAV_ITEMS[0];
+  const activeIndex = Math.max(
+    0,
+    ADMIN_NAV_ITEMS.findIndex((item) => isNavActive(item))
+  );
+  const currentNav = ADMIN_NAV_ITEMS[activeIndex] ?? ADMIN_NAV_ITEMS[0];
 
   const renderNav = (onSelect?: () => void) => (
-    <nav className="flex flex-col gap-1.5 px-3 py-4" aria-label="Điều hướng Quản trị viên">
-      <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+    <nav className="px-3 py-4" aria-label="Điều hướng Quản trị viên">
+      <p className="dpv-u417-lb px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
         Quản trị hệ thống
       </p>
-      {ADMIN_NAV_ITEMS.map((item) => {
-        const active = isNavActive(item);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onSelect}
-            className={`dpv-nav-item group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-              active
-                ? `bg-gradient-to-r ${item.accent} text-white shadow-md shadow-sky-500/20 scale-[1.01]`
-                : "text-slate-700 hover:bg-sky-50/90 hover:text-sky-900 hover:translate-x-0.5"
-            }`}
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <span className={`text-base transition-transform duration-200 ${active ? "scale-110" : "group-hover:scale-110"}`}>
+      <ul className="dpv-u417-nav space-y-1">
+        <li
+          className="dpv-u417-pl"
+          aria-hidden="true"
+          style={{ ["--py" as string]: `${activeIndex * 46}px` }}
+        />
+        {ADMIN_NAV_ITEMS.map((item) => {
+          const active = isNavActive(item);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                onClick={onSelect}
+                title={item.label}
+                aria-current={active ? "page" : undefined}
+                className="dpv-u417-it"
+              >
                 {item.icon}
-              </span>
-              <span className="truncate">{item.label}</span>
-            </span>
-            <span
-              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide shrink-0 ${
-                active
-                  ? "bg-white/25 text-white"
-                  : "bg-slate-100 text-slate-500 group-hover:bg-sky-100 group-hover:text-sky-700"
-              }`}
-            >
-              {item.code}
-            </span>
-          </Link>
-        );
-      })}
+                <span className="dpv-u417-lb flex-1 truncate">{item.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 
@@ -168,41 +297,35 @@ export function AdminShell({ children }: { children: ReactNode }) {
         reportForbidden,
       }}
     >
+      <style>{ADMIN_SIDEBAR_CSS}</style>
       <div className="min-h-screen bg-gradient-to-br from-sky-50/75 via-slate-50 to-indigo-50/45 text-slate-900 flex items-start">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col border-r border-sky-100 bg-white/95 backdrop-blur shadow-sm">
-          <div className="shrink-0 relative overflow-hidden bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 px-5 py-4 text-white">
+        {/* Desktop Sidebar (cố định mở) */}
+        <aside
+          className="dpv-u417-sb hidden lg:sticky lg:top-0 lg:z-30 lg:flex lg:h-screen lg:shrink-0 lg:flex-col relative border-r border-sky-100 bg-white/95 backdrop-blur shadow-sm"
+          aria-label="Thanh điều hướng Quản trị"
+        >
+          <div className="shrink-0 h-[76px] relative overflow-hidden bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 px-4 flex items-center text-white border-b border-blue-700/30">
             <div className="pointer-events-none absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/15 blur-md" />
             <div className="relative flex items-center gap-3">
-              <div className="dpv-float-slow flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm text-lg font-extrabold text-white shadow-inner border border-white/30">
+              <div className="dpv-float-slow flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm text-lg font-extrabold text-white shadow-inner border border-white/30">
                 ✈️
               </div>
-              <div>
-                <p className="text-sm font-extrabold tracking-wide text-white leading-tight">
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold tracking-wide text-white leading-tight truncate">
                   DPV TOUR
                 </p>
-                <p className="text-[11px] font-medium text-sky-100">
+                <p className="text-[11px] font-medium text-sky-100 truncate">
                   Cổng Quản trị (ADMIN)
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto">{renderNav()}</div>
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+            {renderNav()}
+          </div>
 
-          <div className="shrink-0 border-t border-slate-200 bg-white p-4 space-y-2.5">
-            <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Đang đăng nhập
-              </p>
-              <p className="text-sm font-bold text-slate-900 truncate">
-                {state.workspace.username}
-              </p>
-              <p className="text-xs text-blue-700 font-medium">
-                {state.workspace.roleCode}
-              </p>
-            </div>
-
+          <div className="shrink-0 border-t border-slate-200 bg-white p-3 space-y-2">
             {state.validRoles.length > 1 ? (
               <Link
                 href="/role/select"
@@ -215,9 +338,21 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={handleLogout}
-              className="dpv-btn w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+              title="Đăng xuất"
+              className="dpv-btn flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
             >
-              Đăng xuất
+              <svg
+                viewBox="0 0 18 18"
+                className="h-4 w-4 shrink-0 fill-none stroke-current stroke-[1.8]"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M7 3.2H4.2A1.4 1.4 0 0 0 2.8 4.6v8.8a1.4 1.4 0 0 0 1.4 1.4H7M11.6 12.2 15 9l-3.4-3.2M14.8 9H7.2"
+                />
+              </svg>
+              <span>Đăng xuất</span>
             </button>
           </div>
         </aside>
@@ -282,7 +417,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         {/* Main Column */}
         <div className="flex flex-1 min-h-screen flex-col min-w-0">
-          <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3.5 sm:px-6 lg:px-8">
+          <header className="sticky top-0 z-20 h-[76px] flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 backdrop-blur px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -306,9 +441,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2.5">
-              <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                {state.workspace.username} • ADMIN
-              </span>
+              <div className="hidden sm:block rounded-xl bg-slate-50 border border-slate-200 px-3 py-1.5 text-right leading-tight">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  Đang đăng nhập
+                </p>
+                <p className="text-xs font-bold text-slate-900 truncate max-w-[160px]">
+                  {state.workspace.username}
+                </p>
+                <p className="text-[11px] text-blue-700 font-semibold">
+                  {state.workspace.roleCode}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={handleLogout}

@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminHeroBanner } from "./AdminHeroBanner";
+
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { AuthApiError, clearAuthSession } from "@/lib/api/auth-client";
 import { useRouter } from "next/navigation";
@@ -233,21 +235,40 @@ export function AdminToursView() {
 
   return (
     <section className="dpv-fade-up space-y-5">
-      <header className="dpv-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-600">ADM-06 · Vận hành nội bộ</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">Quản lý tour &amp; Đợt khởi hành</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Bấm vào <strong>bất kỳ vị trí nào trên dòng tour</strong> để thả xuống danh sách đợt khởi hành (6 đợt/trang). Bấm nút <strong>⋮</strong> để xem chi tiết, sửa hoặc xóa tour.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={() => { setEditorTourId(null); setEditorOpen(true); }} className="dpv-btn rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:from-blue-500 hover:to-indigo-500 cursor-pointer">+ Thêm tour</button>
-          <button onClick={reload} disabled={loading} className="dpv-btn rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 cursor-pointer">{loading ? "Đang tải…" : "Làm mới"}</button>
-        </div>
-      </header>
+      <AdminHeroBanner>
+        <header className="relative overflow-hidden rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-5 sm:p-6 text-white shadow-md shadow-sky-600/20">
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                ADM-06 · Vận hành nội bộ
+              </p>
+              <h1 className="mt-1 text-2xl font-extrabold text-white">
+                Quản lý tour &amp; Đợt khởi hành
+              </h1>
+              <p className="mt-1 text-sm text-sky-100/95">
+                Bấm vào <strong className="text-white">bất kỳ vị trí nào trên dòng tour</strong> để thả xuống danh sách đợt khởi hành (6 đợt/trang). Bấm nút <strong className="text-white">⋮</strong> để xem chi tiết, sửa hoặc xóa tour.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => { setEditorTourId(null); setEditorOpen(true); }}
+                className="dpv-btn rounded-xl bg-white px-4 py-2 text-xs font-bold text-blue-700 shadow-sm hover:bg-sky-50 cursor-pointer"
+              >
+                + Thêm tour
+              </button>
+              <button
+                onClick={reload}
+                disabled={loading}
+                className="dpv-btn rounded-xl border border-white/30 bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/25 disabled:opacity-50 cursor-pointer"
+              >
+                {loading ? "Đang tải…" : "↻ Làm mới"}
+              </button>
+            </div>
+          </div>
+        </header>
+      </AdminHeroBanner>
 
-      <form onSubmit={submit} className="flex flex-wrap gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+      <form onSubmit={submit} className="sticky top-[84px] z-10 flex flex-wrap gap-3 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur p-4 shadow-sm">
         <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Tìm mã hoặc tên tour" className="min-w-56 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100" />
         <select value={status} onChange={(e) => { setLoading(true); setStatus(e.target.value); setPage(1); }} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
           {STATUSES.map((value) => <option key={value || "all"} value={value}>{value || "Tất cả trạng thái"}</option>)}

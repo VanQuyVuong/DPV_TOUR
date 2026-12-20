@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminHeroBanner } from "./AdminHeroBanner";
+
 import type { FormEvent } from "react";
 import { useAdminAuditLogs } from "../hooks/useAdminAuditLogs";
 import { KNOWN_AUDIT_ACTIONS } from "../types/admin-audit-logs.types";
@@ -36,31 +38,35 @@ export function AdminAuditLogsView() {
 
   return (
     <div className="dpv-fade-up space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-            ADM-03 • Chỉ đọc (Append-only • NHAT_KY_HE_THONG)
-          </p>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Nhật ký hệ thống & kiểm toán
-          </h2>
-          <p className="text-sm text-slate-600">
-            Tra cứu lịch sử thao tác quản trị (khóa/mở khóa, gán/thu hồi vai trò, cập nhật hồ sơ). Mọi dữ liệu nhạy cảm được lọc ẩn tại Backend.
-          </p>
-        </div>
+      <AdminHeroBanner>
+        <div className="relative overflow-hidden rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-5 sm:p-6 text-white shadow-md shadow-sky-600/20">
+          <div className="relative flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1 max-w-2xl">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                ADM-03 • Chỉ đọc (Append-only • NHAT_KY_HE_THONG)
+              </p>
+              <h2 className="text-2xl font-extrabold tracking-tight text-white">
+                Nhật ký hệ thống &amp; kiểm toán
+              </h2>
+              <p className="text-sm text-sky-100/95">
+                Tra cứu lịch sử thao tác quản trị (khóa/mở khóa, gán/thu hồi vai trò, cập nhật hồ sơ). Mọi dữ liệu nhạy cảm được lọc ẩn tại Backend.
+              </p>
+            </div>
 
-        <button
-          type="button"
-          onClick={vm.reload}
-          disabled={vm.loading}
-          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-        >
-          {vm.loading ? "Đang tải..." : "Làm mới dữ liệu"}
-        </button>
-      </div>
+            <button
+              type="button"
+              onClick={vm.reload}
+              disabled={vm.loading}
+              className="dpv-btn rounded-xl border border-white/30 bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/25 disabled:opacity-50 cursor-pointer"
+            >
+              {vm.loading ? "Đang tải..." : "↻ Làm mới dữ liệu"}
+            </button>
+          </div>
+        </div>
+      </AdminHeroBanner>
 
       {/* Filters */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3">
+      <section className="sticky top-[84px] z-10 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur p-4 sm:p-5 shadow-sm space-y-3">
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-4">
             <input

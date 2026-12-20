@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminHeroBanner } from "./AdminHeroBanner";
+
 import { useState, type FormEvent } from "react";
 import { DpvConfirmDialog } from "@/components/ui/DpvConfirmDialog";
 import { RowActionMenu } from "@/components/ui/RowActionMenu";
@@ -107,42 +109,56 @@ export function AdminAccountsView() {
 
   return (
     <div className="dpv-fade-up space-y-6">
-      <div
-        role="tablist"
-        aria-label="Quản lý tài khoản và vai trò"
-        className="inline-flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-1.5"
-      >
-        <button
-          type="button"
-          role="tab"
-          id="adm-account-tab"
-          aria-controls="adm-account-panel"
-          aria-selected={activeManagementTab === "accounts"}
-          onClick={() => setActiveManagementTab("accounts")}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
-            activeManagementTab === "accounts"
-              ? "bg-blue-600 text-white shadow-xs"
-              : "text-slate-600 hover:bg-slate-100"
-          }`}
-        >
-          Tài khoản & nhân sự
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="adm-role-tab"
-          aria-controls="adm-account-panel"
-          aria-selected={activeManagementTab === "roles"}
-          onClick={() => setActiveManagementTab("roles")}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
-            activeManagementTab === "roles"
-              ? "bg-blue-600 text-white shadow-xs"
-              : "text-slate-600 hover:bg-slate-100"
-          }`}
-        >
-          Vai trò & phân quyền
-        </button>
-      </div>
+      <AdminHeroBanner>
+        <div className="relative overflow-hidden rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-5 sm:p-6 text-white shadow-md shadow-sky-600/20">
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                ADM-01 / ADM-02 · Quản trị nhân sự &amp; phân quyền
+              </p>
+              <h2 className="mt-1 text-2xl font-extrabold text-white">
+                Tài khoản &amp; Phân quyền hệ thống
+              </h2>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Quản lý tài khoản và vai trò"
+              className="inline-flex flex-wrap gap-1.5 rounded-xl border border-white/25 bg-white/15 p-1 backdrop-blur-xs"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="adm-account-tab"
+                aria-controls="adm-account-panel"
+                aria-selected={activeManagementTab === "accounts"}
+                onClick={() => setActiveManagementTab("accounts")}
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                  activeManagementTab === "accounts"
+                    ? "bg-white text-blue-700 shadow-xs"
+                    : "text-white hover:bg-white/15"
+                }`}
+              >
+                Tài khoản &amp; nhân sự
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="adm-role-tab"
+                aria-controls="adm-account-panel"
+                aria-selected={activeManagementTab === "roles"}
+                onClick={() => setActiveManagementTab("roles")}
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                  activeManagementTab === "roles"
+                    ? "bg-white text-blue-700 shadow-xs"
+                    : "text-white hover:bg-white/15"
+                }`}
+              >
+                Vai trò &amp; phân quyền
+              </button>
+            </div>
+          </div>
+        </div>
+      </AdminHeroBanner>
 
       <div
         id="adm-account-panel"
@@ -208,7 +224,7 @@ export function AdminAccountsView() {
       ) : null}
 
       {/* Filter & Search Bar */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-4">
+      <section className="sticky top-[84px] z-10 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur p-4 sm:p-5 shadow-sm space-y-4">
         <form
           onSubmit={handleSearchSubmit}
           className="grid grid-cols-1 md:grid-cols-12 gap-3"

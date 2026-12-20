@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminHeroBanner } from "./AdminHeroBanner";
+
 import { useState, type FormEvent } from "react";
 import { useToast } from "@/components/ui/DpvToast";
 import { useAdminProfile } from "../hooks/useAdminProfile";
@@ -200,29 +202,33 @@ export function AdminProfileView() {
   };
 
   return (
-    <div className="dpv-fade-up space-y-6 max-w-5xl">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-            ADM-04 • Hồ sơ bản thân (TAI_KHOAN • HO_SO_NHAN_SU) & Tài khoản đặc quyền
-          </p>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Hồ sơ quản trị & chính sách tài khoản đặc quyền
-          </h2>
-          <p className="text-sm text-slate-600">
-            Danh tính được xác định 100% từ JWT đã xác thực trên Backend; không nhận accountId từ phía trình duyệt.
-          </p>
-        </div>
+    <div className="dpv-fade-up space-y-6">
+      <AdminHeroBanner>
+        <div className="relative overflow-hidden rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-5 sm:p-6 text-white shadow-md shadow-sky-600/20">
+          <div className="relative flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1 max-w-2xl">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                ADM-04 • Hồ sơ bản thân (TAI_KHOAN • HO_SO_NHAN_SU) &amp; Tài khoản đặc quyền
+              </p>
+              <h2 className="text-2xl font-extrabold tracking-tight text-white">
+                Hồ sơ quản trị &amp; chính sách tài khoản đặc quyền
+              </h2>
+              <p className="text-sm text-sky-100/95">
+                Danh tính được xác định 100% từ JWT đã xác thực trên Backend; không nhận accountId từ phía trình duyệt.
+              </p>
+            </div>
 
-        <button
-          type="button"
-          onClick={vm.reload}
-          disabled={vm.loading}
-          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-        >
-          {vm.loading ? "Đang tải..." : "Làm mới"}
-        </button>
-      </div>
+            <button
+              type="button"
+              onClick={vm.reload}
+              disabled={vm.loading}
+              className="dpv-btn rounded-xl border border-white/30 bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/25 disabled:opacity-50 cursor-pointer"
+            >
+              {vm.loading ? "Đang tải..." : "↻ Làm mới"}
+            </button>
+          </div>
+        </div>
+      </AdminHeroBanner>
 
       {vm.banner ? (
         <div className="dpv-fade-in flex items-start justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
