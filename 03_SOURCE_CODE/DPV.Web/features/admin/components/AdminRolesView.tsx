@@ -1,8 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { DpvConfirmDialog } from "@/components/ui/DpvConfirmDialog";
 import { useToast } from "@/components/ui/DpvToast";
+import {
+  assignAdminAccountDepartment,
+  fetchAdminCatalog,
+} from "../services/admin-dashboard.service";
+import type { AdminCatalogItem } from "../types/admin-dashboard.types";
 import {
   OFFICIAL_ROLE_CODES,
   OFFICIAL_ROLE_LABELS,
@@ -31,6 +36,22 @@ export function AdminRolesView() {
 
   const [assignRoleCode, setAssignRoleCode] = useState<OfficialRoleCode>("HDV");
   const [assignReason, setAssignReason] = useState("");
+  const [assignDepartmentId, setAssignDepartmentId] = useState("");
+  const [departments, setDepartments] = useState<AdminCatalogItem[]>([]);
+  const [deptError, setDeptError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    let active = true;
+    void fetchAdminCatalog(accessToken, "departments", { status: "HOAT_DONG", pageSize: 100 })
+      .then((res) => {
+        if (active) setDepartments(res.items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
   const [revokeTargetRole, setRevokeTargetRole] = useState<string | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
   const [roleModalOpen, setRoleModalOpen] = useState(false);
@@ -74,21 +95,47 @@ export function AdminRolesView() {
     ? assignRoleCode
     : (availableToAssign[0] ?? assignRoleCode);
 
+  const assignNeedsDepartment =
+    effectiveAssignRoleCode === "TRUONG_BAN" || effectiveAssignRoleCode === "HDV";
+
   const handleAssignSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setDeptError(null);
     if (!vm.selectedAccountId || availableToAssign.length === 0) return;
+    if (assignNeedsDepartment && !assignDepartmentId) {
+      setDeptError("Khi tăng quyền lên Trưởng ban hoặc HDV, bắt buộc phải chọn Phòng ban phù hợp.");
+      return;
+    }
     const ok = await vm.handleAssignRole(
       vm.selectedAccountId,
       effectiveAssignRoleCode,
       assignReason
     );
     if (ok) {
+      if (assignNeedsDepartment && assignDepartmentId) {
+        try {
+          await assignAdminAccountDepartment(accessToken, vm.selectedAccountId, {
+            departmentId: assignDepartmentId,
+            position: effectiveAssignRoleCode,
+            fullName: vm.selectedAssignments?.username ?? null,
+          });
+        } catch (err) {
+          showToast({
+            variant: "error",
+            title: "Đã gán vai trò nhưng chưa gán được phòng ban",
+            description: err instanceof Error ? err.message : undefined,
+          });
+        }
+      }
       showToast({
         variant: "success",
         title: `Đã gán vai trò ${effectiveAssignRoleCode}`,
-        description: "Phân quyền hiệu lực và lịch sử vai trò đã được ghi nhận.",
+        description: assignNeedsDepartment
+          ? "Phân quyền và phân công phòng ban đã được cập nhật vào MongoDB."
+          : "Phân quyền hiệu lực và lịch sử vai trò đã được ghi nhận.",
       });
       setAssignReason("");
+      setAssignDepartmentId("");
     }
   };
 
@@ -552,35 +599,65 @@ export function AdminRolesView() {
                     Tài khoản đã giữ đầy đủ 5 vai trò chính thức.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                    <select
-                      value={effectiveAssignRoleCode}
-                      onChange={(e) =>
-                        setAssignRoleCode(e.target.value as OfficialRoleCode)
-                      }
-                      className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                    >
-                      {availableToAssign.map((code) => (
-                        <option key={code} value={code}>
-                          {OFFICIAL_ROLE_LABELS[code]} ({code})
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      value={assignReason}
-                      onChange={(e) => setAssignReason(e.target.value)}
-                      placeholder="Lý do gán vai trò (tùy chọn)..."
-                      maxLength={500}
-                      className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                    />
-                    <button
-                      type="submit"
-                      disabled={vm.submitting}
-                      className="dpv-btn sm:col-span-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
-                    >
-                      {vm.submitting ? "..." : "Gán"}
-                    </button>
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                      <select
+                        value={effectiveAssignRoleCode}
+                        onChange={(e) => {
+                          setDeptError(null);
+                          setAssignRoleCode(e.target.value as OfficialRoleCode);
+                        }}
+                        className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                      >
+                        {availableToAssign.map((code) => (
+                          <option key={code} value={code}>
+                            {OFFICIAL_ROLE_LABELS[code]} ({code})
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        value={assignReason}
+                        onChange={(e) => setAssignReason(e.target.value)}
+                        placeholder="Lý do gán vai trò (tùy chọn)..."
+                        maxLength={500}
+                        className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                      />
+                      <button
+                        type="submit"
+                        disabled={vm.submitting}
+                        className="dpv-btn sm:col-span-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+                      >
+                        {vm.submitting ? "..." : "Gán"}
+                      </button>
+                    </div>
+
+                    {assignNeedsDepartment ? (
+                      <div className="rounded-lg border border-sky-200 bg-sky-50/80 p-3 space-y-1.5">
+                        <label className="block text-[11px] font-bold text-sky-900">
+                          Chọn Phòng ban trực thuộc (Bắt buộc cho {OFFICIAL_ROLE_LABELS[effectiveAssignRoleCode]}) *
+                        </label>
+                        <select
+                          required
+                          value={assignDepartmentId}
+                          onChange={(e) => {
+                            setDeptError(null);
+                            setAssignDepartmentId(e.target.value);
+                          }}
+                          className="w-full rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs text-slate-900"
+                        >
+                          <option value="">-- Chọn phòng ban phù hợp --</option>
+                          {departments.map((dep) => (
+                            <option key={dep.id} value={dep.id}>
+                              {dep.name} {dep.code ? `(${dep.code})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                        {deptError ? (
+                          <p className="text-[11px] font-semibold text-rose-600">{deptError}</p>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                 )}
               </form>

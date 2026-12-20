@@ -1,13 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { OFFICIAL_ROLE_CODES, OFFICIAL_ROLE_LABELS } from "@/lib/api/auth-client";
 import { useToast } from "@/components/ui/DpvToast";
 import {
   createAdminAccount,
   updateAdminAccount,
 } from "../services/admin-accounts.service";
+import {
+  assignAdminAccountDepartment,
+  fetchAdminCatalog,
+} from "../services/admin-dashboard.service";
 import type { AdminAccountSummary } from "../types/admin-accounts.types";
+import type { AdminCatalogItem } from "../types/admin-dashboard.types";
 
 interface Props {
   open: boolean;
@@ -35,10 +40,30 @@ export function AdminAccountCrudModal({
   const [selectedRoles, setSelectedRoles] = useState<string[]>(
     editTarget?.roles?.length ? editTarget.roles : ["HDV"]
   );
+  const [departments, setDepartments] = useState<AdminCatalogItem[]>([]);
+  const [departmentId, setDepartmentId] = useState<string>(
+    editTarget?.departmentAssignments?.[0]?.departmentId ?? ""
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!open || !accessToken) return;
+    let active = true;
+    void fetchAdminCatalog(accessToken, "departments", { status: "HOAT_DONG", pageSize: 100 })
+      .then((res) => {
+        if (active) setDepartments(res.items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [open, accessToken]);
+
   if (!open) return null;
+
+  const requiresDepartment =
+    selectedRoles.includes("TRUONG_BAN") || selectedRoles.includes("HDV");
 
   const toggleRole = (code: string) => {
     setSelectedRoles((prev) =>
@@ -58,10 +83,25 @@ export function AdminAccountCrudModal({
           newPassword: password.trim() || null,
           fullName: fullName.trim() || null,
         });
+        if (requiresDepartment && departmentId) {
+          const positions = selectedRoles.filter((r): r is "TRUONG_BAN" | "HDV" => r === "TRUONG_BAN" || r === "HDV");
+          for (const pos of positions) {
+            await assignAdminAccountDepartment(accessToken, editTarget.accountId, {
+              departmentId,
+              position: pos,
+              fullName: fullName.trim() || null,
+            });
+          }
+        }
         showToast({ variant: "success", title: res.message || "Đã cập nhật tài khoản." });
       } else {
         if (selectedRoles.length === 0) {
           setError("Vui lòng chọn ít nhất một vai trò.");
+          setSubmitting(false);
+          return;
+        }
+        if (requiresDepartment && !departmentId) {
+          setError("Tài khoản có vai trò Trưởng ban hoặc HDV bắt buộc phải chọn Phòng ban phù hợp.");
           setSubmitting(false);
           return;
         }
@@ -73,7 +113,17 @@ export function AdminAccountCrudModal({
           fullName: fullName.trim() || null,
           roleCodes: selectedRoles,
         });
-        showToast({ variant: "success", title: res.message || "Đã tạo tài khoản mới." });
+        if (requiresDepartment && departmentId && res.accountId) {
+          const positions = selectedRoles.filter((r): r is "TRUONG_BAN" | "HDV" => r === "TRUONG_BAN" || r === "HDV");
+          for (const pos of positions) {
+            await assignAdminAccountDepartment(accessToken, res.accountId, {
+              departmentId,
+              position: pos,
+              fullName: fullName.trim() || null,
+            });
+          }
+        }
+        showToast({ variant: "success", title: res.message || "Đã tạo tài khoản mới và phân công phòng ban." });
       }
       onSaved();
       onClose();
@@ -206,6 +256,30 @@ export function AdminAccountCrudModal({
                   );
                 })}
               </div>
+            </div>
+          ) : null}
+
+          {requiresDepartment ? (
+            <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-1.5">
+              <label className="block text-xs font-bold text-sky-900">
+                Phòng ban trực thuộc (Bắt buộc cho Trưởng ban &amp; HDV) *
+              </label>
+              <select
+                required={!isEdit}
+                value={departmentId}
+                onChange={(e) => setDepartmentId(e.target.value)}
+                className="w-full rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+              >
+                <option value="">-- Chọn phòng ban phù hợp --</option>
+                {departments.map((dep) => (
+                  <option key={dep.id} value={dep.id}>
+                    {dep.name} {dep.code ? `(${dep.code})` : ""}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-sky-800/90">
+                Hệ thống sẽ tự động tạo hồ sơ nhân sự (nếu chưa có) và gán vào phòng ban này.
+              </p>
             </div>
           ) : null}
 

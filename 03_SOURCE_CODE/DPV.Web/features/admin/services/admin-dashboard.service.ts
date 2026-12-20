@@ -183,6 +183,21 @@ export function deleteAdminDeparture(accessToken: string, departureId: string): 
   );
 }
 
+export function assignAdminAccountDepartment(
+  accessToken: string,
+  accountId: string,
+  payload: { departmentId: string; position: "TRUONG_BAN" | "HDV"; fullName?: string | null }
+): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>(
+    `/api/v1/admin/accounts/${encodeURIComponent(accountId)}/department-assignment`,
+    {
+      method: "POST",
+      accessToken,
+      body: payload,
+    }
+  );
+}
+
 export function fetchAdminCatalog(
   accessToken: string,
   catalogType: AdminCatalogType,
