@@ -14,13 +14,13 @@ interface AdminNavItem {
   exact?: boolean;
 }
 
-const ADMIN_NAV_ITEMS: AdminNavItem[] = [
-  { href: "/role/admin", label: "Khu vực quản trị", code: "HOME", exact: true },
-  { href: "/role/admin/tours", label: "Quản lý tour", code: "ADM-06" },
-  { href: "/role/admin/accounts", label: "Tài khoản & nhân sự", code: "ADM-01/02" },
-  { href: "/role/admin/audit-logs", label: "Nhật ký hệ thống", code: "ADM-03" },
-  { href: "/role/admin/profile", label: "Hồ sơ quản trị", code: "ADM-04" },
-  { href: "/role/admin/catalogs", label: "Danh mục quản trị", code: "ADM-05" },
+const ADMIN_NAV_ITEMS: (AdminNavItem & { icon: string; accent: string })[] = [
+  { href: "/role/admin", label: "Khu vực quản trị", code: "HOME", icon: "🧭", accent: "from-sky-500 to-blue-600", exact: true },
+  { href: "/role/admin/tours", label: "Quản lý tour", code: "ADM-06", icon: "✈️", accent: "from-cyan-500 to-sky-600" },
+  { href: "/role/admin/accounts", label: "Tài khoản & nhân sự", code: "ADM-01/02", icon: "👥", accent: "from-indigo-500 to-violet-600" },
+  { href: "/role/admin/audit-logs", label: "Nhật ký hệ thống", code: "ADM-03", icon: "📜", accent: "from-amber-500 to-orange-500" },
+  { href: "/role/admin/profile", label: "Hồ sơ quản trị", code: "ADM-04", icon: "🪪", accent: "from-emerald-500 to-teal-600" },
+  { href: "/role/admin/catalogs", label: "Quốc gia & Danh mục", code: "ADM-05", icon: "🌏", accent: "from-fuchsia-500 to-pink-600" },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -131,18 +131,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
             key={item.href}
             href={item.href}
             onClick={onSelect}
-            className={`dpv-nav-item flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium ${
+            className={`dpv-nav-item group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
               active
-                ? "bg-blue-600 text-white shadow-xs"
-                : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                ? `bg-gradient-to-r ${item.accent} text-white shadow-md shadow-sky-500/20 scale-[1.01]`
+                : "text-slate-700 hover:bg-sky-50/90 hover:text-sky-900 hover:translate-x-0.5"
             }`}
           >
-            <span>{item.label}</span>
+            <span className="flex items-center gap-2.5 min-w-0">
+              <span className={`text-base transition-transform duration-200 ${active ? "scale-110" : "group-hover:scale-110"}`}>
+                {item.icon}
+              </span>
+              <span className="truncate">{item.label}</span>
+            </span>
             <span
-              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide ${
+              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide shrink-0 ${
                 active
-                  ? "bg-white/20 text-white"
-                  : "bg-slate-100 text-slate-500"
+                  ? "bg-white/25 text-white"
+                  : "bg-slate-100 text-slate-500 group-hover:bg-sky-100 group-hover:text-sky-700"
               }`}
             >
               {item.code}
@@ -163,20 +168,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
         reportForbidden,
       }}
     >
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-start">
+      <div className="min-h-screen bg-gradient-to-br from-sky-50/75 via-slate-50 to-indigo-50/45 text-slate-900 flex items-start">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col border-r border-slate-200 bg-white">
-          <div className="shrink-0 flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white">
-              DPV
-            </div>
-            <div>
-              <p className="text-sm font-bold text-slate-900 leading-tight">
-                DPV TOUR
-              </p>
-              <p className="text-xs font-medium text-slate-500">
-                Cổng Quản trị (ADMIN)
-              </p>
+        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col border-r border-sky-100 bg-white/95 backdrop-blur shadow-sm">
+          <div className="shrink-0 relative overflow-hidden bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 px-5 py-4 text-white">
+            <div className="pointer-events-none absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/15 blur-md" />
+            <div className="relative flex items-center gap-3">
+              <div className="dpv-float-slow flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm text-lg font-extrabold text-white shadow-inner border border-white/30">
+                ✈️
+              </div>
+              <div>
+                <p className="text-sm font-extrabold tracking-wide text-white leading-tight">
+                  DPV TOUR
+                </p>
+                <p className="text-[11px] font-medium text-sky-100">
+                  Cổng Quản trị (ADMIN)
+                </p>
+              </div>
             </div>
           </div>
 

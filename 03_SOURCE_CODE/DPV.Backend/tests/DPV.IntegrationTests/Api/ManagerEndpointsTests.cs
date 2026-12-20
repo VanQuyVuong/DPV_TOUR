@@ -184,7 +184,14 @@ public sealed class ManagerEndpointsTests : IClassFixture<ManagerEndpointsTests.
         public Task<ManagerTourSnapshotDto?> GetSnapshotAsync(string tourId, CancellationToken cancellationToken = default) => Task.FromResult<ManagerTourSnapshotDto?>(null);
         public Task<string> CreateAsync(CreateManagerTourRecord record, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<bool> UpdateAsync(string tourId, UpdateManagerTourRecord record, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<bool> TryTransitionStatusAsync(string tourId, string expectedStatus, string targetStatus, bool clearRejectionReason, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<bool> TryTransitionStatusAsync(
+            string tourId,
+            string expectedStatus,
+            string targetStatus,
+            bool clearRejectionReason,
+            CancellationToken cancellationToken = default,
+            string? rejectionReason = null,
+            DateTime? reviewedAtUtc = null) => throw new NotImplementedException();
     }
 
     private sealed class StubDepartureRepo : IManagerDepartureRepository

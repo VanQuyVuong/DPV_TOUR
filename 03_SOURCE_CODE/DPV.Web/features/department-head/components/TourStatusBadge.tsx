@@ -36,6 +36,10 @@ export function TourStatusBadge({ status, kind = "tour" }: { status: string; kin
   );
 }
 
+export function DepartureStatusBadge({ status }: { status: string }) {
+  return <TourStatusBadge status={status} kind="departure" />;
+}
+
 export function formatVnd(amount: number | null | undefined): string {
   if (amount === null || amount === undefined) return "—";
   return new Intl.NumberFormat("vi-VN", {

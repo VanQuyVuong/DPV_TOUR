@@ -125,13 +125,13 @@ public sealed class DepartmentHeadEndpointsTests : IClassFixture<DepartmentHeadE
 
         using (var approveB = CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/department-head/tours/{tourBId}/approve", tokenA))
         {
-            Assert.Equal(HttpStatusCode.NotFound, (await client.SendAsync(approveB)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(approveB)).StatusCode);
         }
 
         using (var rejectB = CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/department-head/tours/{tourBId}/request-changes", tokenA))
         {
             rejectB.Content = JsonContent.Create(new RequestTourChangesRequest("Valid reason for testing"));
-            Assert.Equal(HttpStatusCode.NotFound, (await client.SendAsync(rejectB)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(rejectB)).StatusCode);
         }
 
         Assert.Equal(TourReviewRules.TourPendingReviewStatus, factory.GetTourStatus(tourBId));
@@ -175,51 +175,26 @@ public sealed class DepartmentHeadEndpointsTests : IClassFixture<DepartmentHeadE
 
         var token = await LoginAndGetTokenAsync(client, "tb_flow", "StrongPass1");
 
-        // 1. Approve tour1 -> 200 OK
+        // 1. TRUONG_BAN is no longer permitted to approve tours (only ADMIN & QUAN_LY_TONG) -> 403 APPROVAL_ROLE_REQUIRED
         using (var approveReq = CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/department-head/tours/{tour1}/approve", token))
         {
             var res = await client.SendAsync(approveReq);
-            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-            var body = await res.Content.ReadFromJsonAsync<TourReviewActionResponse>();
-            Assert.NotNull(body);
-            Assert.Equal(TourReviewRules.TourApprovedStatus, body.Status);
-            Assert.False(string.IsNullOrWhiteSpace(body.AuditLogId));
-        }
-
-        // 2. Second approve -> 409 INVALID_TOUR_STATUS_TRANSITION
-        using (var secondApprove = CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/department-head/tours/{tour1}/approve", token))
-        {
-            var res = await client.SendAsync(secondApprove);
-            Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
             var err = await res.Content.ReadFromJsonAsync<ApiError>();
-            Assert.Equal("INVALID_TOUR_STATUS_TRANSITION", err?.Code);
+            Assert.Equal("APPROVAL_ROLE_REQUIRED", err?.Code);
         }
 
-        // 3. Request changes without valid reason -> 400 VALIDATION_ERROR
-        using (var badReject = CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/department-head/tours/{tour2}/request-changes", token))
-        {
-            badReject.Content = JsonContent.Create(new RequestTourChangesRequest("short"));
-            var res = await client.SendAsync(badReject);
-            Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-            var err = await res.Content.ReadFromJsonAsync<ApiError>();
-            Assert.Equal("VALIDATION_ERROR", err?.Code);
-        }
-
-        // 4. Request changes with valid reason -> 200 OK + TU_CHOI + Audit
+        // 2. TRUONG_BAN is no longer permitted to reject tours -> 403 APPROVAL_ROLE_REQUIRED
         using (var rejectReq = CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/department-head/tours/{tour2}/request-changes", token))
         {
             rejectReq.Content = JsonContent.Create(new RequestTourChangesRequest("Can bo sung thong tin gia tre em va diem don."));
             var res = await client.SendAsync(rejectReq);
-            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-            var body = await res.Content.ReadFromJsonAsync<TourReviewActionResponse>();
-            Assert.NotNull(body);
-            Assert.Equal(TourReviewRules.TourRejectedStatus, body.Status);
-            Assert.Equal("Can bo sung thong tin gia tre em va diem don.", body.Reason);
+            Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+            var err = await res.Content.ReadFromJsonAsync<ApiError>();
+            Assert.Equal("APPROVAL_ROLE_REQUIRED", err?.Code);
         }
 
-        Assert.Equal(2, factory.GetAuditLogs().Count);
-
-        // 5. Mid-session account lock -> still-valid JWT rejected with 403
+        // 3. Mid-session account lock -> still-valid JWT rejected with 403
         factory.ForceAccountStatus(tbId, Account.LockedStatus);
         using (var afterLock = CreateAuthorizedRequest(HttpMethod.Get, "/api/v1/department-head/dashboard", token))
         {

@@ -5,10 +5,13 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/DpvToast";
 import {
+  cancelMyBookingApi,
+  fetchBookingCancellationPreviewApi,
   fetchBookingInvoiceApi,
   fetchMyBookingDetailApi,
   formatVnd,
   simulateBookingPaymentApi,
+  type BookingCancellationPreviewDto,
 } from "@/features/customer/services/customer-api.service";
 import type { BookingDto, BookingInvoiceDto } from "@/features/customer/types/customer-api.types";
 
@@ -85,6 +88,13 @@ export default function KhachHangBookingDetailPage() {
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [cancelPreview, setCancelPreview] = useState<BookingCancellationPreviewDto | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!bookingId) return;
@@ -171,6 +181,50 @@ export default function KhachHangBookingDetailPage() {
     }
   }
 
+  async function handleOpenCancelModal() {
+    if (!booking) return;
+    setCancelModalOpen(true);
+    setLoadingPreview(true);
+    setCancelError(null);
+    setCancelReason("");
+    try {
+      const preview = await fetchBookingCancellationPreviewApi(booking.id);
+      setCancelPreview(preview);
+    } catch (err: unknown) {
+      setCancelError(err instanceof Error ? err.message : "Không thể kiểm tra điều kiện hủy tour.");
+    } finally {
+      setLoadingPreview(false);
+    }
+  }
+
+  async function handleConfirmCancel() {
+    if (!booking || !cancelPreview?.canCancel) return;
+    const trimmed = cancelReason.trim();
+    if (trimmed.length < 3) {
+      setCancelError("Vui lòng nhập lý do hủy tour (tối thiểu 3 ký tự).");
+      return;
+    }
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      const res = await cancelMyBookingApi(booking.id, trimmed);
+      setCancelModalOpen(false);
+      const summary =
+        res.refundAmount > 0
+          ? `Đã hủy đơn ${res.bookingCode}. Tiền hoàn dự kiến: ${formatVnd(res.refundAmount)} (${res.refundPercent}%).`
+          : `Đã hủy đơn ${res.bookingCode} thành công.`;
+      setNotice(summary);
+      showToast({ variant: "success", title: "Đã hủy tour thành công", description: summary });
+      await load();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Không thể hủy đơn đặt tour.";
+      setCancelError(msg);
+      showToast({ variant: "error", title: "Hủy tour thất bại", description: msg });
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -218,13 +272,27 @@ export default function KhachHangBookingDetailPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 text-xs">
-          <span className="px-2.5 py-1 rounded-full bg-slate-100 font-semibold">
-            Trạng thái: {booking.status}
-          </span>
-          <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">
-            Thanh toán: {booking.paymentStatus}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap gap-2">
+            <span className="px-2.5 py-1 rounded-full bg-slate-100 font-semibold">
+              Trạng thái: {booking.status}
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">
+              Thanh toán: {booking.paymentStatus}
+            </span>
+          </div>
+
+          {booking.status === "CHO_THANH_TOAN" ||
+          booking.status === "DA_THANH_TOAN" ||
+          booking.status === "DA_XAC_NHAN" ? (
+            <button
+              type="button"
+              onClick={() => void handleOpenCancelModal()}
+              className="dpv-btn rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer print:hidden"
+            >
+              Hủy tour (trước 36 giờ)
+            </button>
+          ) : null}
         </div>
 
         <div className="space-y-2">
@@ -333,6 +401,127 @@ export default function KhachHangBookingDetailPage() {
               <div className="text-xs font-bold text-slate-700">Mã QR xác nhận điện tử</div>
               <div className="font-mono text-xs break-all text-slate-600">{invoice.qrPayload}</div>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 36-Hour Tiered Cancellation Preview & Confirm Modal */}
+      {cancelModalOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs print:hidden"
+          onClick={() => !cancelling && setCancelModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
+                  Chính sách hủy tour (Trước 36 giờ)
+                </p>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Hủy đơn đặt tour {booking.code}
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={() => setCancelModalOpen(false)}
+                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+
+            {loadingPreview ? (
+              <div className="space-y-3 py-4">
+                <div className="dpv-skeleton h-16 rounded-xl" />
+                <div className="dpv-skeleton h-24 rounded-xl" />
+              </div>
+            ) : cancelError && !cancelPreview ? (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                {cancelError}
+              </div>
+            ) : cancelPreview ? (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs sm:text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600">Giờ khởi hành:</span>
+                    <strong className="text-slate-900">
+                      {new Date(cancelPreview.departureStartUtc).toLocaleString("vi-VN")}
+                    </strong>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600">Thời gian còn lại:</span>
+                    <strong className={cancelPreview.canCancel ? "text-emerald-700" : "text-rose-700"}>
+                      {Math.max(0, cancelPreview.hoursBeforeDeparture).toFixed(1)} giờ
+                    </strong>
+                  </div>
+                  <div className="border-t border-slate-200 pt-2">
+                    <p className="font-bold text-blue-800">{cancelPreview.tierLabel}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="rounded-lg bg-white border border-slate-200 p-2.5">
+                      <p className="text-[11px] text-slate-500">Phí hủy ({cancelPreview.feePercent}%)</p>
+                      <p className="text-sm font-extrabold text-rose-600">
+                        {formatVnd(cancelPreview.feeAmount)}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-white border border-slate-200 p-2.5">
+                      <p className="text-[11px] text-slate-500">Hoàn lại ({cancelPreview.refundPercent}%)</p>
+                      <p className="text-sm font-extrabold text-emerald-700">
+                        {formatVnd(cancelPreview.refundAmount)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {!cancelPreview.canCancel ? (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs sm:text-sm font-semibold text-rose-700">
+                    ⚠️ {cancelPreview.reasonIfBlocked || "Không thể hủy tour trong vòng 36 giờ trước khởi hành."}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <label className="block text-xs font-bold text-slate-700">
+                      Lý do hủy tour *
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={cancelReason}
+                      onChange={(e) => setCancelReason(e.target.value)}
+                      placeholder="Nhập lý do hủy tour (ví dụ: thay đổi lịch trình cá nhân...)"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-rose-500 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {cancelError ? (
+                  <p className="text-xs font-semibold text-rose-600">{cancelError}</p>
+                ) : null}
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => setCancelModalOpen(false)}
+                    className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Đóng
+                  </button>
+                  {cancelPreview.canCancel ? (
+                    <button
+                      type="button"
+                      disabled={cancelling}
+                      onClick={() => void handleConfirmCancel()}
+                      className="dpv-btn rounded-xl bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                    >
+                      {cancelling ? "Đang xử lý hủy..." : "Xác nhận hủy tour"}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

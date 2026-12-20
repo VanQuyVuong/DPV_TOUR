@@ -65,3 +65,52 @@ export function updateAdminAccountStatus(
     }
   );
 }
+
+export interface CreateAdminAccountPayload {
+  username: string;
+  email: string;
+  password: string;
+  phoneNumber?: string | null;
+  fullName?: string | null;
+  roleCodes: string[];
+}
+
+export interface UpdateAdminAccountPayload {
+  email: string;
+  phoneNumber?: string | null;
+  newPassword?: string | null;
+  fullName?: string | null;
+}
+
+export function createAdminAccount(
+  accessToken: string,
+  payload: CreateAdminAccountPayload
+): Promise<{ accountId: string; username: string; message: string }> {
+  return apiRequest("/api/v1/admin/accounts", {
+    method: "POST",
+    accessToken,
+    body: payload,
+  });
+}
+
+export function updateAdminAccount(
+  accessToken: string,
+  accountId: string,
+  payload: UpdateAdminAccountPayload
+): Promise<{ accountId: string; username: string; message: string }> {
+  return apiRequest(`/api/v1/admin/accounts/${encodeURIComponent(accountId)}`, {
+    method: "PUT",
+    accessToken,
+    body: payload,
+  });
+}
+
+export function deleteAdminAccount(
+  accessToken: string,
+  accountId: string
+): Promise<void> {
+  return apiRequest(`/api/v1/admin/accounts/${encodeURIComponent(accountId)}`, {
+    method: "DELETE",
+    accessToken,
+  });
+}

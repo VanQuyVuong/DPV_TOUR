@@ -20,6 +20,8 @@ public static class ManagerRules
     public const string ActionCreateTour = "CREATE_TOUR";
     public const string ActionUpdateTour = "UPDATE_TOUR";
     public const string ActionSubmitTourForReview = "SUBMIT_TOUR_FOR_REVIEW";
+    public const string ActionApproveTour = "APPROVE_TOUR";
+    public const string ActionRejectTour = "REJECT_TOUR";
     public const string ActionPublishTour = "PUBLISH_TOUR";
     public const string ActionDiscontinueTour = "DISCONTINUE_TOUR";
     public const string ActionReturnTourToDraft = "RETURN_TOUR_TO_DRAFT";
@@ -164,6 +166,12 @@ public static class ManagerRules
         string.Equals(currentStatus, TourStatusDraft, StringComparison.Ordinal) ||
         string.Equals(currentStatus, TourStatusRejected, StringComparison.Ordinal);
 
+    public static bool CanApproveTour(string? currentStatus) =>
+        string.Equals(currentStatus, TourStatusPendingReview, StringComparison.Ordinal);
+
+    public static bool CanRejectTour(string? currentStatus) =>
+        string.Equals(currentStatus, TourStatusPendingReview, StringComparison.Ordinal);
+
     public static bool CanPublishTour(string? currentStatus) =>
         string.Equals(currentStatus, TourStatusApproved, StringComparison.Ordinal);
 
@@ -183,6 +191,14 @@ public static class ManagerRules
         if (CanSubmitTourForReview(currentStatus))
         {
             actions.Add("SUBMIT_FOR_REVIEW");
+        }
+        if (CanApproveTour(currentStatus))
+        {
+            actions.Add("APPROVE");
+        }
+        if (CanRejectTour(currentStatus))
+        {
+            actions.Add("REJECT");
         }
         if (CanReturnTourToDraft(currentStatus))
         {

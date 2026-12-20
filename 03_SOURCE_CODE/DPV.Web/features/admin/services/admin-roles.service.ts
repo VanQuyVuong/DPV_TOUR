@@ -70,3 +70,36 @@ export function revokeAccountRole(
     }
   );
 }
+
+export function createAdminRole(
+  accessToken: string,
+  payload: { roleCode: string; roleName: string; description?: string | null }
+): Promise<{ roleId: string; roleCode: string; roleName: string; message: string }> {
+  return apiRequest("/api/v1/admin/roles", {
+    method: "POST",
+    accessToken,
+    body: payload,
+  });
+}
+
+export function updateAdminRole(
+  accessToken: string,
+  roleId: string,
+  payload: { roleName: string; description?: string | null }
+): Promise<{ roleId: string; roleCode: string; roleName: string; message: string }> {
+  return apiRequest(`/api/v1/admin/roles/${encodeURIComponent(roleId)}`, {
+    method: "PUT",
+    accessToken,
+    body: payload,
+  });
+}
+
+export function deleteAdminRole(
+  accessToken: string,
+  roleId: string
+): Promise<void> {
+  return apiRequest(`/api/v1/admin/roles/${encodeURIComponent(roleId)}`, {
+    method: "DELETE",
+    accessToken,
+  });
+}

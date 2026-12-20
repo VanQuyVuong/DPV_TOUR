@@ -193,6 +193,88 @@ body {
   animation: dpv-float-slow 5s ease-in-out infinite;
 }
 
+@keyframes dpv-plane-glide {
+  0% {
+    transform: translateX(-18%) translateY(4px) rotate(-4deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateX(48%) translateY(-6px) rotate(1deg);
+    opacity: 1;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(118%) translateY(-2px) rotate(-2deg);
+    opacity: 0;
+  }
+}
+
+@keyframes dpv-cloud-drift {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(14px);
+  }
+}
+
+.dpv-plane-glide {
+  animation: dpv-plane-glide 14s ease-in-out infinite;
+}
+
+.dpv-cloud-drift {
+  animation: dpv-cloud-drift 8s ease-in-out infinite;
+}
+
+@keyframes dpv-balloon-bob {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(2.5deg);
+  }
+}
+
+@keyframes dpv-lantern-sway {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+    transform-origin: top center;
+  }
+  50% {
+    transform: rotate(5deg);
+    transform-origin: top center;
+  }
+}
+
+@keyframes dpv-sun-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dpv-balloon-bob {
+  animation: dpv-balloon-bob 5.5s ease-in-out infinite;
+}
+
+.dpv-lantern-sway {
+  animation: dpv-lantern-sway 4.2s ease-in-out infinite;
+}
+
+.dpv-sun-spin {
+  animation: dpv-sun-spin 28s linear infinite;
+}
+
 .dpv-skeleton {
   background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
   background-size: 200% 100%;
@@ -277,4 +359,102 @@ body {
   .dpv-nav-item {
     transition: none !important;
   }
+}
+
+/* ===== Animated Travel Auth Showcase (Globe, Plane, Chibi & Paper-Craft Landmarks) ===== */
+
+@keyframes dpv-globe-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dpv-plane-orbit {
+  0% {
+    transform: rotate(-35deg) translateX(92px) rotate(35deg);
+  }
+  50% {
+    transform: rotate(145deg) translateX(92px) rotate(-145deg);
+  }
+  100% {
+    transform: rotate(325deg) translateX(92px) rotate(-325deg);
+  }
+}
+
+@keyframes dpv-chibi-bounce {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(4deg);
+  }
+}
+
+@keyframes dpv-cloud-drift {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(18px);
+  }
+}
+
+@keyframes dpv-sky-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.dpv-globe-spin {
+  animation: dpv-globe-spin 22s linear infinite;
+}
+
+.dpv-plane-orbit {
+  animation: dpv-plane-orbit 11s linear infinite;
+}
+
+.dpv-chibi-run-a {
+  animation: dpv-chibi-bounce 0.85s ease-in-out infinite;
+}
+
+.dpv-chibi-run-b {
+  animation: dpv-chibi-bounce 0.85s ease-in-out 0.42s infinite;
+}
+
+.dpv-cloud-drift {
+  animation: dpv-cloud-drift 7s ease-in-out infinite;
+}
+
+.dpv-sky-animated {
+  background-size: 220% 220%;
+  animation: dpv-sky-shift 14s ease infinite;
+}
+
+.dpv-papercraft-stage {
+  perspective: 800px;
+}
+
+.dpv-papercraft-card {
+  transform-origin: bottom center;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+}
+
+.dpv-papercraft-up {
+  transform: rotateX(0deg) scale(1);
+  opacity: 1;
+}
+
+.dpv-papercraft-down {
+  transform: rotateX(-78deg) scale(0.86);
+  opacity: 0;
+  pointer-events: none;
 }

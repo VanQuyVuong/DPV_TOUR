@@ -6,6 +6,8 @@ export interface AdminTourItem {
   days: number;
   nights: number;
   adultPrice: number;
+  childPrice?: number | null;
+  infantPrice?: number | null;
   tourTypeName?: string | null;
   departmentId: string;
   status: string;
@@ -53,6 +55,8 @@ export interface AdminTourDetail {
     maxCapacity: number;
     bookedSeats: number;
     adultPrice: number;
+  childPrice?: number | null;
+  infantPrice?: number | null;
     status: string;
     guideNames: string[] | null;
     itinerary: { day: number; title: string; content: string | null; placeName: string | null; startTime: string | null; endTime: string | null }[] | null;

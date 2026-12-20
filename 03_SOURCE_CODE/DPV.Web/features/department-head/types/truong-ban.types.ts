@@ -158,3 +158,168 @@ export interface TourReviewActionResponse {
   auditLogId: string;
   message: string;
 }
+
+export interface DepartmentMonthlyStat {
+  year: number;
+  month: number;
+  label: string;
+  bookingCount: number;
+  guestCount: number;
+  revenue: number;
+}
+
+export interface DepartmentTopTourStat {
+  tourId: string;
+  tourCode: string;
+  tourName: string;
+  bookingCount: number;
+  guestCount: number;
+  revenue: number;
+}
+
+export interface DepartmentHeadAnalyticsResponse {
+  totalRevenue: number;
+  totalBookings: number;
+  totalGuests: number;
+  monthlyStats: DepartmentMonthlyStat[];
+  topTours: DepartmentTopTourStat[];
+}
+
+export interface DepartmentDeparturePassengerItem {
+  passengerId: string;
+  fullName: string;
+  passengerType: string;
+  gender: string | null;
+  birthDateUtc: string | null;
+  documentNumber: string | null;
+  phone: string | null;
+  email: string | null;
+  isContact: boolean;
+  note: string | null;
+  ticketPrice: number;
+}
+
+export interface DepartmentDepartureBookingItem {
+  bookingId: string;
+  bookingCode: string;
+  bookedAtUtc: string;
+  status: string;
+  paymentStatus: string;
+  adultCount: number;
+  childCount: number;
+  infantCount: number;
+  totalGuests: number;
+  adultPrice: number;
+  childPrice: number | null;
+  infantPrice: number | null;
+  totalAmount: number;
+  note: string | null;
+  passengers: DepartmentDeparturePassengerItem[];
+}
+
+export interface DepartmentDeparturePassengersDetailResponse {
+  departureId: string;
+  code: string;
+  tourId: string;
+  tourCode: string;
+  tourName: string;
+  startDateUtc: string;
+  endDateUtc: string;
+  capacity: number;
+  bookedSeats: number;
+  availableSeats: number;
+  adultPrice: number;
+  childPrice: number | null;
+  infantPrice: number | null;
+  status: string;
+  guideNames: string[];
+  totalAdults: number;
+  totalChildren: number;
+  totalInfants: number;
+  totalGuests: number;
+  totalBookings: number;
+  totalRevenue: number;
+  bookings: DepartmentDepartureBookingItem[];
+}
+
+export interface DepartmentTeamAssignmentItem {
+  departureId: string;
+  departureCode: string;
+  tourId: string;
+  tourCode: string;
+  tourName: string;
+  startDateUtc: string;
+  endDateUtc: string;
+  departureStatus: string;
+  guideRole: string;
+  assignmentStatus: string;
+  bookedSeats: number;
+  capacity: number;
+}
+
+export interface DepartmentTeamMemberResponse {
+  staffProfileId: string;
+  staffCode: string;
+  fullName: string;
+  departmentId: string;
+  departmentName: string;
+  positionInDepartment: string;
+  phone: string | null;
+  email: string | null;
+  availabilityStatus: string;
+  scheduledDepartures: DepartmentTeamAssignmentItem[];
+}
+
+export interface DepartmentLookupOption {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface DepartmentGuideCandidate {
+  staffProfileId: string;
+  staffCode: string;
+  fullName: string;
+  departmentName: string | null;
+}
+
+export interface DepartmentHeadLookupsResponse {
+  departments: AssignedDepartment[];
+  tourTypes: DepartmentLookupOption[];
+  guides: DepartmentGuideCandidate[];
+}
+
+export interface ProposeDepartmentTourOrDeparturePayload {
+  existingTourId?: string | null;
+  departmentId: string;
+  tourCode?: string | null;
+  tourName?: string | null;
+  shortDescription?: string | null;
+  description?: string | null;
+  days: number;
+  nights: number;
+  tourTypeId?: string | null;
+  departureCode?: string | null;
+  startDateUtc?: string | null;
+  endDateUtc?: string | null;
+  maxCapacity?: number | null;
+  adultPrice: number;
+  childPrice?: number | null;
+  infantPrice?: number | null;
+  proposedGuideStaffId?: string | null;
+  note?: string | null;
+}
+
+export interface DepartmentProposalResponse {
+  proposalType: string;
+  tourId: string;
+  tourCode: string;
+  tourName: string;
+  tourStatus: string;
+  departureId: string | null;
+  departureCode: string | null;
+  departureStatus: string | null;
+  proposedGuideName: string | null;
+  auditLogId: string;
+  message: string;
+}

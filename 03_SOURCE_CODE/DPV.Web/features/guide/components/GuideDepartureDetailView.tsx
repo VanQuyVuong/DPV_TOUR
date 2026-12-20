@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
+import { TourStructuredContentView } from "@/components/ui/TourStructuredContentView";
 import { useGuideDepartureDetail } from "../hooks/useGuideDepartureDetail";
 import type { GuideItineraryItem } from "../types/guide-api.types";
 import { useGuideAuth } from "./GuideAuthContext";
@@ -239,9 +240,7 @@ export function GuideDepartureDetailView({ departureId }: { departureId: string 
                 </p>
               ) : null}
               {detail.description ? (
-                <p className="text-sm text-slate-600 whitespace-pre-line leading-relaxed">
-                  {detail.description}
-                </p>
+                <TourStructuredContentView description={detail.description} />
               ) : !detail.shortDescription ? (
                 <p className="text-sm text-slate-500">Chưa có mô tả chi tiết cho tour này.</p>
               ) : null}

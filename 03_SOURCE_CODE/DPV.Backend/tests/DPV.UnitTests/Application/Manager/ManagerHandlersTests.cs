@@ -213,7 +213,14 @@ public sealed class ManagerHandlersTests
         }
         public Task<bool> UpdateAsync(string tourId, UpdateManagerTourRecord record, CancellationToken cancellationToken = default) =>
             Task.FromResult(true);
-        public Task<bool> TryTransitionStatusAsync(string tourId, string expectedStatus, string targetStatus, bool clearRejectionReason, CancellationToken cancellationToken = default) =>
+        public Task<bool> TryTransitionStatusAsync(
+            string tourId,
+            string expectedStatus,
+            string targetStatus,
+            bool clearRejectionReason,
+            CancellationToken cancellationToken = default,
+            string? rejectionReason = null,
+            DateTime? reviewedAtUtc = null) =>
             Task.FromResult(true);
     }
 

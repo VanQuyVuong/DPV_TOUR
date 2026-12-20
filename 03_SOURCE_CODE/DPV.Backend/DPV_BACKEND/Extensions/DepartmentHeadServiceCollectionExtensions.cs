@@ -22,6 +22,11 @@ public static class DepartmentHeadServiceCollectionExtensions
         services.AddScoped<ApproveTourCommandHandler>();
         services.AddScoped<RequestTourChangesCommandHandler>();
         services.AddScoped<GetDepartmentDeparturesQueryHandler>();
+        services.AddScoped<GetDepartmentHeadAnalyticsQueryHandler>();
+        services.AddScoped<GetDepartmentDeparturePassengersQueryHandler>();
+        services.AddScoped<GetDepartmentTeamQueryHandler>();
+        services.AddScoped<GetDepartmentHeadLookupsQueryHandler>();
+        services.AddScoped<ProposeDepartmentTourOrDepartureCommandHandler>();
 
         return services;
     }

@@ -94,7 +94,9 @@ public interface IManagerTourRepository
         string expectedStatus,
         string targetStatus,
         bool clearRejectionReason,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        string? rejectionReason = null,
+        DateTime? reviewedAtUtc = null);
 }
 
 public interface IManagerDepartureRepository

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { TourMediaGallery } from "@/components/ui/TourMediaGallery";
+import { TourStructuredContentView } from "@/components/ui/TourStructuredContentView";
 import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import { useToast } from "@/components/ui/DpvToast";
 import { AuthApiError } from "@/lib/api/auth-client";
@@ -92,11 +93,24 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
   };
 
   const handleAction = async (
-    action: "submit" | "publish" | "discontinue" | "return-to-draft"
+    action: "submit" | "approve" | "reject" | "publish" | "discontinue" | "return-to-draft"
   ) => {
+    let reason: string | undefined;
+    if (action === "reject") {
+      const entered = window.prompt(
+        "Nhập lý do từ chối / yêu cầu chỉnh sửa tour (tối thiểu 10 ký tự):",
+        ""
+      );
+      if (entered === null) return;
+      if (entered.trim().length < 10) {
+        showToast({ variant: "error", title: "Lý do từ chối phải có ít nhất 10 ký tự." });
+        return;
+      }
+      reason = entered.trim();
+    }
     setBusyAction(action);
     try {
-      const res = await triggerManagerTourAction(accessToken, tourId, action);
+      const res = await triggerManagerTourAction(accessToken, tourId, action, reason);
       showToast({ variant: "success", title: res.message });
       reload();
     } catch (err) {
@@ -186,6 +200,8 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
 
   const canEdit = tour.allowedActions.includes("EDIT");
   const canSubmit = tour.allowedActions.includes("SUBMIT_FOR_REVIEW");
+  const canApprove = tour.allowedActions.includes("APPROVE");
+  const canReject = tour.allowedActions.includes("REJECT");
   const canReturnDraft = tour.allowedActions.includes("RETURN_TO_DRAFT");
   const canPublish = tour.allowedActions.includes("PUBLISH");
   const canDiscontinue = tour.allowedActions.includes("DISCONTINUE");
@@ -239,7 +255,27 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
               onClick={() => void handleAction("submit")}
               className="dpv-btn rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-60 cursor-pointer"
             >
-              {busyAction === "submit" ? "Đang gửi..." : "Gửi Trưởng ban duyệt"}
+              {busyAction === "submit" ? "Đang gửi..." : "Gửi chờ duyệt"}
+            </button>
+          ) : null}
+          {canApprove ? (
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={() => void handleAction("approve")}
+              className="dpv-btn rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+            >
+              {busyAction === "approve" ? "Đang duyệt..." : "Duyệt tour"}
+            </button>
+          ) : null}
+          {canReject ? (
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={() => void handleAction("reject")}
+              className="dpv-btn rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60 cursor-pointer"
+            >
+              {busyAction === "reject" ? "Đang xử lý..." : "Từ chối / Yêu cầu sửa"}
             </button>
           ) : null}
           {canPublish ? (
@@ -621,7 +657,7 @@ export function ManagerTourDetailView({ tourId }: { tourId: string }) {
               <p className="text-sm text-slate-700">{tour.shortDescription}</p>
             ) : null}
             {tour.description ? (
-              <p className="text-sm text-slate-600 whitespace-pre-line">{tour.description}</p>
+              <TourStructuredContentView description={tour.description} />
             ) : null}
           </section>
 

@@ -206,11 +206,16 @@ export async function updateManagerTour(
 export async function triggerManagerTourAction(
   accessToken: string,
   tourId: string,
-  action: "submit" | "publish" | "discontinue" | "return-to-draft"
+  action: "submit" | "approve" | "reject" | "publish" | "discontinue" | "return-to-draft",
+  reason?: string
 ): Promise<ManagerTourActionResponse> {
   const res = await apiRequest<ManagerTourActionResponse>(
     `/api/v1/manager/tours/${encodeURIComponent(tourId)}/${action}`,
-    { method: "POST", accessToken }
+    {
+      method: "POST",
+      accessToken,
+      body: action === "reject" ? { reason: (reason ?? "").trim() } : undefined,
+    }
   );
   invalidateManagerCache("manager:dashboard");
   return res;

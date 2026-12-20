@@ -21,12 +21,14 @@ public static class AdminUsersServiceCollectionExtensions
         services.AddScoped<GetAccountsQueryHandler>();
         services.AddScoped<GetAccountDetailQueryHandler>();
         services.AddScoped<UpdateAccountStatusCommandHandler>();
+        services.AddScoped<AdminAccountCrudCommandHandler>();
 
         // ADM-02
         services.AddScoped<GetRoleCatalogQueryHandler>();
         services.AddScoped<GetAccountRoleAssignmentsQueryHandler>();
         services.AddScoped<AssignAccountRoleCommandHandler>();
         services.AddScoped<RevokeAccountRoleCommandHandler>();
+        services.AddScoped<AdminRoleCrudCommandHandler>();
 
         // ADM-03
         services.AddScoped<GetAuditLogsQueryHandler>();

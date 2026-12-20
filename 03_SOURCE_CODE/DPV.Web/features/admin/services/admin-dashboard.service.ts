@@ -19,6 +19,185 @@ export function fetchAdminDashboard(
   });
 }
 
+export interface PublicCountryDestination {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  bannerImageUrl: string | null;
+}
+
+export interface PublicProvinceDestination {
+  id: string;
+  countryId: string;
+  countryName: string | null;
+  code: string | null;
+  name: string;
+  description: string | null;
+  bannerImageUrl: string | null;
+}
+
+export interface PublicPlaceDestination {
+  id: string;
+  name: string;
+  provinceId: string | null;
+  provinceName: string | null;
+  countryId: string | null;
+  countryName: string | null;
+  address: string | null;
+  description: string | null;
+  bannerImageUrl: string | null;
+}
+
+export interface PublicDestinationsCatalog {
+  countries: PublicCountryDestination[];
+  provinces: PublicProvinceDestination[];
+  places: PublicPlaceDestination[];
+}
+
+export interface AdminCountryWritePayload {
+  code: string;
+  name: string;
+  description?: string | null;
+  bannerImageUrl?: string | null;
+}
+
+export interface AdminProvinceWritePayload {
+  countryId: string;
+  code?: string | null;
+  name: string;
+  description?: string | null;
+  bannerImageUrl?: string | null;
+}
+
+export interface AdminPlaceWritePayload {
+  name: string;
+  provinceId?: string | null;
+  address?: string | null;
+  description?: string | null;
+  bannerImageUrl?: string | null;
+}
+
+export interface AdminSimpleCatalogWritePayload {
+  code: string;
+  name: string;
+  description?: string | null;
+}
+
+export interface AdminQuickDepartureWritePayload {
+  startDateUtc: string;
+  maxSeats: number;
+  adultPrice?: number | null;
+  childPrice?: number | null;
+  infantPrice?: number | null;
+}
+
+export interface AdminQuickDepartureResult {
+  departureId: string;
+  code: string;
+  startDateUtc: string;
+  endDateUtc: string;
+  maxSeats: number;
+  adultPrice: number;
+  status: string;
+}
+
+export function fetchPublicDestinations(): Promise<PublicDestinationsCatalog> {
+  return apiRequest<PublicDestinationsCatalog>("/api/v1/destinations/public", {
+    method: "GET",
+  });
+}
+
+export function createAdminCatalogRecord(
+  accessToken: string,
+  catalogType: AdminCatalogType,
+  payload:
+    | AdminCountryWritePayload
+    | AdminProvinceWritePayload
+    | AdminPlaceWritePayload
+    | AdminSimpleCatalogWritePayload
+): Promise<unknown> {
+  return apiRequest(`/api/v1/admin/catalogs/${encodeURIComponent(catalogType)}`, {
+    method: "POST",
+    accessToken,
+    body: payload,
+  });
+}
+
+export function updateAdminCatalogRecord(
+  accessToken: string,
+  catalogType: AdminCatalogType,
+  id: string,
+  payload:
+    | AdminCountryWritePayload
+    | AdminProvinceWritePayload
+    | AdminPlaceWritePayload
+    | AdminSimpleCatalogWritePayload
+): Promise<unknown> {
+  return apiRequest(
+    `/api/v1/admin/catalogs/${encodeURIComponent(catalogType)}/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      accessToken,
+      body: payload,
+    }
+  );
+}
+
+export function deleteAdminCatalogRecord(
+  accessToken: string,
+  catalogType: AdminCatalogType,
+  id: string
+): Promise<void> {
+  return apiRequest<void>(
+    `/api/v1/admin/catalogs/${encodeURIComponent(catalogType)}/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      accessToken,
+    }
+  );
+}
+
+export function createAdminQuickDeparture(
+  accessToken: string,
+  tourId: string,
+  payload: AdminQuickDepartureWritePayload
+): Promise<AdminQuickDepartureResult> {
+  return apiRequest<AdminQuickDepartureResult>(
+    `/api/v1/admin/tours/${encodeURIComponent(tourId)}/departures`,
+    {
+      method: "POST",
+      accessToken,
+      body: payload,
+    }
+  );
+}
+
+export function deleteAdminDeparture(accessToken: string, departureId: string): Promise<void> {
+  return apiRequest<void>(
+    `/api/v1/admin/tours/departures/${encodeURIComponent(departureId)}`,
+    {
+      method: "DELETE",
+      accessToken,
+    }
+  );
+}
+
+export function assignAdminAccountDepartment(
+  accessToken: string,
+  accountId: string,
+  payload: { departmentId: string; position: "TRUONG_BAN" | "HDV"; fullName?: string | null }
+): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>(
+    `/api/v1/admin/accounts/${encodeURIComponent(accountId)}/department-assignment`,
+    {
+      method: "POST",
+      accessToken,
+      body: payload,
+    }
+  );
+}
+
 export function fetchAdminCatalog(
   accessToken: string,
   catalogType: AdminCatalogType,

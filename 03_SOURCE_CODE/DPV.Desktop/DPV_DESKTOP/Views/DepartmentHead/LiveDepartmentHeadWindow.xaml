@@ -156,7 +156,7 @@
                                         <DataGridTemplateColumn Header="Thao tác" Width="110">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Button Content="Xem &amp; Duyệt" Style="{StaticResource SmallActionButtonStyle}"
+                                                    <Button Content="Xem chi tiết" Style="{StaticResource SmallActionButtonStyle}"
                                                             Command="{Binding DataContext.OpenTourReviewCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             CommandParameter="{Binding TourId}" />
                                                 </DataTemplate>
@@ -230,8 +230,8 @@
                     <Border Grid.Column="2" Style="{StaticResource DpvCardStyle}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="Chi tiết &amp; Phê duyệt tour (TB-03 / TB-04)" FontSize="15" FontWeight="Bold" Margin="0,0,0,10" />
-                                <TextBlock Text="Chọn một tour ở bảng bên trái để xem thông tin Schema V2, điểm đến, lịch sử duyệt và thực hiện Duyệt / Yêu cầu chỉnh sửa."
+                                <TextBlock Text="Hồ sơ &amp; Trạng thái tour phòng ban" FontSize="15" FontWeight="Bold" Margin="0,0,0,10" />
+                                <TextBlock Text="Chọn một tour ở bảng bên trái để xem thông tin Schema V2, ảnh bìa, điểm đến và lịch sử xử lý."
                                            FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
                                            Visibility="{Binding HasSelectedTourDetail, Converter={StaticResource InverseBoolToVis}}" />
 
@@ -260,19 +260,9 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Background="{StaticResource WarningBgBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,12"
-                                            Visibility="{Binding CanApproveSelectedTour, Converter={StaticResource BoolToVis}}">
-                                        <StackPanel>
-                                            <TextBlock Text="Quyết định phê duyệt (MongoDB Transaction + Audit Log)" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8" />
-                                            <Button Content="✓ Duyệt tour (CHO_DUYET → DA_DUYET)" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,10"
-                                                    Command="{Binding ApproveSelectedTourCommand}" />
-
-                                            <TextBlock Text="Hoặc nhập lý do yêu cầu chỉnh sửa (10–1000 ký tự):" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5" />
-                                            <TextBox Style="{StaticResource DpvTextBoxStyle}" Text="{Binding RequestChangesReason, UpdateSourceTrigger=PropertyChanged}"
-                                                     Height="68" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Margin="0,0,0,8" />
-                                            <Button Content="Yêu cầu chỉnh sửa (CHO_DUYET → TU_CHOI)" Style="{StaticResource DangerSoftButtonStyle}"
-                                                    Command="{Binding RequestChangesSelectedTourCommand}" />
-                                        </StackPanel>
+                                    <Border Background="{StaticResource SurfaceSubtleBrush}" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                        <TextBlock Text="Quy trình duyệt tour: Chỉ ADMIN và QUAN_LY_TONG có quyền duyệt mở bán. Trưởng ban theo dõi vận hành phòng ban, xem chi tiết đợt khởi hành và gửi đề xuất mở thêm suất/đợt."
+                                                   FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                     </Border>
 
                                     <TextBlock Text="Điểm đến (TOUR_DIA_DIEM)" FontSize="13" FontWeight="Bold" Margin="0,6,0,6" />

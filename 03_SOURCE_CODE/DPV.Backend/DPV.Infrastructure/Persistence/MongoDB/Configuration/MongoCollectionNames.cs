@@ -31,6 +31,7 @@ public static class MongoCollectionNames
     public const string HanhKhach = "HANH_KHACH";
     public const string TienTrinhTour = "TIEN_TRINH_TOUR";
     public const string ThanhToan = "THANH_TOAN";
+    public const string HoanTien = "HOAN_TIEN";
     public const string TourYeuThich = "TOUR_YEU_THICH";
     public const string Counters = "COUNTERS";
 }

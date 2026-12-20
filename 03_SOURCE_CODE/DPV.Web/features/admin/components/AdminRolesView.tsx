@@ -1,7 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { DpvConfirmDialog } from "@/components/ui/DpvConfirmDialog";
 import { useToast } from "@/components/ui/DpvToast";
+import {
+  assignAdminAccountDepartment,
+  fetchAdminCatalog,
+} from "../services/admin-dashboard.service";
+import type { AdminCatalogItem } from "../types/admin-dashboard.types";
 import {
   OFFICIAL_ROLE_CODES,
   OFFICIAL_ROLE_LABELS,
@@ -9,6 +15,9 @@ import {
 } from "@/lib/api/auth-client";
 import { useAdminRoles } from "../hooks/useAdminRoles";
 import { useAdminAuth } from "./AdminAuthContext";
+import { AdminRoleCrudModal } from "./AdminRoleCrudModal";
+import { deleteAdminRole } from "../services/admin-roles.service";
+import type { AdminRoleCatalogItem } from "../types/admin-roles.types";
 
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -27,8 +36,51 @@ export function AdminRolesView() {
 
   const [assignRoleCode, setAssignRoleCode] = useState<OfficialRoleCode>("HDV");
   const [assignReason, setAssignReason] = useState("");
+  const [assignDepartmentId, setAssignDepartmentId] = useState("");
+  const [departments, setDepartments] = useState<AdminCatalogItem[]>([]);
+  const [deptError, setDeptError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    let active = true;
+    void fetchAdminCatalog(accessToken, "departments", { status: "HOAT_DONG", pageSize: 100 })
+      .then((res) => {
+        if (active) setDepartments(res.items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
   const [revokeTargetRole, setRevokeTargetRole] = useState<string | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [editRoleTarget, setEditRoleTarget] = useState<AdminRoleCatalogItem | null>(null);
+  const [deleteRoleTarget, setDeleteRoleTarget] = useState<AdminRoleCatalogItem | null>(null);
+  const [deletingRoleId, setDeletingRoleId] = useState<string | null>(null);
+
+  const handleDeleteRole = (role: AdminRoleCatalogItem) => {
+    setDeleteRoleTarget(role);
+  };
+
+  const handleConfirmDeleteRole = async () => {
+    const role = deleteRoleTarget;
+    if (!role) return;
+    setDeletingRoleId(role.roleId);
+    try {
+      await deleteAdminRole(accessToken, role.roleId);
+      setDeleteRoleTarget(null);
+      showToast({ variant: "success", title: `Đã xóa vai trò ${role.roleCode}` });
+      vm.refreshAll();
+    } catch (err) {
+      showToast({
+        variant: "error",
+        title: err instanceof Error ? err.message : "Không thể xóa vai trò.",
+      });
+    } finally {
+      setDeletingRoleId(null);
+    }
+  };
 
   const handleAccountSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -43,21 +95,47 @@ export function AdminRolesView() {
     ? assignRoleCode
     : (availableToAssign[0] ?? assignRoleCode);
 
+  const assignNeedsDepartment =
+    effectiveAssignRoleCode === "TRUONG_BAN" || effectiveAssignRoleCode === "HDV";
+
   const handleAssignSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setDeptError(null);
     if (!vm.selectedAccountId || availableToAssign.length === 0) return;
+    if (assignNeedsDepartment && !assignDepartmentId) {
+      setDeptError("Khi tăng quyền lên Trưởng ban hoặc HDV, bắt buộc phải chọn Phòng ban phù hợp.");
+      return;
+    }
     const ok = await vm.handleAssignRole(
       vm.selectedAccountId,
       effectiveAssignRoleCode,
       assignReason
     );
     if (ok) {
+      if (assignNeedsDepartment && assignDepartmentId) {
+        try {
+          await assignAdminAccountDepartment(accessToken, vm.selectedAccountId, {
+            departmentId: assignDepartmentId,
+            position: effectiveAssignRoleCode,
+            fullName: vm.selectedAssignments?.username ?? null,
+          });
+        } catch (err) {
+          showToast({
+            variant: "error",
+            title: "Đã gán vai trò nhưng chưa gán được phòng ban",
+            description: err instanceof Error ? err.message : undefined,
+          });
+        }
+      }
       showToast({
         variant: "success",
         title: `Đã gán vai trò ${effectiveAssignRoleCode}`,
-        description: "Phân quyền hiệu lực và lịch sử vai trò đã được ghi nhận.",
+        description: assignNeedsDepartment
+          ? "Phân quyền và phân công phòng ban đã được cập nhật vào MongoDB."
+          : "Phân quyền hiệu lực và lịch sử vai trò đã được ghi nhận.",
       });
       setAssignReason("");
+      setAssignDepartmentId("");
     }
   };
 
@@ -91,14 +169,26 @@ export function AdminRolesView() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={vm.refreshAll}
-          disabled={vm.catalogLoading}
-          className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-        >
-          {vm.catalogLoading ? "Đang tải..." : "Làm mới dữ liệu"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEditRoleTarget(null);
+              setRoleModalOpen(true);
+            }}
+            className="dpv-btn rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 shadow-xs cursor-pointer"
+          >
+            + Thêm vai trò
+          </button>
+          <button
+            type="button"
+            onClick={vm.refreshAll}
+            disabled={vm.catalogLoading}
+            className="dpv-btn rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          >
+            {vm.catalogLoading ? "Đang tải..." : "Làm mới dữ liệu"}
+          </button>
+        </div>
       </div>
 
       {vm.banner ? (
@@ -166,10 +256,13 @@ export function AdminRolesView() {
                   <th className="px-4 py-3 text-right">TK hoạt động</th>
                   <th className="px-4 py-3 text-right">Tổng gán hiệu lực</th>
                   <th className="px-5 py-3">Quyền gắn kèm (QUYEN)</th>
+                  <th className="px-5 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
-                {vm.catalog.map((role) => (
+                {vm.catalog.map((role) => {
+                  const isSystemRole = (OFFICIAL_ROLE_CODES as readonly string[]).includes(role.roleCode);
+                  return (
                   <tr key={role.roleId} className="dpv-row-hover">
                     <td className="px-5 py-3">
                       <span className="inline-flex rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">
@@ -207,8 +300,36 @@ export function AdminRolesView() {
                         </div>
                       )}
                     </td>
+                    <td className="whitespace-nowrap px-5 py-3 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditRoleTarget(role);
+                            setRoleModalOpen(true);
+                          }}
+                          className="dpv-btn rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
+                        >
+                          Sửa
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSystemRole || deletingRoleId === role.roleId}
+                          title={isSystemRole ? "Không thể xóa vai trò cốt lõi của hệ thống" : "Xóa vai trò"}
+                          onClick={() => void handleDeleteRole(role)}
+                          className={`dpv-btn rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                            isSystemRole
+                              ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                              : "bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 cursor-pointer"
+                          }`}
+                        >
+                          {deletingRoleId === role.roleId ? "..." : "Xóa"}
+                        </button>
+                      </div>
+                    </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -478,35 +599,65 @@ export function AdminRolesView() {
                     Tài khoản đã giữ đầy đủ 5 vai trò chính thức.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                    <select
-                      value={effectiveAssignRoleCode}
-                      onChange={(e) =>
-                        setAssignRoleCode(e.target.value as OfficialRoleCode)
-                      }
-                      className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                    >
-                      {availableToAssign.map((code) => (
-                        <option key={code} value={code}>
-                          {OFFICIAL_ROLE_LABELS[code]} ({code})
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      value={assignReason}
-                      onChange={(e) => setAssignReason(e.target.value)}
-                      placeholder="Lý do gán vai trò (tùy chọn)..."
-                      maxLength={500}
-                      className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                    />
-                    <button
-                      type="submit"
-                      disabled={vm.submitting}
-                      className="dpv-btn sm:col-span-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
-                    >
-                      {vm.submitting ? "..." : "Gán"}
-                    </button>
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                      <select
+                        value={effectiveAssignRoleCode}
+                        onChange={(e) => {
+                          setDeptError(null);
+                          setAssignRoleCode(e.target.value as OfficialRoleCode);
+                        }}
+                        className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                      >
+                        {availableToAssign.map((code) => (
+                          <option key={code} value={code}>
+                            {OFFICIAL_ROLE_LABELS[code]} ({code})
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        value={assignReason}
+                        onChange={(e) => setAssignReason(e.target.value)}
+                        placeholder="Lý do gán vai trò (tùy chọn)..."
+                        maxLength={500}
+                        className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                      />
+                      <button
+                        type="submit"
+                        disabled={vm.submitting}
+                        className="dpv-btn sm:col-span-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+                      >
+                        {vm.submitting ? "..." : "Gán"}
+                      </button>
+                    </div>
+
+                    {assignNeedsDepartment ? (
+                      <div className="rounded-lg border border-sky-200 bg-sky-50/80 p-3 space-y-1.5">
+                        <label className="block text-[11px] font-bold text-sky-900">
+                          Chọn Phòng ban trực thuộc (Bắt buộc cho {OFFICIAL_ROLE_LABELS[effectiveAssignRoleCode]}) *
+                        </label>
+                        <select
+                          required
+                          value={assignDepartmentId}
+                          onChange={(e) => {
+                            setDeptError(null);
+                            setAssignDepartmentId(e.target.value);
+                          }}
+                          className="w-full rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs text-slate-900"
+                        >
+                          <option value="">-- Chọn phòng ban phù hợp --</option>
+                          {departments.map((dep) => (
+                            <option key={dep.id} value={dep.id}>
+                              {dep.name} {dep.code ? `(${dep.code})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                        {deptError ? (
+                          <p className="text-[11px] font-semibold text-rose-600">{deptError}</p>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                 )}
               </form>
@@ -569,6 +720,28 @@ export function AdminRolesView() {
           ) : null}
         </section>
       </div>
+
+      {roleModalOpen ? (
+        <AdminRoleCrudModal
+          key={editRoleTarget?.roleId ?? "new"}
+          open={roleModalOpen}
+          accessToken={accessToken}
+          editTarget={editRoleTarget}
+          onClose={() => setRoleModalOpen(false)}
+          onSaved={vm.refreshAll}
+        />
+      ) : null}
+
+      <DpvConfirmDialog
+        open={Boolean(deleteRoleTarget)}
+        title={`Xóa vai trò "${deleteRoleTarget?.roleCode ?? ""}"?`}
+        description={`Tên vai trò: ${deleteRoleTarget?.roleName ?? "—"}\nVai trò đang được gán cho tài khoản hoặc vai trò cốt lõi sẽ được bảo vệ không cho xóa.`}
+        confirmLabel="Xác nhận xóa"
+        variant="danger"
+        busy={Boolean(deletingRoleId)}
+        onCancel={() => setDeleteRoleTarget(null)}
+        onConfirm={handleConfirmDeleteRole}
+      />
     </div>
   );
 }

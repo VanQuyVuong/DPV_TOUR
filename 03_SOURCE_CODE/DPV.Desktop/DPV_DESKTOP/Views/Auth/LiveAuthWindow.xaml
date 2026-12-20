@@ -16,8 +16,34 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Left Brand Panel -->
-        <Border Grid.Column="0" Background="{StaticResource BrandPrimaryDarkBrush}" Padding="32">
+        <!-- Left Animated Travel Showcase Panel -->
+        <Border Grid.Column="0" Padding="32" ClipToBounds="True">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#0EA5E9" Offset="0.0" />
+                    <GradientStop Color="#2563EB" Offset="0.52" />
+                    <GradientStop Color="#4F46E5" Offset="1.0" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.Triggers>
+                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                    <BeginStoryboard>
+                        <Storyboard RepeatBehavior="Forever">
+                            <DoubleAnimation Storyboard.TargetName="GlobeRotate"
+                                             Storyboard.TargetProperty="Angle"
+                                             From="0" To="360" Duration="0:0:22" />
+                            <DoubleAnimation Storyboard.TargetName="PlaneOrbitRotate"
+                                             Storyboard.TargetProperty="Angle"
+                                             From="0" To="360" Duration="0:0:10" />
+                            <DoubleAnimation Storyboard.TargetName="CloudFloat"
+                                             Storyboard.TargetProperty="X"
+                                             From="-8" To="14" Duration="0:0:4"
+                                             AutoReverse="True" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Border.Triggers>
+
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -25,43 +51,72 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
+                <!-- Floating decorative sun & cloud -->
+                <Ellipse Width="120" Height="120" Fill="#28FDE047" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-36,-36,0" />
+                <Border Width="64" Height="22" CornerRadius="11" Background="#35FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,34,12,0">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="CloudFloat" X="0" />
+                    </Border.RenderTransform>
+                </Border>
+
+                <!-- Top Welcome Greeting -->
                 <StackPanel Grid.Row="0">
-                    <Border Width="48" Height="48" CornerRadius="12" Background="#22FFFFFF" HorizontalAlignment="Left">
-                        <TextBlock Text="DPV" FontSize="18" FontWeight="Bold" Foreground="White"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border CornerRadius="14" Background="#28FFFFFF" Padding="12,5" HorizontalAlignment="Left">
+                        <TextBlock Text="✈  DPV TOUR DU LỊCH" FontSize="11.5" FontWeight="Bold" Foreground="White" />
                     </Border>
-                    <TextBlock Text="DPV TOUR DU LỊCH" FontSize="22" FontWeight="Bold" Foreground="White" Margin="0,18,0,6" />
-                    <TextBlock Text="Hệ thống quản trị và điều hành tour du lịch nội bộ dành cho đội ngũ vận hành DPV TOUR."
-                               FontSize="13" Foreground="#DCEBFF" TextWrapping="Wrap" LineHeight="20" />
+                    <TextBlock Text="Xin chào! Chào mừng trở lại" FontSize="22" FontWeight="Bold" Foreground="White" Margin="0,16,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="Khám phá di sản khắp năm châu — đồng hành cùng đội ngũ DPV TOUR mang đến những hành trình trọn vẹn."
+                               FontSize="12.5" Foreground="#E0F2FE" TextWrapping="Wrap" LineHeight="19" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,16,0,0">
-                    <TextBlock Text="KHÔNG GIAN LÀM VIỆC" FontSize="11" FontWeight="Bold" Foreground="#9EC5FF" Margin="0,0,0,10" />
+                <!-- Center Animated Globe + Orbiting Plane + Chibi Accent -->
+                <Grid Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Width="210" Height="210">
+                    <!-- Dashed Orbit Ring -->
+                    <Ellipse Width="196" Height="196" Stroke="#66FFFFFF" StrokeThickness="2" StrokeDashArray="4 4" />
 
-                    <Border Background="#18FFFFFF" CornerRadius="10" Padding="14" Margin="0,0,0,10">
-                        <StackPanel>
-                            <TextBlock Text="Quản trị viên (ADMIN)" FontSize="13" FontWeight="SemiBold" Foreground="White" />
-                            <TextBlock Text="Quản lý tài khoản, phân quyền vai trò, nhật ký hệ thống và danh mục nền tảng." FontSize="12" Foreground="#CFE3FF" TextWrapping="Wrap" Margin="0,3,0,0" />
-                        </StackPanel>
+                    <!-- Orbiting Plane -->
+                    <Grid Width="196" Height="196" RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
+                            <RotateTransform x:Name="PlaneOrbitRotate" Angle="0" />
+                        </Grid.RenderTransform>
+                        <Border Width="32" Height="32" CornerRadius="16" Background="White"
+                                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-16,0,0">
+                            <TextBlock Text="✈" FontSize="15" Foreground="#2563EB"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+
+                    <!-- Spinning Earth Globe -->
+                    <Border Width="134" Height="134" CornerRadius="67" BorderBrush="#CCFFFFFF" BorderThickness="3.5" ClipToBounds="True">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#38BDF8" Offset="0.0" />
+                                <GradientStop Color="#06B6D4" Offset="0.5" />
+                                <GradientStop Color="#1D4ED8" Offset="1.0" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Canvas Width="134" Height="134" RenderTransformOrigin="0.5,0.5">
+                            <Canvas.RenderTransform>
+                                <RotateTransform x:Name="GlobeRotate" Angle="0" />
+                            </Canvas.RenderTransform>
+                            <Ellipse Width="64" Height="42" Fill="#34D399" Canvas.Left="12" Canvas.Top="24" />
+                            <Ellipse Width="52" Height="38" Fill="#10B981" Canvas.Left="68" Canvas.Top="68" />
+                            <Ellipse Width="42" Height="24" Fill="#6EE7B7" Canvas.Left="18" Canvas.Top="86" />
+                            <Ellipse Width="44" Height="16" Fill="#44FFFFFF" Canvas.Left="34" Canvas.Top="18" />
+                        </Canvas>
                     </Border>
+                </Grid>
 
-                    <Border Background="#18FFFFFF" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                <!-- Bottom Destination Highlight Cards -->
+                <StackPanel Grid.Row="2">
+                    <Border Background="#24FFFFFF" BorderBrush="#40FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14,10">
                         <StackPanel>
-                            <TextBlock Text="Trưởng ban (TRUONG_BAN)" FontSize="13" FontWeight="SemiBold" Foreground="White" />
-                            <TextBlock Text="Phê duyệt sản phẩm tour, theo dõi danh sách tour và đợt khởi hành phòng ban." FontSize="12" Foreground="#CFE3FF" TextWrapping="Wrap" Margin="0,3,0,0" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Background="#18FFFFFF" CornerRadius="10" Padding="14">
-                        <StackPanel>
-                            <TextBlock Text="Hướng dẫn viên (HDV)" FontSize="13" FontWeight="SemiBold" Foreground="White" />
-                            <TextBlock Text="Xem lịch dẫn tour được phân công, chi tiết lịch trình và danh sách hành khách." FontSize="12" Foreground="#CFE3FF" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock Text="HÀNH TRÌNH NỔI BẬT" FontSize="10.5" FontWeight="Bold" Foreground="#FDE047" />
+                            <TextBlock Text="Vịnh Hạ Long • Phố cổ Hội An • Vạn Lý Trường Thành" FontSize="12.5" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock Text="Đăng nhập bằng tài khoản được cấp để bắt đầu ngày làm việc." FontSize="11.5" Foreground="#DBEAFE" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
-
-                <TextBlock Grid.Row="2" Text="Đăng nhập bằng tên đăng nhập và mật khẩu được cấp."
-                           FontSize="11.5" Foreground="#BBD6FF" TextWrapping="Wrap" />
             </Grid>
         </Border>
 

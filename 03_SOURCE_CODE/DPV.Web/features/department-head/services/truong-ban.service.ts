@@ -1,8 +1,14 @@
 import { apiRequest } from "@/lib/api/auth-client";
 import type {
+  DepartmentDeparturePassengersDetailResponse,
+  DepartmentHeadAnalyticsResponse,
   DepartmentHeadDashboardResponse,
+  DepartmentHeadLookupsResponse,
+  DepartmentProposalResponse,
+  DepartmentTeamMemberResponse,
   PagedDepartmentDeparturesResponse,
   PagedDepartmentToursResponse,
+  ProposeDepartmentTourOrDeparturePayload,
   TourReviewActionResponse,
   TourReviewDetailResponse,
 } from "../types/truong-ban.types";
@@ -113,4 +119,52 @@ export function fetchDepartmentDepartures(
     `/api/v1/department-head/departures?${query.toString()}`,
     { method: "GET", accessToken }
   );
+}
+
+export function fetchDepartmentHeadAnalytics(
+  accessToken: string
+): Promise<DepartmentHeadAnalyticsResponse> {
+  return apiRequest<DepartmentHeadAnalyticsResponse>("/api/v1/department-head/analytics", {
+    method: "GET",
+    accessToken,
+  });
+}
+
+export function fetchDepartmentDeparturePassengers(
+  accessToken: string,
+  departureId: string
+): Promise<DepartmentDeparturePassengersDetailResponse> {
+  return apiRequest<DepartmentDeparturePassengersDetailResponse>(
+    `/api/v1/department-head/departures/${encodeURIComponent(departureId)}/passengers`,
+    { method: "GET", accessToken }
+  );
+}
+
+export function fetchDepartmentTeam(
+  accessToken: string
+): Promise<DepartmentTeamMemberResponse[]> {
+  return apiRequest<DepartmentTeamMemberResponse[]>("/api/v1/department-head/team", {
+    method: "GET",
+    accessToken,
+  });
+}
+
+export function fetchDepartmentHeadLookups(
+  accessToken: string
+): Promise<DepartmentHeadLookupsResponse> {
+  return apiRequest<DepartmentHeadLookupsResponse>("/api/v1/department-head/lookups", {
+    method: "GET",
+    accessToken,
+  });
+}
+
+export function createDepartmentProposal(
+  accessToken: string,
+  payload: ProposeDepartmentTourOrDeparturePayload
+): Promise<DepartmentProposalResponse> {
+  return apiRequest<DepartmentProposalResponse>("/api/v1/department-head/proposals", {
+    method: "POST",
+    accessToken,
+    body: payload,
+  });
 }
