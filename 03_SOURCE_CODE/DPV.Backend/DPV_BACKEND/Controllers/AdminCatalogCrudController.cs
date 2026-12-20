@@ -118,7 +118,7 @@ public sealed class AdminCatalogCrudController(IAdminCatalogCrudRepository repos
     public async Task<IActionResult> DeleteLanguage([FromRoute] string id, CancellationToken ct = default) =>
         await repository.DeleteLanguageAsync(id, ct) ? NoContent() : NotFound();
 
-    // Quick Departure Creation for Admin
+    // Quick Departure Creation & Deletion for Admin
     [HttpPost("/api/v1/admin/tours/{tourId}/departures")]
     public async Task<IActionResult> CreateQuickDepartureForTour(
         [FromRoute] string tourId,
@@ -128,6 +128,10 @@ public sealed class AdminCatalogCrudController(IAdminCatalogCrudRepository repos
             tourId,
             new AdminQuickDepartureWriteRecord(request.StartDateUtc, request.MaxSeats, request.AdultPrice, request.ChildPrice, request.InfantPrice),
             ct));
+
+    [HttpDelete("/api/v1/admin/tours/departures/{departureId}")]
+    public async Task<IActionResult> DeleteDeparture([FromRoute] string departureId, CancellationToken ct = default) =>
+        await repository.DeleteDepartureAsync(departureId, ct) ? NoContent() : NotFound();
 }
 
 [ApiController]

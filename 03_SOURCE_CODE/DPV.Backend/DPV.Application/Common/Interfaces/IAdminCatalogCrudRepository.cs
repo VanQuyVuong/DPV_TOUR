@@ -107,6 +107,7 @@ public interface IAdminCatalogCrudRepository
     Task<bool> DeleteLanguageAsync(string id, CancellationToken cancellationToken = default);
 
     Task<AdminQuickDepartureResultDto> CreateQuickDepartureForTourAsync(string tourId, AdminQuickDepartureWriteRecord record, CancellationToken cancellationToken = default);
+    Task<bool> DeleteDepartureAsync(string departureId, CancellationToken cancellationToken = default);
 
     Task<PublicDestinationsCatalogDto> GetPublicDestinationsAsync(CancellationToken cancellationToken = default);
 }

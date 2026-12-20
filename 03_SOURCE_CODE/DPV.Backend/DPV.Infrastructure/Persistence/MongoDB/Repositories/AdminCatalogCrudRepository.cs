@@ -417,6 +417,18 @@ public sealed class AdminCatalogCrudRepository(MongoDbContext context) : IAdminC
             depId.ToString(), depCode, startUtc, endUtc, record.MaxSeats, adultPrice, "MO_DANG_KY");
     }
 
+    public async Task<bool> DeleteDepartureAsync(string departureId, CancellationToken cancellationToken = default)
+    {
+        if (!ObjectId.TryParse(departureId, out var depOid)) return false;
+        var bookings = context.Database.GetCollection<BsonDocument>(MongoCollectionNames.Booking);
+        var hasBookings = await bookings.Find(Builders<BsonDocument>.Filter.Eq("dot_khoi_hanh_id", depOid)).AnyAsync(cancellationToken);
+        if (hasBookings)
+            throw new ConflictAppException("DEPARTURE_HAS_BOOKINGS", "Đợt khởi hành đã có khách đặt tour, không thể xóa.");
+
+        var result = await Departures.DeleteOneAsync(Builders<BsonDocument>.Filter.Eq("_id", depOid), cancellationToken);
+        return result.DeletedCount == 1;
+    }
+
     // ===== Public 3-Level Hierarchy: Countries -> Provinces -> Places =====
     public async Task<PublicDestinationsCatalogDto> GetPublicDestinationsAsync(CancellationToken cancellationToken = default)
     {
