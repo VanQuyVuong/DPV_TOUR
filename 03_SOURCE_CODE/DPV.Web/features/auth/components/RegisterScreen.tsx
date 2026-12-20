@@ -37,6 +37,16 @@ export function RegisterScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const passwordRules = evaluatePasswordRules(password);
+  const isPasswordRuleInvalid =
+    password.length > 0 &&
+    !(
+      passwordRules.minLength &&
+      passwordRules.hasUppercase &&
+      passwordRules.hasLowercase &&
+      passwordRules.hasDigit
+    );
+  const isConfirmMismatch =
+    confirmPassword.length > 0 && confirmPassword !== password;
   const hasAnyFieldError = Object.values(fieldErrors).some(Boolean);
 
   const clearFieldError = (field: keyof OtpRegisterFieldErrors) => {
@@ -199,10 +209,12 @@ export function RegisterScreen() {
                   clearFieldError("password");
                 }}
                 className={`dpv-uiverse-input dpv-uiverse-input-toggle ${
-                  fieldErrors.password ? "dpv-uiverse-input-error" : ""
+                  fieldErrors.password || isPasswordRuleInvalid ? "dpv-uiverse-input-error" : ""
                 }`}
               />
-              <span className="dpv-uiverse-span">Mật khẩu</span>
+              <span className="dpv-uiverse-span">
+                {isPasswordRuleInvalid ? "Không đáp ứng" : "Mật khẩu"}
+              </span>
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
@@ -236,10 +248,12 @@ export function RegisterScreen() {
                   clearFieldError("confirmPassword");
                 }}
                 className={`dpv-uiverse-input dpv-uiverse-input-toggle ${
-                  fieldErrors.confirmPassword ? "dpv-uiverse-input-error" : ""
+                  fieldErrors.confirmPassword || isConfirmMismatch ? "dpv-uiverse-input-error" : ""
                 }`}
               />
-              <span className="dpv-uiverse-span">Xác nhận mật khẩu</span>
+              <span className="dpv-uiverse-span">
+                {isConfirmMismatch ? "Mật khẩu không khớp" : "Xác nhận mật khẩu"}
+              </span>
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
@@ -273,8 +287,15 @@ export function RegisterScreen() {
               className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
             />
             <span>
-              Tôi đồng ý với Điều khoản sử dụng dịch vụ và Chính sách bảo mật thông tin của DPV
-              TourDuLich.
+              Tôi đồng ý với{" "}
+              <Link
+                href="/terms"
+                onClick={(e) => e.stopPropagation()}
+                className="font-semibold text-blue-600 underline hover:text-blue-700"
+              >
+                Điều khoản sử dụng
+              </Link>{" "}
+              dịch vụ và Chính sách bảo mật thông tin của DPV TourDuLich.
             </span>
           </label>
           {fieldErrors.agreedTerms ? (

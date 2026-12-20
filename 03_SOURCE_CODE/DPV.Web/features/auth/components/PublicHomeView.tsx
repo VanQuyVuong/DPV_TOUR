@@ -67,6 +67,17 @@ export function PublicHomeView() {
   const [appliedSearch, setAppliedSearch] = useState("");
   const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
   const [busyWishlistTourId, setBusyWishlistTourId] = useState<string | null>(null);
+  const [heroProgress, setHeroProgress] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const p = Math.min(1, Math.max(0, window.scrollY / 260));
+      setHeroProgress(p);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -293,103 +304,140 @@ export function PublicHomeView() {
 
       {/* Main Content */}
       <main className="flex-1">
-        {/* Hero with Search */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-600 text-white">
-          <div className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-cyan-300/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-indigo-400/20 blur-3xl" />
+        {/* Hero Banner tràn ngang, dính sát thanh tiêu đề (2 góc trên vuông, 2 góc dưới bo tròn) */}
+        <div
+          className="-mt-2 origin-top will-change-transform"
+          style={{
+            transform: `scale(${1 - heroProgress * 0.03})`,
+            opacity: 1 - heroProgress * 0.85,
+          }}
+        >
+          <section className="relative w-full overflow-hidden rounded-t-none rounded-b-3xl bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-600 text-white shadow-lg shadow-blue-600/20">
+            <div className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-cyan-300/20 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-indigo-400/20 blur-3xl" />
 
-          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-18 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-5 dpv-fade-up">
-              <span className="dpv-float-slow inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold tracking-wide backdrop-blur-xs border border-white/20">
-                ✨ DPV TOUR DU LỊCH • HÀNH TRÌNH AN TÂM
-              </span>
-              <h1 className="text-3xl sm:text-5xl font-bold leading-tight tracking-tight">
-                Chọn ngày khởi hành phù hợp, đặt tour chỉ trong vài chạm
-              </h1>
-              <p className="text-sm sm:text-base text-blue-100 leading-relaxed max-w-2xl">
-                Mỗi đợt khởi hành hiển thị đầy đủ hình ảnh, ngày đi → ngày về, số chỗ còn trống và
-                lịch trình chi tiết theo từng ngày.
-              </p>
+            <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-12 sm:pt-14 sm:pb-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 space-y-5 dpv-fade-up">
+                <span className="dpv-float-slow inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold tracking-wide backdrop-blur-xs border border-white/20">
+                  ✨ DPV TOUR DU LỊCH • HÀNH TRÌNH AN TÂM
+                </span>
+                <h1 className="text-3xl sm:text-5xl font-bold leading-tight tracking-tight">
+                  Chọn ngày khởi hành phù hợp, đặt tour chỉ trong vài chạm
+                </h1>
+                <p className="text-sm sm:text-base text-blue-100 leading-relaxed max-w-2xl">
+                  Mỗi đợt khởi hành hiển thị đầy đủ hình ảnh, ngày đi → ngày về, số chỗ còn trống và
+                  lịch trình chi tiết theo từng ngày.
+                </p>
 
-              {/* Interactive Search Bar */}
-              <form
-                onSubmit={handleSearchSubmit}
-                className="flex flex-col sm:flex-row gap-2.5 rounded-2xl bg-white/12 p-2 backdrop-blur-md border border-white/20 shadow-lg max-w-xl"
-              >
-                <input
-                  type="search"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Tìm điểm đến, tên tour (VD: Đà Nẵng, Hội An)..."
-                  className="flex-1 rounded-xl bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-300"
-                />
-                <button
-                  type="submit"
-                  className="dpv-btn rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800 whitespace-nowrap"
+                {/* Interactive Search Bar (như cũ ở đầu trang) */}
+                <form
+                  onSubmit={handleSearchSubmit}
+                  className="flex flex-col sm:flex-row gap-2.5 rounded-2xl bg-white/12 p-2 backdrop-blur-md border border-white/20 shadow-lg max-w-xl"
                 >
-                  Tìm chuyến đi
-                </button>
-              </form>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {user ? (
-                  <Link
-                    href={primaryDestination}
-                    className="dpv-btn rounded-xl bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-sm hover:bg-blue-50"
+                  <input
+                    type="search"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder="Tìm điểm đến, tên tour (VD: Đà Nẵng, Hội An)..."
+                    className="flex-1 rounded-xl bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                  />
+                  <button
+                    type="submit"
+                    className="dpv-btn rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                   >
-                    Đi tới không gian làm việc ({primaryRoleLabel}) →
-                  </Link>
-                ) : (
-                  <>
+                    Tìm chuyến đi
+                  </button>
+                </form>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  {user ? (
                     <Link
-                      href="/auth/login"
+                      href={primaryDestination}
                       className="dpv-btn rounded-xl bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-sm hover:bg-blue-50"
                     >
-                      Đăng nhập ngay →
+                      Đi tới không gian làm việc ({primaryRoleLabel}) →
                     </Link>
-                    <Link
-                      href="/auth/register"
-                      className="dpv-btn rounded-xl border border-white/35 bg-white/10 px-6 py-3 text-sm font-bold text-white hover:bg-white/20"
-                    >
-                      Đăng ký tài khoản khách hàng
-                    </Link>
-                  </>
-                )}
+                  ) : (
+                    <>
+                      <Link
+                        href="/auth/login"
+                        className="dpv-btn rounded-xl bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-sm hover:bg-blue-50"
+                      >
+                        Đăng nhập ngay →
+                      </Link>
+                      <Link
+                        href="/auth/register"
+                        className="dpv-btn rounded-xl border border-white/35 bg-white/10 px-6 py-3 text-sm font-bold text-white hover:bg-white/20"
+                      >
+                        Đăng ký tài khoản khách hàng
+                      </Link>
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <div className="lg:col-span-5 dpv-fade-up dpv-stagger-2">
-              <div className="rounded-3xl bg-white/12 backdrop-blur-md border border-white/20 p-6 space-y-3.5 shadow-xl">
-                <p className="text-xs font-bold uppercase tracking-wider text-blue-100">
-                  Trải nghiệm trọn vẹn tại DPV TOUR
-                </p>
-                <div className="space-y-3">
-                  <div className="dpv-card rounded-2xl bg-white/12 border border-white/10 p-4 hover:bg-white/18">
-                    <p className="text-sm font-bold">Mỗi ngày đi là một hành trình riêng</p>
-                    <p className="mt-1 text-xs text-blue-100 leading-relaxed">
-                      Xem trực tiếp từng chuyến khởi hành với ngày đi, ngày về, chỗ trống và giá vé
-                      minh bạch.
-                    </p>
-                  </div>
-                  <div className="dpv-card rounded-2xl bg-white/12 border border-white/10 p-4 hover:bg-white/18">
-                    <p className="text-sm font-bold">Lưu Yêu thích &amp; Đặt tour liền mạch</p>
-                    <p className="mt-1 text-xs text-blue-100 leading-relaxed">
-                      Đánh dấu hành trình quan tâm, thêm vào giỏ hàng, nhập danh sách khách và nhận
-                      phiếu QR điện tử.
-                    </p>
-                  </div>
-                  <div className="dpv-card rounded-2xl bg-white/12 border border-white/10 p-4 hover:bg-white/18">
-                    <p className="text-sm font-bold">Điều hành &amp; Hướng dẫn viên đồng bộ</p>
-                    <p className="mt-1 text-xs text-blue-100 leading-relaxed">
-                      Đăng nhập một cổng chung để truy cập đúng không gian Trưởng ban, Admin hoặc
-                      Hướng dẫn viên.
-                    </p>
+              <div className="lg:col-span-5 dpv-fade-up dpv-stagger-2">
+                <div className="rounded-3xl bg-white/12 backdrop-blur-md border border-white/20 p-6 space-y-3.5 shadow-xl">
+                  <p className="text-xs font-bold uppercase tracking-wider text-blue-100">
+                    Trải nghiệm trọn vẹn tại DPV TOUR
+                  </p>
+                  <div className="space-y-3">
+                    <div className="dpv-card rounded-2xl bg-white/12 border border-white/10 p-4 hover:bg-white/18">
+                      <p className="text-sm font-bold">Mỗi ngày đi là một hành trình riêng</p>
+                      <p className="mt-1 text-xs text-blue-100 leading-relaxed">
+                        Xem trực tiếp từng chuyến khởi hành với ngày đi, ngày về, chỗ trống và giá vé
+                        minh bạch.
+                      </p>
+                    </div>
+                    <div className="dpv-card rounded-2xl bg-white/12 border border-white/10 p-4 hover:bg-white/18">
+                      <p className="text-sm font-bold">Lưu Yêu thích &amp; Đặt tour liền mạch</p>
+                      <p className="mt-1 text-xs text-blue-100 leading-relaxed">
+                        Đánh dấu hành trình quan tâm, thêm vào giỏ hàng, nhập danh sách khách và nhận
+                        phiếu QR điện tử.
+                      </p>
+                    </div>
+                    <div className="dpv-card rounded-2xl bg-white/12 border border-white/10 p-4 hover:bg-white/18">
+                      <p className="text-sm font-bold">Điều hành &amp; Hướng dẫn viên đồng bộ</p>
+                      <p className="mt-1 text-xs text-blue-100 leading-relaxed">
+                        Đăng nhập một cổng chung để truy cập đúng không gian Trưởng ban, Admin hoặc
+                        Hướng dẫn viên.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
+
+        {/* Thanh tìm kiếm thu gọn chỉ hiện sát góc trên bên phải khi đã cuộn qua banner */}
+        <div
+          className={`fixed top-[72px] right-4 sm:right-6 z-20 transition-all duration-250 ease-out ${
+            heroProgress >= 0.7
+              ? "opacity-100 translate-y-0 pointer-events-auto"
+              : "opacity-0 -translate-y-2 pointer-events-none"
+          }`}
+          aria-hidden={heroProgress < 0.7}
+        >
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/95 p-1.5 backdrop-blur-md shadow-lg w-[300px] sm:w-[360px]"
+          >
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Tìm điểm đến, tên tour..."
+              className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
+            <button
+              type="submit"
+              className="dpv-btn rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+            >
+              Tìm kiếm
+            </button>
+          </form>
+        </div>
 
         {/* Individual Departure Cards Section */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 space-y-6">
