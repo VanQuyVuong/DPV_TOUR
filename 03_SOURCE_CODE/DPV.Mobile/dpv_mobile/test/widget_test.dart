@@ -1,30 +1,57 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:dpv_mobile/core/utils/formatters.dart';
+import 'package:dpv_mobile/features/bookings/domain/booking_models.dart';
+import 'package:dpv_mobile/features/tours/domain/tour_models.dart';
+import 'package:dpv_mobile/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dpv_mobile/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('formatVnd formats VND amounts with thousand separators', () {
+    expect(formatVnd(0), '0 ₫');
+    expect(formatVnd(1500000), '1.500.000 ₫');
+    expect(formatVnd(25000), '25.000 ₫');
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('PublicTour.fromJson parses backend payload', () {
+    final tour = PublicTour.fromJson({
+      'id': 't1',
+      'code': 'TOUR-001',
+      'name': 'Đà Nẵng 3N2Đ',
+      'days': 3,
+      'nights': 2,
+      'adultPrice': 3500000,
+      'status': 'PUBLISHED',
+      'openDepartureCount': 2,
+      'destinations': [
+        {'placeId': 'p1', 'placeName': 'Bà Nà Hills', 'order': 1},
+      ],
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(tour.code, 'TOUR-001');
+    expect(tour.destinations.single.placeName, 'Bà Nà Hills');
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('Booking.fromJson computes canPay and canCancel', () {
+    final booking = Booking.fromJson({
+      'id': 'b1',
+      'code': 'BK-001',
+      'departureId': 'd1',
+      'totalGuests': 2,
+      'totalAmount': 7000000,
+      'status': 'CHO_THANH_TOAN',
+      'paymentStatus': 'CHUA_THANH_TOAN',
+      'passengers': [],
+      'payments': [],
+    });
+
+    expect(booking.canPay, isTrue);
+    expect(booking.canCancel, isTrue);
+  });
+
+  testWidgets('DpvMobileApp renders 4 customer navigation tabs', (tester) async {
+    await tester.pumpWidget(const DpvMobileApp());
+    expect(find.text('Khám phá'), findsOneWidget);
+    expect(find.text('Yêu thích'), findsOneWidget);
+    expect(find.text('Đơn đặt'), findsOneWidget);
+    expect(find.text('Hồ sơ'), findsOneWidget);
   });
 }
