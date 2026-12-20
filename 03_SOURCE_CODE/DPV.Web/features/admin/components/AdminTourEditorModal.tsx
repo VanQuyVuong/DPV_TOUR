@@ -24,6 +24,7 @@ interface ImageDraft {
   caption: string;
   placement: string;
   file: File | null;
+  previewUrl?: string;
 }
 
 interface SpotRow {
@@ -582,40 +583,156 @@ export function AdminTourEditorModal({
 
             {/* SECTION 5: Cover & Multi-Slot Media Gallery */}
             <section className="rounded-2xl border border-slate-200 p-4 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">5. Ảnh bìa &amp; Bộ ảnh minh họa tour</h3>
-                  <p className="text-xs text-slate-500">Hỗ trợ tải ảnh trực tiếp từ máy hoặc dán URL, phân vị trí hiển thị.</p>
+                  <p className="text-xs text-slate-500">Chọn nhiều ảnh từ máy cùng lúc hoặc dán URL; tên tệp và ảnh xem trước hiển thị ngay.</p>
                 </div>
-                <button type="button" onClick={() => setImages((current) => [...current, { url: "", title: "", caption: "", placement: "GALLERY", file: null }])} className="dpv-btn rounded-lg border px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 cursor-pointer">+ Thêm ảnh phụ</button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="dpv-btn inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 cursor-pointer">
+                    <span>📁 Chọn nhiều ảnh từ máy</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files ?? []);
+                        if (files.length === 0) return;
+                        const drafts: ImageDraft[] = files.map((file) => ({
+                          url: file.name,
+                          title: file.name.replace(/\.[^/.]+$/, ""),
+                          caption: "",
+                          placement: "GALLERY",
+                          file,
+                          previewUrl: URL.createObjectURL(file),
+                        }));
+                        setImages((current) => [...current, ...drafts]);
+                        e.target.value = "";
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setImages((current) => [...current, { url: "", title: "", caption: "", placement: "GALLERY", file: null }])}
+                    className="dpv-btn rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    + Thêm ảnh bằng URL
+                  </button>
+                </div>
               </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Ảnh bìa (URL nếu đã có)"><input value={form.coverImageUrl || ""} onChange={(e) => setField("coverImageUrl", e.target.value || null)} className={inputClass} /></Field>
-                <Field label="Tải ảnh bìa trực tiếp"><input type="file" accept="image/*" onChange={(e) => setCoverFile(e.target.files?.[0] || null)} className={inputClass} /></Field>
+
+              {/* Cover Image */}
+              <div className="rounded-xl border border-sky-100 bg-sky-50/40 p-3 space-y-2.5">
+                <p className="text-xs font-bold text-slate-800">Ảnh bìa chính của tour</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={coverFile ? coverFile.name : form.coverImageUrl || ""}
+                    onChange={(e) => {
+                      setCoverFile(null);
+                      setField("coverImageUrl", e.target.value || null);
+                    }}
+                    placeholder="Dán URL ảnh bìa hoặc bấm nút chọn tệp bên cạnh..."
+                    className={`${inputClass} flex-1 min-w-[220px]`}
+                  />
+                  <label className="dpv-btn inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-white px-3.5 py-2 text-xs font-bold text-sky-700 hover:bg-sky-50 cursor-pointer shrink-0">
+                    <span>📁 Tải ảnh bìa từ máy</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] ?? null;
+                        if (f) setCoverFile(f);
+                        e.target.value = "";
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                {coverFile ? (
+                  <p className="text-xs font-semibold text-emerald-700">✓ Đã chọn tệp ảnh bìa: {coverFile.name}</p>
+                ) : form.coverImageUrl ? (
+                  <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2">
+                    <div className="h-14 w-22 shrink-0 overflow-hidden rounded-lg">
+                      <TourMediaImage src={form.coverImageUrl} alt={form.name || "Ảnh bìa"} fallbackTitle={form.name || "Ảnh bìa"} />
+                    </div>
+                    <p className="text-xs text-slate-600 break-all">{form.coverImageUrl}</p>
+                  </div>
+                ) : null}
               </div>
-              {form.coverImageUrl && !coverFile ? (
-                <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
-                  <div className="h-16 w-24 shrink-0 overflow-hidden rounded-lg"><TourMediaImage src={form.coverImageUrl} alt={form.name || "Ảnh bìa"} fallbackTitle={form.name || "Ảnh bìa"} /></div>
-                  <p className="text-xs text-slate-600 break-all">Ảnh bìa hiện tại: <strong className="text-slate-800">{form.coverImageUrl}</strong></p>
+
+              {/* Multi-image list */}
+              {images.length > 0 ? (
+                <div className="space-y-2.5">
+                  {images.map((image, index) => (
+                    <div key={`image-${index}`} className="flex flex-wrap md:flex-nowrap items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-2.5">
+                      <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                        {image.previewUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={image.previewUrl} alt={image.title || "Preview"} className="h-full w-full object-cover" />
+                        ) : image.url ? (
+                          <TourMediaImage src={image.url} alt={image.title || "Ảnh"} fallbackTitle={image.title || "Ảnh"} />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-[10px] text-slate-400">Chưa có</div>
+                        )}
+                      </div>
+                      <div className="grid flex-1 gap-2 sm:grid-cols-3 min-w-0">
+                        <input
+                          aria-label="Tên tệp hoặc URL ảnh"
+                          placeholder="URL ảnh hoặc tên tệp"
+                          value={image.file ? image.file.name : image.url}
+                          readOnly={Boolean(image.file)}
+                          onChange={(e) => setImages((current) => current.map((item, i) => i === index ? { ...item, url: e.target.value } : item))}
+                          className={`${inputClass} ${image.file ? "bg-emerald-50/60 text-emerald-900 font-medium" : ""}`}
+                        />
+                        <input
+                          aria-label="Tiêu đề ảnh"
+                          placeholder="Tiêu đề hiển thị"
+                          value={image.title}
+                          onChange={(e) => setImages((current) => current.map((item, i) => i === index ? { ...item, title: e.target.value } : item))}
+                          className={inputClass}
+                        />
+                        <select
+                          aria-label="Vị trí ảnh"
+                          value={image.placement}
+                          onChange={(e) => setImages((current) => current.map((item, i) => i === index ? { ...item, placement: e.target.value } : item))}
+                          className={inputClass}
+                        >
+                          <option value="GALLERY">Thư viện</option>
+                          <option value="GIOI_THIEU">Giới thiệu</option>
+                          <option value="DIEM_DEN">Điểm đến</option>
+                          <option value="LICH_TRINH">Lịch trình</option>
+                        </select>
+                      </div>
+                      <label className="dpv-btn shrink-0 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100 cursor-pointer">
+                        <span>Đổi tệp</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0] ?? null;
+                            if (!f) return;
+                            setImages((current) =>
+                              current.map((item, i) =>
+                                i === index ? { ...item, file: f, url: f.name, previewUrl: URL.createObjectURL(f) } : item
+                              )
+                            );
+                            e.target.value = "";
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setImages((current) => current.filter((_, i) => i !== index))}
+                        className="dpv-btn shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                      >
+                        Gỡ
+                      </button>
+                    </div>
+                  ))}
                 </div>
               ) : null}
-              <div className="space-y-3">
-                {images.map((image, index) => (
-                  <div key={`image-${index}`} className="grid gap-2 rounded-lg bg-slate-50 p-3 md:grid-cols-[1fr_1fr_160px_auto]">
-                    <input aria-label="URL ảnh" placeholder="URL ảnh đã có" value={image.url} onChange={(e) => setImages((current) => current.map((item, i) => i === index ? { ...item, url: e.target.value } : item))} className={inputClass} />
-                    <input aria-label="Tiêu đề ảnh" placeholder="Tiêu đề" value={image.title} onChange={(e) => setImages((current) => current.map((item, i) => i === index ? { ...item, title: e.target.value } : item))} className={inputClass} />
-                    <select aria-label="Vị trí ảnh" value={image.placement} onChange={(e) => setImages((current) => current.map((item, i) => i === index ? { ...item, placement: e.target.value } : item))} className={inputClass}>
-                      <option value="GALLERY">Thư viện</option>
-                      <option value="GIOI_THIEU">Giới thiệu</option>
-                      <option value="DIEM_DEN">Điểm đến</option>
-                      <option value="LICH_TRINH">Lịch trình</option>
-                    </select>
-                    <button type="button" onClick={() => setImages((current) => current.filter((_, i) => i !== index))} className="dpv-btn text-xs font-semibold text-red-700 cursor-pointer">Gỡ</button>
-                    <input type="file" accept="image/*" aria-label="Tải ảnh lên" onChange={(e) => setImages((current) => current.map((item, i) => i === index ? { ...item, file: e.target.files?.[0] || null } : item))} className="text-xs md:col-span-4" />
-                    {image.file ? <p className="text-xs text-emerald-700 md:col-span-4">Sẽ tải lên: {image.file.name}</p> : null}
-                  </div>
-                ))}
-              </div>
             </section>
 
             <footer className="flex justify-end gap-2 border-t border-slate-200 pt-4">

@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { AuthApiError, clearAuthSession } from "@/lib/api/auth-client";
 import { useRouter } from "next/navigation";
 import { useAdminAuth } from "./AdminAuthContext";
-import { createAdminQuickDeparture } from "../services/admin-dashboard.service";
-import { deleteAdminTour, fetchAdminTours } from "../services/admin-tours.service";
-import type { AdminToursPage } from "../types/admin-tours.types";
+import { createAdminQuickDeparture, deleteAdminDeparture } from "../services/admin-dashboard.service";
+import { approveAdminTour, deleteAdminTour, fetchAdminTourDetail, fetchAdminTours } from "../services/admin-tours.service";
+import type { AdminTourDetail, AdminToursPage } from "../types/admin-tours.types";
 import { TourMediaImage } from "@/components/ui/TourMediaImage";
 import { TourStatusBadge, formatVnd } from "@/features/department-head/components/TourStatusBadge";
 import { useToast } from "@/components/ui/DpvToast";
@@ -14,6 +14,12 @@ import { AdminTourDetailModal } from "./AdminTourDetailModal";
 import { AdminTourEditorModal } from "./AdminTourEditorModal";
 
 const STATUSES = ["", "NHAP", "CHO_DUYET", "DA_DUYET", "TU_CHOI", "CONG_KHAI", "NGUNG_BAN"];
+
+function formatDateVi(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
 
 export function AdminToursView() {
   const { accessToken, reportForbidden } = useAdminAuth();
@@ -30,6 +36,11 @@ export function AdminToursView() {
   const [selectedTourId, setSelectedTourId] = useState<string | null>(null);
   const [editorTourId, setEditorTourId] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+
+  // Expandable departure dropdown per tour
+  const [expandedTourIds, setExpandedTourIds] = useState<Record<string, boolean>>({});
+  const [tourDetailsCache, setTourDetailsCache] = useState<Record<string, AdminTourDetail>>({});
+  const [loadingDetailIds, setLoadingDetailIds] = useState<Record<string, boolean>>({});
 
   // Quick Open Departure Modal
   const [depTarget, setDepTarget] = useState<{
@@ -53,8 +64,33 @@ export function AdminToursView() {
 
   const reload = useCallback(() => {
     setLoading(true);
+    setTourDetailsCache({});
     setRefresh((value) => value + 1);
   }, []);
+
+  const refreshSingleTourDetail = useCallback(
+    async (tourId: string) => {
+      if (!accessToken) return;
+      setLoadingDetailIds((prev) => ({ ...prev, [tourId]: true }));
+      try {
+        const detail = await fetchAdminTourDetail(accessToken, tourId);
+        setTourDetailsCache((prev) => ({ ...prev, [tourId]: detail }));
+      } catch {
+        // ignore
+      } finally {
+        setLoadingDetailIds((prev) => ({ ...prev, [tourId]: false }));
+      }
+    },
+    [accessToken]
+  );
+
+  const toggleExpandTour = (tourId: string) => {
+    const nextOpen = !expandedTourIds[tourId];
+    setExpandedTourIds((prev) => ({ ...prev, [tourId]: nextOpen }));
+    if (nextOpen && !tourDetailsCache[tourId]) {
+      void refreshSingleTourDetail(tourId);
+    }
+  };
 
   useEffect(() => {
     if (!accessToken) return;
@@ -89,6 +125,25 @@ export function AdminToursView() {
     setSearch(searchInput.trim());
   }
 
+  async function handleQuickApprove(tourId: string, tourName: string) {
+    if (!accessToken) return;
+    try {
+      await approveAdminTour(accessToken, tourId);
+      showToast({
+        variant: "success",
+        title: "Đã duyệt tour!",
+        description: `Tour "${tourName}" đã được duyệt. Bạn có thể bấm "+ Mở bán đợt" ngay bây giờ.`,
+      });
+      reload();
+    } catch (reason) {
+      showToast({
+        variant: "error",
+        title: "Không thể duyệt tour",
+        description: reason instanceof Error ? reason.message : "Vui lòng thử lại.",
+      });
+    }
+  }
+
   async function handleCreateQuickDeparture(e: FormEvent) {
     e.preventDefault();
     if (!accessToken || !depTarget) return;
@@ -106,8 +161,11 @@ export function AdminToursView() {
         title: "Đã mở bán đợt khởi hành!",
         description: `Đợt ${res.code} đã mở bán (${res.maxSeats} chỗ) và hiển thị ngay trên trang Khách hàng.`,
       });
+      const targetId = depTarget.id;
       setDepTarget(null);
+      setExpandedTourIds((prev) => ({ ...prev, [targetId]: true }));
       reload();
+      void refreshSingleTourDetail(targetId);
     } catch (reason) {
       showToast({
         variant: "error",
@@ -116,6 +174,23 @@ export function AdminToursView() {
       });
     } finally {
       setDepSaving(false);
+    }
+  }
+
+  async function handleDeleteDeparture(tourId: string, depId: string, depCode: string) {
+    if (!accessToken) return;
+    if (!window.confirm(`Xác nhận xóa đợt khởi hành "${depCode}"? (Chỉ xóa được khi chưa có khách đặt)`)) return;
+    try {
+      await deleteAdminDeparture(accessToken, depId);
+      showToast({ variant: "success", title: "Đã xóa đợt khởi hành", description: depCode });
+      reload();
+      void refreshSingleTourDetail(tourId);
+    } catch (reason) {
+      showToast({
+        variant: "error",
+        title: "Không thể xóa đợt khởi hành",
+        description: reason instanceof Error ? reason.message : "Vui lòng thử lại.",
+      });
     }
   }
 
@@ -136,9 +211,9 @@ export function AdminToursView() {
       <header className="dpv-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-blue-600">ADM-06 · Vận hành nội bộ</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">Quản lý tour &amp; Mở bán</h1>
+          <h1 className="mt-1 text-2xl font-bold text-slate-900">Quản lý tour &amp; Đợt khởi hành</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Bấm <strong>+ Mở bán đợt</strong> để tạo ngày khởi hành, số chỗ và giá vé — hệ thống sẽ tự động công khai tour lên trang Khách hàng.
+            Bấm vào cột <strong>Đợt mở ▾</strong> của bất kỳ tour nào để thả xuống toàn bộ danh sách đợt khởi hành (đã tạo &amp; từng tạo) để xem chi tiết hoặc xóa.
           </p>
         </div>
         <div className="flex gap-2">
@@ -161,59 +236,180 @@ export function AdminToursView() {
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
           <div className="border-b border-slate-100 px-4 py-3 text-sm text-slate-600">{data.totalCount} tour</div>
           <div className="overflow-x-auto"><table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Tour</th><th className="px-4 py-3">Thời lượng</th><th className="px-4 py-3">Giá từ</th><th className="px-4 py-3">Đợt mở</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3 text-right">Thao tác</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Tour</th><th className="px-4 py-3">Thời lượng</th><th className="px-4 py-3">Giá từ</th><th className="px-4 py-3">Đợt mở (bấm xem)</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3 text-right">Thao tác</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {data.items.map((tour) => (
-                <tr key={tour.id} className="dpv-row-hover">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg">
-                        <TourMediaImage src={tour.coverImageUrl} alt={tour.name} fallbackTitle={tour.name} />
-                      </div>
-                      <div>
-                        <strong className="text-slate-900">{tour.name}</strong>
-                        <div className="text-xs font-mono text-blue-700">{tour.code}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">{tour.days}N{tour.nights}Đ</td>
-                  <td className="px-4 py-3 font-semibold text-slate-900">{formatVnd(tour.adultPrice)}</td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${tour.openDepartureCount > 0 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                      {tour.openDepartureCount} đợt
-                    </span>
-                  </td>
-                  <td className="px-4 py-3"><TourStatusBadge status={tour.status} /></td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap justify-end gap-1.5">
-                      {tour.status === "DA_DUYET" || tour.status === "CONG_KHAI" ? (
+              {data.items.map((tour) => {
+                const isExpanded = Boolean(expandedTourIds[tour.id]);
+                const detail = tourDetailsCache[tour.id];
+                const detailLoading = Boolean(loadingDetailIds[tour.id]);
+                return (
+                  <Fragment key={tour.id}>
+                    <tr className="dpv-row-hover">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg">
+                            <TourMediaImage src={tour.coverImageUrl} alt={tour.name} fallbackTitle={tour.name} />
+                          </div>
+                          <div>
+                            <strong className="text-slate-900">{tour.name}</strong>
+                            <div className="text-xs font-mono text-blue-700">{tour.code}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">{tour.days}N{tour.nights}Đ</td>
+                      <td className="px-4 py-3 font-semibold text-slate-900">{formatVnd(tour.adultPrice)}</td>
+                      <td className="px-4 py-3">
                         <button
                           type="button"
-                          onClick={() => {
-                            setDepTarget({
-                              id: tour.id,
-                              name: tour.name,
-                              code: tour.code,
-                              adultPrice: tour.adultPrice,
-                              childPrice: tour.childPrice ?? null,
-                              infantPrice: tour.infantPrice ?? null,
-                            });
-                            setDepAdultPrice(tour.adultPrice);
-                            setDepChildPrice(tour.childPrice != null ? String(tour.childPrice) : "");
-                            setDepInfantPrice(tour.infantPrice != null ? String(tour.infantPrice) : "");
-                          }}
-                          className="dpv-btn rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                          onClick={() => toggleExpandTour(tour.id)}
+                          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                            tour.openDepartureCount > 0
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                              : "bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+                          }`}
                         >
-                          + Mở bán đợt
+                          <span>{tour.openDepartureCount} đợt</span>
+                          <span>{isExpanded ? "▲" : "▾"}</span>
                         </button>
-                      ) : null}
-                      <button type="button" onClick={() => setSelectedTourId(tour.id)} className="dpv-btn rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Chi tiết</button>
-                      <button type="button" onClick={() => { setEditorTourId(tour.id); setEditorOpen(true); }} className="dpv-btn rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer">Sửa</button>
-                      <button type="button" onClick={() => void handleDelete(tour.id, tour.name)} className="dpv-btn rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer">Xóa</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                      </td>
+                      <td className="px-4 py-3"><TourStatusBadge status={tour.status} /></td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          {tour.status === "CHO_DUYET" ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleQuickApprove(tour.id, tour.name)}
+                              className="dpv-btn rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-bold text-white hover:bg-amber-600 cursor-pointer"
+                            >
+                              ✓ Duyệt
+                            </button>
+                          ) : null}
+                          {tour.status === "DA_DUYET" || tour.status === "CONG_KHAI" ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDepTarget({
+                                  id: tour.id,
+                                  name: tour.name,
+                                  code: tour.code,
+                                  adultPrice: tour.adultPrice,
+                                  childPrice: tour.childPrice ?? null,
+                                  infantPrice: tour.infantPrice ?? null,
+                                });
+                                setDepAdultPrice(tour.adultPrice);
+                                setDepChildPrice(tour.childPrice != null ? String(tour.childPrice) : "");
+                                setDepInfantPrice(tour.infantPrice != null ? String(tour.infantPrice) : "");
+                              }}
+                              className="dpv-btn rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                            >
+                              + Mở bán đợt
+                            </button>
+                          ) : null}
+                          <button type="button" onClick={() => setSelectedTourId(tour.id)} className="dpv-btn rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Chi tiết</button>
+                          <button type="button" onClick={() => { setEditorTourId(tour.id); setEditorOpen(true); }} className="dpv-btn rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer">Sửa</button>
+                          <button type="button" onClick={() => void handleDelete(tour.id, tour.name)} className="dpv-btn rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer">Xóa</button>
+                        </div>
+                      </td>
+                    </tr>
+
+                    {/* Expandable Departure List Panel */}
+                    {isExpanded ? (
+                      <tr className="bg-sky-50/40">
+                        <td colSpan={6} className="px-6 py-4">
+                          <div className="rounded-xl border border-sky-200 bg-white p-4 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-xs font-extrabold uppercase tracking-wider text-sky-800">
+                                📅 Danh sách các đợt khởi hành của {tour.code} ({detail?.departuresSummary.length ?? 0} đợt)
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => void refreshSingleTourDetail(tour.id)}
+                                className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                              >
+                                ↻ Tải lại đợt
+                              </button>
+                            </div>
+
+                            {detailLoading ? (
+                              <div className="dpv-skeleton h-12 rounded-lg" />
+                            ) : !detail || detail.departuresSummary.length === 0 ? (
+                              <p className="text-xs text-slate-500">
+                                Chưa có đợt khởi hành nào được tạo cho tour này.
+                              </p>
+                            ) : (
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs border-collapse">
+                                  <thead>
+                                    <tr className="border-b border-slate-200 text-slate-500 uppercase">
+                                      <th className="py-2 pr-3">Mã đợt</th>
+                                      <th className="py-2 pr-3">Ngày khởi hành – Kết thúc</th>
+                                      <th className="py-2 pr-3">Chỗ (đã đặt / tối đa)</th>
+                                      <th className="py-2 pr-3">Giá người lớn</th>
+                                      <th className="py-2 pr-3">Trạng thái</th>
+                                      <th className="py-2 pr-3">HDV</th>
+                                      <th className="py-2 text-right">Thao tác</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100">
+                                    {detail.departuresSummary.map((dep) => {
+                                      const isPast = new Date(dep.startDateUtc).getTime() < Date.now();
+                                      return (
+                                        <tr key={dep.departureId} className={isPast ? "opacity-60" : ""}>
+                                          <td className="py-2.5 pr-3 font-mono font-bold text-slate-800">{dep.code}</td>
+                                          <td className="py-2.5 pr-3 whitespace-nowrap">
+                                            {formatDateVi(dep.startDateUtc)} – {formatDateVi(dep.endDateUtc)}
+                                            {isPast ? (
+                                              <span className="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                                                Đã qua ngày
+                                              </span>
+                                            ) : null}
+                                          </td>
+                                          <td className="py-2.5 pr-3 font-semibold">
+                                            {dep.bookedSeats} / {dep.maxCapacity}
+                                          </td>
+                                          <td className="py-2.5 pr-3 font-semibold text-rose-600">
+                                            {formatVnd(dep.adultPrice)}
+                                          </td>
+                                          <td className="py-2.5 pr-3">
+                                            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
+                                              {dep.status}
+                                            </span>
+                                          </td>
+                                          <td className="py-2.5 pr-3 text-slate-600">
+                                            {dep.guideNames?.length ? dep.guideNames.join(", ") : "Chưa phân công"}
+                                          </td>
+                                          <td className="py-2.5 text-right whitespace-nowrap">
+                                            <div className="inline-flex items-center gap-1.5">
+                                              <button
+                                                type="button"
+                                                onClick={() => setSelectedTourId(tour.id)}
+                                                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                                              >
+                                                Chi tiết
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => void handleDeleteDeparture(tour.id, dep.departureId, dep.code)}
+                                                className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                                              >
+                                                Xóa đợt
+                                              </button>
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
               {!data.items.length ? <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-500">Chưa có tour phù hợp.</td></tr> : null}
             </tbody>
           </table></div>

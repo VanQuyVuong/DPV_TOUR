@@ -173,6 +173,16 @@ export function createAdminQuickDeparture(
   );
 }
 
+export function deleteAdminDeparture(accessToken: string, departureId: string): Promise<void> {
+  return apiRequest<void>(
+    `/api/v1/admin/tours/departures/${encodeURIComponent(departureId)}`,
+    {
+      method: "DELETE",
+      accessToken,
+    }
+  );
+}
+
 export function fetchAdminCatalog(
   accessToken: string,
   catalogType: AdminCatalogType,
