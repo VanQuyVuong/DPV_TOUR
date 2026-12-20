@@ -27,6 +27,10 @@ const STATUS_TABS = [
   { value: "NGUNG_BAN", label: "Ngừng bán" },
 ];
 
+function isTourApprovedForDepartures(status: string): boolean {
+  return status === "DA_DUYET" || status === "CONG_KHAI";
+}
+
 function summarizeDeparturesByStatus(deps: DepartmentDepartureSummary[]) {
   const counts = {
     pending: 0,
@@ -101,7 +105,7 @@ export function TruongBanToursView() {
         <div>
           <h1 className="text-lg font-bold text-slate-900">Quản lý Tour & Đợt khởi hành của Ban</h1>
           <p className="mt-0.5 text-xs text-slate-500">
-            Bấm vào từng tour để xem toàn bộ các đợt khởi hành (giá riêng từng ngày lễ/thường) và danh sách hành khách đặt vé.
+            Tour mới cần gửi Quản lý tổng / Admin duyệt trước. Sau khi tour đã được duyệt, Trưởng ban có quyền tự tạo và mở bán đợt khởi hành ngay mà không cần duyệt lại.
           </p>
         </div>
         <button
@@ -109,7 +113,7 @@ export function TruongBanToursView() {
           onClick={() => openProposalForTour(null)}
           className="dpv-btn rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-blue-700 cursor-pointer"
         >
-          + Đề xuất mở tour / thêm đợt khởi hành
+          + Đề xuất tour mới / Tạo đợt khởi hành
         </button>
       </div>
 
@@ -218,13 +222,15 @@ export function TruongBanToursView() {
                     className="flex flex-wrap items-center gap-2 shrink-0"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <button
-                      type="button"
-                      onClick={() => openProposalForTour(tour.tourId)}
-                      className="dpv-btn rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
-                    >
-                      + Đề xuất thêm đợt
-                    </button>
+                    {isTourApprovedForDepartures(tour.status) ? (
+                      <button
+                        type="button"
+                        onClick={() => openProposalForTour(tour.tourId)}
+                        className="dpv-btn rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                      >
+                        + Tạo đợt khởi hành
+                      </button>
+                    ) : null}
                     <Link
                       href={`/role/truong-ban/tours/${tour.tourId}`}
                       className="dpv-btn rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
@@ -246,14 +252,26 @@ export function TruongBanToursView() {
                   <div className="border-t border-slate-200 bg-slate-50/70 px-5 py-4 space-y-3">
                     {deps.length === 0 ? (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-xs text-slate-600">
-                        <span>Tour này chưa có đợt khởi hành nào.</span>
-                        <button
-                          type="button"
-                          onClick={() => openProposalForTour(tour.tourId)}
-                          className="font-semibold text-blue-600 hover:underline cursor-pointer"
-                        >
-                          + Đề xuất đợt khởi hành đầu tiên
-                        </button>
+                        {isTourApprovedForDepartures(tour.status) ? (
+                          <>
+                            <span>Tour đã được duyệt và sẵn sàng mở bán. Bạn có thể tự tạo đợt khởi hành ngay mà không cần duyệt lại.</span>
+                            <button
+                              type="button"
+                              onClick={() => openProposalForTour(tour.tourId)}
+                              className="font-semibold text-emerald-700 hover:underline cursor-pointer"
+                            >
+                              + Tạo & mở bán đợt đầu tiên
+                            </button>
+                          </>
+                        ) : tour.status === "CHO_DUYET" ? (
+                          <span>
+                            Tour đang chờ Quản lý tổng / Admin duyệt. Sau khi tour được duyệt, bạn có thể tự tạo đợt khởi hành ngay.
+                          </span>
+                        ) : (
+                          <span>
+                            Tour đang ở trạng thái <strong>{tour.status === "NGUNG_BAN" ? "Ngừng bán" : tour.status === "TU_CHOI" ? "Cần chỉnh sửa" : tour.status}</strong>, không thể tạo thêm đợt khởi hành.
+                          </span>
+                        )}
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">

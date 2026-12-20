@@ -300,9 +300,9 @@ export interface ProposeDepartmentTourOrDeparturePayload {
   nights: number;
   tourTypeId?: string | null;
   departureCode?: string | null;
-  startDateUtc: string;
-  endDateUtc: string;
-  maxCapacity: number;
+  startDateUtc?: string | null;
+  endDateUtc?: string | null;
+  maxCapacity?: number | null;
   adultPrice: number;
   childPrice?: number | null;
   infantPrice?: number | null;
