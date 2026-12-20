@@ -11,16 +11,81 @@ import { ManagerAuthProvider } from "./ManagerAuthContext";
 interface ManagerNavItem {
   href: string;
   label: string;
-  code: string;
   exact?: boolean;
+  icon: ReactNode;
 }
 
 const MANAGER_NAV_ITEMS: ManagerNavItem[] = [
-  { href: "/role/quan-ly-tong", label: "Tổng quan quản lý", code: "HOME", exact: true },
-  { href: "/role/quan-ly-tong/departments", label: "Phòng ban & Phân công", code: "MGR-01" },
-  { href: "/role/quan-ly-tong/tours", label: "Sản phẩm tour", code: "MGR-02" },
-  { href: "/role/quan-ly-tong/departures", label: "Đợt khởi hành", code: "MGR-03" },
+  {
+    href: "/role/quan-ly-tong",
+    label: "Tổng quan quản lý",
+    exact: true,
+    icon: (
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M3 8.2 9 3.2l6 5V15h-3.8v-3.8H6.8V15H3z" />
+      </svg>
+    ),
+  },
+  {
+    href: "/role/quan-ly-tong/departments",
+    label: "Phòng ban & Phân công",
+    icon: (
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <circle cx="7" cy="6.2" r="2.4" />
+        <path d="M2.5 14.5c.5-2.4 2.2-3.7 4.5-3.7s4 1.3 4.5 3.7" />
+        <circle cx="12.6" cy="6.8" r="1.8" />
+        <path d="M12.6 10.8c1.5.2 2.6 1.2 3 3.2" />
+      </svg>
+    ),
+  },
+  {
+    href: "/role/quan-ly-tong/tours",
+    label: "Sản phẩm tour",
+    icon: (
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M2.5 10.2 15.5 3.5l-3.2 11.2-3.4-3-2.6 2.3v-3.1z" />
+      </svg>
+    ),
+  },
+  {
+    href: "/role/quan-ly-tong/departures",
+    label: "Đợt khởi hành",
+    icon: (
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <rect x="2.8" y="3.8" width="12.4" height="11.4" rx="2" />
+        <path d="M2.8 7.5h12.4M6.2 2.5v2.6M11.8 2.5v2.6" />
+      </svg>
+    ),
+  },
 ];
+
+const MANAGER_SIDEBAR_CSS = `
+.dpv-fade-up { animation-fill-mode: backwards !important; }
+.dpv-mgr-sb { width: 248px; }
+.dpv-mgr-nav { position: relative; margin: 0; padding: 0; list-style: none; }
+.dpv-mgr-pl {
+  position: absolute; left: 0; right: 0; top: 0; height: 42px; border-radius: 12px;
+  background: linear-gradient(90deg, #0ea5e9, #2563eb);
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55);
+  transform: translateY(var(--py, 0px));
+  transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+  pointer-events: none;
+}
+.dpv-mgr-it {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 11px;
+  height: 42px; padding: 0 10px 0 14px; border-radius: 12px; color: #475569;
+  text-decoration: none; font-size: 13.5px; font-weight: 600;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+.dpv-mgr-it:hover:not([aria-current="page"]) { color: #0369a1; background-color: rgba(224, 242, 254, 0.65); }
+.dpv-mgr-it[aria-current="page"] { color: #ffffff; }
+.dpv-mgr-it svg {
+  width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform 0.4s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+.dpv-mgr-it:active svg { transform: scale(0.85); }
+`;
 
 export function ManagerShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -121,55 +186,46 @@ export function ManagerShell({ children }: { children: ReactNode }) {
   const isNavActive = (item: ManagerNavItem) =>
     item.exact ? pathname === item.href : pathname?.startsWith(item.href);
 
-  const currentNav =
-    MANAGER_NAV_ITEMS.find((item) => isNavActive(item)) ?? MANAGER_NAV_ITEMS[0];
+  const activeIndex = Math.max(
+    0,
+    MANAGER_NAV_ITEMS.findIndex((item) => isNavActive(item))
+  );
+  const currentNav = MANAGER_NAV_ITEMS[activeIndex] ?? MANAGER_NAV_ITEMS[0];
 
   const renderNav = (onSelect?: () => void) => (
-    <nav className="flex flex-col gap-1.5 px-3 py-4" aria-label="Điều hướng Quản lý tổng">
-      <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+    <nav className="px-3 py-4" aria-label="Điều hướng Quản lý tổng">
+      <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
         Điều hành sản phẩm
       </p>
-      {MANAGER_NAV_ITEMS.map((item) => {
-        const active = isNavActive(item);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onSelect}
-            className={`dpv-nav-item flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium ${
-              active
-                ? "bg-blue-600 text-white shadow-xs"
-                : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-            }`}
-          >
-            <span>{item.label}</span>
-            <span
-              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide ${
-                active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
-              }`}
-            >
-              {item.code}
-            </span>
-          </Link>
-        );
-      })}
+      <ul className="dpv-mgr-nav space-y-1">
+        <li
+          className="dpv-mgr-pl"
+          aria-hidden="true"
+          style={{ ["--py" as string]: `${activeIndex * 46}px` }}
+        />
+        {MANAGER_NAV_ITEMS.map((item) => {
+          const active = isNavActive(item);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                onClick={onSelect}
+                title={item.label}
+                aria-current={active ? "page" : undefined}
+                className="dpv-mgr-it"
+              >
+                {item.icon}
+                <span className="flex-1 truncate">{item.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 
   const renderFooter = (onNavigate?: () => void) => (
-    <div className="shrink-0 border-t border-slate-200 bg-white p-4 space-y-2.5">
-      <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-          Đang đăng nhập
-        </p>
-        <p className="text-sm font-bold text-slate-900 truncate">
-          {state.workspace.username}
-        </p>
-        <p className="text-xs text-blue-700 font-medium">
-          {state.workspace.roleCode}
-        </p>
-      </div>
-
+    <div className="shrink-0 border-t border-slate-200 bg-white p-3 space-y-2">
       {state.validRoles.length > 1 ? (
         <Link
           href="/role/select"
@@ -183,27 +239,34 @@ export function ManagerShell({ children }: { children: ReactNode }) {
       <button
         type="button"
         onClick={handleLogout}
-        className="dpv-btn w-full rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+        className="dpv-btn flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
       >
-        Đăng xuất
+        <svg viewBox="0 0 18 18" className="h-4 w-4 shrink-0 fill-none stroke-current stroke-[1.8]" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M7 3.2H4.2A1.4 1.4 0 0 0 2.8 4.6v8.8a1.4 1.4 0 0 0 1.4 1.4H7M11.6 12.2 15 9l-3.4-3.2M14.8 9H7.2" />
+        </svg>
+        <span>Đăng xuất</span>
       </button>
     </div>
   );
 
   return (
     <ManagerAuthProvider value={authContextValue!}>
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-start">
-        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col border-r border-slate-200 bg-white">
-          <div className="shrink-0 flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white">
-              DPV
-            </div>
-            <div>
-              <p className="text-sm font-bold text-slate-900 leading-tight">DPV TOUR</p>
-              <p className="text-xs font-medium text-slate-500">Quản lý tổng (MANAGER)</p>
+      <style>{MANAGER_SIDEBAR_CSS}</style>
+      <div className="min-h-screen bg-gradient-to-br from-sky-50/75 via-slate-50 to-indigo-50/45 text-slate-900 flex items-start">
+        <aside className="dpv-mgr-sb hidden lg:sticky lg:top-0 lg:z-30 lg:flex lg:h-screen lg:shrink-0 lg:flex-col border-r border-sky-100 bg-white/95 backdrop-blur shadow-sm">
+          <div className="shrink-0 h-[76px] relative overflow-hidden bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 px-4 flex items-center text-white border-b border-blue-700/30">
+            <div className="pointer-events-none absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/15 blur-md" />
+            <div className="relative flex items-center gap-3">
+              <div className="dpv-float-slow flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm text-lg font-extrabold text-white shadow-inner border border-white/30">
+                ✈️
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold tracking-wide text-white leading-tight truncate">DPV TOUR</p>
+                <p className="text-[11px] font-medium text-sky-100 truncate">Quản lý tổng (MANAGER)</p>
+              </div>
             </div>
           </div>
-          <div className="flex-1 min-h-0 overflow-y-auto">{renderNav()}</div>
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">{renderNav()}</div>
           {renderFooter()}
         </aside>
 
@@ -233,7 +296,7 @@ export function ManagerShell({ children }: { children: ReactNode }) {
         ) : null}
 
         <div className="flex flex-1 min-h-screen flex-col min-w-0">
-          <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3.5 sm:px-6 lg:px-8">
+          <header className="sticky top-0 z-20 h-[76px] flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 backdrop-blur px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -254,9 +317,17 @@ export function ManagerShell({ children }: { children: ReactNode }) {
               </div>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                {state.workspace.username} • QUAN_LY_TONG
-              </span>
+              <div className="hidden sm:block rounded-xl bg-slate-50 border border-slate-200 px-3 py-1.5 text-right leading-tight">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  Đang đăng nhập
+                </p>
+                <p className="text-xs font-bold text-slate-900 truncate max-w-[160px]">
+                  {state.workspace.username}
+                </p>
+                <p className="text-[11px] text-blue-700 font-semibold">
+                  {state.workspace.roleCode}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={handleLogout}

@@ -119,9 +119,14 @@ export function CustomerPortalShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2 text-sm shrink-0">
-            <span className="hidden sm:inline rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-              {workspace.username}
-            </span>
+            <div className="hidden sm:block rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1 text-right leading-tight">
+              <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">
+                Đang đăng nhập
+              </p>
+              <p className="text-xs font-bold text-slate-900 truncate max-w-[130px]">
+                {workspace.username}
+              </p>
+            </div>
             <Link
               href="/role/select"
               className="dpv-btn px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100"
